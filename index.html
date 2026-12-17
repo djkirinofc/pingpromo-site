@@ -4,127 +4,312 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PingPromo · Ofertas do dia</title>
-<script src="https://cdn.tailwindcss.com"></script>
-<script>
-tailwind.config = { theme: { extend: { colors: {
-  roxo: { 950:'#2e0c60', 900:'#3b1d6a', 800:'#4c1d95', 700:'#5b21b6' },
-  lima: { 400:'#bbed6a', 500:'#a2e635' } } } } }
-</script>
+<meta name="description" content="Promoções verificadas de Shopee, AliExpress, KaBuM, Amazon e Mercado Livre, atualizadas o dia todo.">
+<meta name="theme-color" content="#160a33">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --fundo:#160a33; --fundo2:#1d0f45; --cartao:#25134f; --linha:#3b2478;
+  --texto:#f5f1ff; --suave:#b7a9dc; --lima:#b6f23d; --lima2:#9ad61f; --tinta:#1b0b3f; --vermelho:#ff4d5e;
+  --titulo:"Bricolage Grotesque","Figtree",system-ui,sans-serif; --corpo:"Figtree",system-ui,sans-serif;
+}
+*{box-sizing:border-box;margin:0}
+html{scroll-behavior:smooth}
+body{background:radial-gradient(1200px 500px at 80% -10%,#3a1a86 0,transparent 60%),var(--fundo);color:var(--texto);font-family:var(--corpo);line-height:1.5;min-height:100vh}
+a{color:inherit;text-decoration:none}
+:focus-visible{outline:3px solid var(--lima);outline-offset:2px;border-radius:8px}
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px}
+
+/* topo */
+.topo{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 0}
+.logo{font-family:var(--titulo);font-weight:800;font-size:1.6rem;letter-spacing:-.02em}
+.logo i{font-style:normal;color:var(--lima)}
+.redes{display:flex;gap:8px;flex-wrap:wrap}
+.rede{font-weight:700;font-size:.9rem;padding:9px 14px;border-radius:999px;border:1.5px solid var(--linha);background:rgba(255,255,255,.04);transition:.15s}
+.rede:hover{border-color:var(--lima);color:var(--lima)}
+.rede.forte{background:var(--lima);color:var(--tinta);border-color:var(--lima)}
+.rede.forte:hover{background:#c8f764;color:var(--tinta)}
+
+/* abertura */
+.abertura{padding:34px 0 26px;display:grid;gap:22px;grid-template-columns:1.25fr .75fr;align-items:end}
+.abertura h1{font-family:var(--titulo);font-weight:800;font-size:clamp(2rem,5vw,3.6rem);line-height:1.02;letter-spacing:-.03em;max-width:15ch}
+.abertura p{color:var(--suave);font-size:1.05rem;max-width:46ch;margin-top:14px}
+.painel{background:var(--cartao);border:1.5px solid var(--linha);border-radius:20px;padding:18px 20px;display:grid;gap:12px}
+.painel b{font-family:var(--titulo);font-size:2.4rem;line-height:1;color:var(--lima);font-weight:800}
+.painel span{color:var(--suave);font-size:.92rem}
+.painel .linha2{display:flex;gap:22px;flex-wrap:wrap;padding-top:12px;border-top:1px solid var(--linha)}
+.painel .linha2 div{display:grid}
+.painel .linha2 strong{font-size:1.15rem}
+
+/* destaques */
+.sec-titulo{font-family:var(--titulo);font-weight:800;font-size:1.35rem;margin:26px 0 12px;letter-spacing:-.01em}
+.destaques{display:flex;gap:14px;overflow-x:auto;padding:4px 20px 14px;margin:0 -20px;scroll-snap-type:x proximity;scroll-padding-left:20px;scrollbar-width:thin;scrollbar-color:var(--linha) transparent}
+.dest{flex:0 0 250px;scroll-snap-align:start;background:linear-gradient(160deg,#3a1d86,#25134f);border:1.5px solid var(--linha);border-radius:18px;padding:12px;display:grid;gap:10px;transition:.15s}
+.dest:hover{border-color:var(--lima);transform:translateY(-2px)}
+.dest .foto{background:#fff;border-radius:12px;height:130px;display:grid;place-items:center;overflow:hidden;position:relative}
+.dest img{max-width:100%;max-height:100%;object-fit:contain}
+.dest h3{font-size:.9rem;font-weight:600;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.6em}
+.dest .p{display:flex;align-items:baseline;gap:8px}
+.dest .p b{font-family:var(--titulo);font-size:1.4rem;color:var(--lima)}
+.dest .p s{color:var(--suave);font-size:.82rem}
+
+/* filtros */
+.filtros{position:sticky;top:0;z-index:20;background:rgba(22,10,51,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--linha);margin:22px -20px 0;padding:12px 20px}
+.linha-f{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.busca{flex:1 1 240px;position:relative}
+.busca input{width:100%;padding:12px 14px 12px 40px;border-radius:12px;border:1.5px solid var(--linha);background:var(--fundo2);color:var(--texto);font:inherit}
+.busca input::placeholder{color:#8e7fba}
+.busca svg{position:absolute;left:13px;top:50%;transform:translateY(-50%);opacity:.6}
+select{padding:12px 12px;border-radius:12px;border:1.5px solid var(--linha);background:var(--fundo2);color:var(--texto);font:inherit;max-width:100%}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-top:10px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:0 0 auto;padding:7px 14px;border-radius:999px;border:1.5px solid var(--linha);background:transparent;color:var(--texto);font:600 .88rem var(--corpo);cursor:pointer;transition:.15s}
+.chip:hover{border-color:var(--lima)}
+.chip[aria-pressed="true"]{background:var(--lima);color:var(--tinta);border-color:var(--lima)}
+.contagem{color:var(--suave);font-size:.9rem;margin:16px 0 12px}
+
+/* cartoes */
+.grade{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));padding-bottom:30px}
+.card{background:var(--cartao);border:1.5px solid var(--linha);border-radius:18px;overflow:hidden;display:flex;flex-direction:column;transition:.15s}
+.card:hover{border-color:var(--lima);transform:translateY(-3px)}
+.foto{position:relative;background:#fff;height:210px;padding:10px;display:grid;place-items:center}
+.foto img{max-width:100%;max-height:100%;object-fit:contain}
+.sem-foto{color:#9a90b8;font-size:.85rem}
+.desc{position:absolute;left:10px;top:10px;background:var(--vermelho);color:#fff;font-family:var(--titulo);font-weight:800;font-size:.95rem;padding:4px 10px;border-radius:10px}
+.loja{position:absolute;right:10px;top:10px;background:var(--tinta);color:var(--lima);font-weight:700;font-size:.78rem;padding:5px 10px;border-radius:999px}
+.corpo{padding:14px 16px 16px;display:flex;flex-direction:column;gap:10px;flex:1}
+.corpo h2{font-size:.95rem;font-weight:600;line-height:1.35;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.preco s{display:block;color:var(--suave);font-size:.85rem}
+.preco b{font-family:var(--titulo);font-weight:800;font-size:1.75rem;color:var(--lima);letter-spacing:-.02em}
+.econ{display:inline-block;margin-left:8px;font-size:.78rem;font-weight:700;color:var(--tinta);background:var(--lima);padding:2px 8px;border-radius:999px;vertical-align:middle}
+.parc{color:var(--suave);font-size:.82rem}
+.cupom{width:100%;border:2px dashed var(--lima);background:rgba(182,242,61,.07);color:var(--texto);border-radius:12px;padding:9px 12px;font:600 .88rem var(--corpo);cursor:pointer;text-align:left;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.cupom code{font-family:ui-monospace,Consolas,monospace;color:var(--lima);font-size:.95rem}
+.cupom small{color:var(--suave);font-weight:500}
+.cta{margin-top:auto;display:block;text-align:center;background:var(--lima);color:var(--tinta);font-weight:800;font-size:1rem;padding:13px;border-radius:12px;transition:.15s}
+.cta:hover{background:#c8f764}
+.novo{font-size:.76rem;font-weight:600;color:var(--suave)}
+.abas{padding-top:8px}
+
+/* esqueleto, vazio, rodape */
+.esq{height:420px;border-radius:18px;background:linear-gradient(100deg,var(--cartao) 30%,#2f1a66 50%,var(--cartao) 70%);background-size:200% 100%;animation:brilho 1.4s infinite linear}
+@keyframes brilho{to{background-position:-200% 0}}
+.vazio{text-align:center;color:var(--suave);padding:60px 10px}
+.vazio b{display:block;color:var(--texto);font-family:var(--titulo);font-size:1.3rem;margin-bottom:6px}
+.chamada{background:linear-gradient(120deg,#3a1d86,#25134f);border:1.5px solid var(--linha);border-radius:22px;padding:26px;margin:10px 0 40px;display:flex;gap:18px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+.chamada h2{font-family:var(--titulo);font-size:1.5rem;font-weight:800;letter-spacing:-.01em}
+.chamada p{color:var(--suave);margin-top:4px}
+footer{border-top:1px solid var(--linha);color:#8e7fba;font-size:.8rem;padding:22px 0 40px}
+.aviso-banco{display:none}
+@media (max-width:760px){
+  .abertura{grid-template-columns:1fr}
+  .foto{height:180px}
+  .grade{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .corpo{padding:10px 10px 12px}
+  .corpo h2{font-size:.85rem}
+  .preco b{font-size:1.3rem}
+  .cupom{flex-direction:column;align-items:flex-start;gap:2px}
+  .redes .rede:not(.forte){display:none}
+}
+@media (max-width:420px){.grade{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto}}
+</style>
 </head>
-<body class="bg-roxo-950 text-white min-h-screen">
-<header class="bg-roxo-800 border-b-4 border-lima-500 sticky top-0 z-10 shadow-lg">
-  <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center gap-3 justify-between">
-    <h1 class="text-2xl font-extrabold">Ping<span class="text-lima-500">Promo</span></h1>
-    <nav class="flex flex-wrap gap-2 text-sm font-bold">
-      <a id="b-wa" target="_blank" rel="noopener" class="bg-lima-500 text-roxo-950 px-3 py-2 rounded-lg hover:bg-lima-400">WhatsApp</a>
-      <a id="b-tg" target="_blank" rel="noopener" class="bg-lima-500 text-roxo-950 px-3 py-2 rounded-lg hover:bg-lima-400">Telegram</a>
-      <a id="b-dc" target="_blank" rel="noopener" class="bg-lima-500 text-roxo-950 px-3 py-2 rounded-lg hover:bg-lima-400">Discord</a>
+<body>
+<div class="wrap">
+  <header class="topo">
+    <a class="logo" href="./" aria-label="PingPromo">Ping<i>Promo</i></a>
+    <nav class="redes" aria-label="Comunidades">
+      <a id="b-tg" class="rede" target="_blank" rel="noopener">Telegram</a>
+      <a id="b-dc" class="rede" target="_blank" rel="noopener">Discord</a>
+      <a id="b-wa" class="rede forte" target="_blank" rel="noopener">Entrar no WhatsApp</a>
     </nav>
-  </div>
-</header>
+  </header>
 
-<main class="max-w-6xl mx-auto px-4 py-6">
-  <div class="grid gap-3 sm:grid-cols-3 mb-6">
-    <input id="busca" type="search" placeholder="Buscar produto..." class="sm:col-span-1 rounded-lg px-4 py-3 bg-roxo-900 border border-roxo-700 placeholder-white/50 focus:outline-none focus:border-lima-500">
-    <select id="categoria" class="rounded-lg px-4 py-3 bg-roxo-900 border border-roxo-700 focus:outline-none focus:border-lima-500"></select>
-    <select id="loja" class="rounded-lg px-4 py-3 bg-roxo-900 border border-roxo-700 focus:outline-none focus:border-lima-500"></select>
-  </div>
-  <p id="contagem" class="text-sm text-white/60 mb-4"></p>
-  <div id="grade" class="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"></div>
-  <p id="vazio" class="hidden text-center text-white/60 py-16">Nenhuma oferta encontrada.</p>
-</main>
+  <section class="abertura">
+    <div>
+      <h1>Promoção boa dura pouco. Pegue antes de acabar.</h1>
+      <p>Ofertas de Shopee, AliExpress, KaBuM, Amazon e Mercado Livre, atualizadas o dia todo. O que esgota sai da lista na hora.</p>
+    </div>
+    <aside class="painel" aria-label="Resumo">
+      <div><b id="n-total">–</b><span>ofertas ativas agora</span></div>
+      <div class="linha2">
+        <div><strong id="n-max">–</strong><span>maior desconto</span></div>
+        <div><strong id="n-cupom">–</strong><span>com cupom</span></div>
+      </div>
+    </aside>
+  </section>
 
-<footer class="text-center text-xs text-white/40 py-8">Preços e disponibilidade podem mudar a qualquer momento. Como afiliados, podemos receber comissão pelas compras.</footer>
+  <section id="sec-dest" hidden>
+    <h2 class="sec-titulo">Maiores descontos</h2>
+    <div id="destaques" class="destaques"></div>
+  </section>
+
+  <div class="filtros">
+    <div class="linha-f">
+      <label class="busca"><span class="sr" hidden>Buscar</span>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="busca" type="search" placeholder="Buscar produto" autocomplete="off"></label>
+      <select id="categoria" aria-label="Categoria"></select>
+    </div>
+    <div class="chips abas" id="abas" role="group" aria-label="Ordenar por">
+      <button class="chip" type="button" data-ordem="recentes" aria-pressed="true">Recentes</button>
+      <button class="chip" type="button" data-ordem="desconto" aria-pressed="false">Maior desconto</button>
+      <button class="chip" type="button" data-ordem="menor" aria-pressed="false">Menor preço</button>
+      <button class="chip" type="button" data-ordem="maior" aria-pressed="false">Maior preço</button>
+    </div>
+    <div class="chips" id="chips" role="group" aria-label="Lojas"></div>
+  </div>
+
+  <main>
+    <p id="contagem" class="contagem" aria-live="polite"></p>
+    <div id="grade" class="grade"></div>
+    <div id="vazio" class="vazio" hidden><b>Nenhuma oferta com esses filtros</b>Tire um filtro ou busque outro produto.</div>
+
+    <section class="chamada">
+      <div><h2>Receba as ofertas antes de esgotar</h2><p>Os grupos avisam cada promoção assim que ela entra.</p></div>
+      <div class="redes">
+        <a id="c-tg" class="rede" target="_blank" rel="noopener">Telegram</a>
+        <a id="c-dc" class="rede" target="_blank" rel="noopener">Discord</a>
+        <a id="c-wa" class="rede forte" target="_blank" rel="noopener">Entrar no WhatsApp</a>
+      </div>
+    </section>
+  </main>
+</div>
+<footer><div class="wrap">Preços e disponibilidade podem mudar a qualquer momento. Como afiliados, podemos receber comissão pelas compras, sem custo extra para você.</div></footer>
 
 <script>
-// links dos grupos: troque aqui se mudarem
 const LINKS = {
-  "b-wa": "https://whatsapp.com/channel/0029VbESag53mFY4znDrzP41",
-  "b-tg": "https://t.me/pingpromobr",
-  "b-dc": "https://discord.gg/Ge6CeC6a3X"
+  wa: "https://whatsapp.com/channel/0029VbESag53mFY4znDrzP41",
+  tg: "https://t.me/pingpromobr",
+  dc: "https://discord.gg/Ge6CeC6a3X"
 };
-for (const [id, url] of Object.entries(LINKS)) document.getElementById(id).href = url;
+for (const k of Object.keys(LINKS)) for (const p of ["b-", "c-"]) { const el = document.getElementById(p + k); if (el) el.href = LINKS[k]; }
 
 const $ = id => document.getElementById(id);
-const reais = n => n == null ? "" : n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+const reais = n => n == null ? "" : Number(n).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const semAcento = s => String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+const semAcento = s => String(s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 const seguro = u => /^https?:\/\//i.test(u || "") ? u : "";
-let ofertas = [];
+let ofertas = [], lojaAtiva = "", ordem = "recentes";
+function ha(d) { const m = Math.max(0, Math.round((Date.now() - new Date(d).getTime()) / 60000)); if (!d || isNaN(m)) return ""; if (m < 60) return `há ${m || 1} min`; if (m < 1440) return `há ${Math.floor(m / 60)} h`; return `há ${Math.floor(m / 1440)} d`; }
 
-function opcoes(select, titulo, chave) {
-  const valores = [...new Set(ofertas.map(o => o[chave]).filter(Boolean))].sort((a, b) => a.localeCompare(b, "pt-BR"));
-  select.innerHTML = `<option value="">${titulo}</option>` + valores.map(v => `<option>${esc(v)}</option>`).join("");
+function foto(o) {
+  const u = seguro(o.imagem);
+  return u ? `<img src="${esc(u)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<span class="sem-foto">sem foto</span>`;
 }
+function ehNova(o) { return o.criado_em && (Date.now() - new Date(o.criado_em).getTime()) < 2 * 3600e3; }
 
-function card(o, i) {
-  const desc = o.desconto > 0 ? `<span class="absolute top-2 left-2 bg-red-600 text-white text-xs font-extrabold px-2 py-1 rounded-md">-${Math.round(o.desconto)}%</span>` : "";
-  const img = seguro(o.imagem)
-    ? `<img src="${esc(seguro(o.imagem))}" alt="" loading="lazy" referrerpolicy="no-referrer" class="w-full h-full object-contain">`
-    : `<div class="w-full h-full grid place-items-center text-white/30 text-sm">sem foto</div>`;
-  const antigo = o.preco_antigo && o.preco_antigo > o.preco ? `<div class="text-sm text-white/50 line-through">${reais(o.preco_antigo)}</div>` : "";
-  const parcela = o.parcelamento ? `<div class="text-xs text-lima-400 mt-1">${esc(o.parcelamento)}</div>` : "";
-  const cupom = o.cupom
-    ? `<button data-cupom="${esc(o.cupom)}" class="copiar mt-3 w-full border-2 border-dashed border-lima-500 text-lima-400 rounded-lg px-3 py-2 text-sm font-bold hover:bg-lima-500/10">🎟️ Cupom: <span class="font-mono">${esc(o.cupom)}</span> <span class="text-xs font-normal">(toque para copiar)</span></button>`
-    : "";
-  return `<article class="bg-roxo-900 border border-roxo-700 rounded-2xl overflow-hidden flex flex-col hover:border-lima-500 transition">
-    <div class="relative bg-white h-52 p-2">${img}${desc}
-      <span class="absolute top-2 right-2 bg-roxo-800 text-lima-400 text-xs font-bold px-2 py-1 rounded-md">${esc(o.loja)}</span></div>
-    <div class="p-4 flex flex-col flex-1">
-      <h2 class="text-sm font-semibold leading-snug line-clamp-3">${esc(o.nome)}</h2>
-      <div class="mt-3">${antigo}<div class="text-2xl font-extrabold text-lima-500">${reais(o.preco)}</div>${parcela}</div>
+function card(o) {
+  const tem = o.preco_antigo && o.preco_antigo > o.preco;
+  const econ = tem ? `<span class="econ">economize ${reais(o.preco_antigo - o.preco)}</span>` : "";
+  const cupom = o.cupom ? `<button class="cupom copiar" data-cupom="${esc(o.cupom)}" type="button"><span>Cupom <code>${esc(o.cupom)}</code></span><small>copiar</small></button>` : "";
+  return `<article class="card">
+    <div class="foto">${foto(o)}${o.desconto > 0 ? `<span class="desc">-${Math.round(o.desconto)}%</span>` : ""}<span class="loja">${esc(o.loja)}</span></div>
+    <div class="corpo">
+      <span class="novo">${ehNova(o) ? "Nova oferta · " : ""}${ha(o.criado_em)}</span>
+      <h2>${esc(o.nome)}</h2>
+      <div class="preco">${tem ? `<s>${reais(o.preco_antigo)}</s>` : ""}<b>${reais(o.preco)}</b>${econ}</div>
+      ${o.parcelamento ? `<div class="parc">${esc(o.parcelamento)}</div>` : ""}
       ${cupom}
-      <a href="${esc(seguro(o.link))}" target="_blank" rel="noopener noreferrer" class="mt-auto pt-3">
-        <span class="block text-center bg-lima-500 text-roxo-950 font-extrabold rounded-lg py-3 hover:bg-lima-400">Pegar Promoção</span></a>
+      <a class="cta" href="${esc(seguro(o.link))}" target="_blank" rel="noopener noreferrer">Pegar promoção</a>
     </div></article>`;
 }
 
+function destaque(o) {
+  return `<a class="dest" href="${esc(seguro(o.link))}" target="_blank" rel="noopener noreferrer">
+    <div class="foto">${foto(o)}<span class="desc">-${Math.round(o.desconto)}%</span></div>
+    <h3>${esc(o.nome)}</h3>
+    <div class="p"><b>${reais(o.preco)}</b>${o.preco_antigo > o.preco ? `<s>${reais(o.preco_antigo)}</s>` : ""}</div></a>`;
+}
+
+function opcoesCategoria() {
+  const v = [...new Set(ofertas.map(o => o.categoria).filter(Boolean))].sort((a, b) => a.localeCompare(b, "pt-BR"));
+  const atual = $("categoria").value;
+  $("categoria").innerHTML = `<option value="">Todas as categorias</option>` + v.map(x => `<option>${esc(x)}</option>`).join("");
+  $("categoria").value = v.includes(atual) ? atual : "";
+}
+function chipsLojas() {
+  const cont = {};
+  ofertas.forEach(o => { if (o.loja) cont[o.loja] = (cont[o.loja] || 0) + 1; });
+  const nomes = Object.keys(cont).sort((a, b) => cont[b] - cont[a]);
+  if (lojaAtiva && !cont[lojaAtiva]) lojaAtiva = "";
+  $("chips").innerHTML = [["", "Todas as lojas"], ...nomes.map(n => [n, `${n} (${cont[n]})`])]
+    .map(([v, t]) => `<button class="chip" type="button" data-loja="${esc(v)}" aria-pressed="${v === lojaAtiva}">${esc(t)}</button>`).join("")
+    + `<button class="chip" type="button" id="so-cupom" aria-pressed="${soCupom}">Só com cupom</button>`;
+}
+let soCupom = false;
+
+function resumo() {
+  $("n-total").textContent = ofertas.length;
+  const max = Math.max(0, ...ofertas.map(o => o.desconto || 0));
+  $("n-max").textContent = max > 0 ? `${Math.round(max)}%` : "–";
+  $("n-cupom").textContent = ofertas.filter(o => o.cupom).length;
+  const top = [...ofertas].filter(o => o.desconto > 0).sort((a, b) => b.desconto - a.desconto).slice(0, 8);
+  $("sec-dest").hidden = top.length < 3;
+  $("destaques").innerHTML = top.map(destaque).join("");
+}
+
 function mostrar() {
-  const q = semAcento($("busca").value.trim()), cat = $("categoria").value, loja = $("loja").value;
-  const lista = ofertas.filter(o => (!q || semAcento(o.nome).includes(q)) && (!cat || o.categoria === cat) && (!loja || o.loja === loja));
+  const q = semAcento($("busca").value.trim()), cat = $("categoria").value;
+  let lista = ofertas.filter(o => (!q || semAcento(o.nome).includes(q)) && (!cat || o.categoria === cat) && (!lojaAtiva || o.loja === lojaAtiva) && (!soCupom || o.cupom));
+  const por = {
+    recentes: (a, b) => new Date(b.criado_em) - new Date(a.criado_em),
+    desconto: (a, b) => (b.desconto || 0) - (a.desconto || 0),
+    menor: (a, b) => a.preco - b.preco,
+    maior: (a, b) => b.preco - a.preco
+  }[ordem];
+  lista.sort(por);
   $("grade").innerHTML = lista.map(card).join("");
-  $("vazio").classList.toggle("hidden", lista.length > 0);
-  $("contagem").textContent = `${lista.length} oferta(s)`;
+  $("vazio").hidden = lista.length > 0;
+  $("contagem").textContent = lista.length === 1 ? "1 oferta" : `${lista.length} ofertas`;
 }
 
 document.addEventListener("click", e => {
+  const c = e.target.closest(".chip");
+  if (c && c.dataset.ordem) {
+    ordem = c.dataset.ordem;
+    document.querySelectorAll("#abas .chip").forEach(x => x.setAttribute("aria-pressed", x === c));
+    mostrar(); return;
+  }
+  if (c) {
+    if (c.id === "so-cupom") soCupom = !soCupom; else lojaAtiva = c.dataset.loja;
+    chipsLojas(); mostrar(); return;
+  }
   const b = e.target.closest(".copiar");
   if (!b) return;
   const codigo = b.dataset.cupom, original = b.innerHTML;
-  const pronto = () => { b.textContent = "✅ Copiado!"; setTimeout(() => b.innerHTML = original, 1500); };
-  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(codigo).then(pronto, () => antigo());
-  else antigo();
-  function antigo() {
-    const t = document.createElement("textarea"); t.value = codigo; document.body.appendChild(t); t.select();
-    try { document.execCommand("copy"); pronto(); } catch (_) {} t.remove();
-  }
+  const pronto = () => { b.innerHTML = "<span>Cupom copiado</span>"; setTimeout(() => b.innerHTML = original, 1500); };
+  const velho = () => { const t = document.createElement("textarea"); t.value = codigo; document.body.appendChild(t); t.select(); try { document.execCommand("copy"); pronto(); } catch (_) {} t.remove(); };
+  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(codigo).then(pronto, velho); else velho();
 });
-["busca", "categoria", "loja"].forEach(id => $(id).addEventListener("input", mostrar));
+["busca", "categoria"].forEach(id => $(id).addEventListener("input", mostrar));
 
-// as ofertas vem direto do banco (so as ativas e recentes). A chave abaixo e a PUBLICA: ela so le a vitrine.
+// As ofertas vêm direto do banco (só ativas e recentes). A chave abaixo é a PÚBLICA: ela só lê a vitrine.
 const BANCO = "https://mjsncncovhlydlzbyqby.supabase.co/rest/v1/vitrine?select=*&order=criado_em.desc&limit=200";
 const CHAVE_PUBLICA = "sb_publishable_x5YAeluiJloJYx_lDR9DJQ_-Kqx15EV";
 const CURTO = "https://wild-math-df0d.pingpromoofertas.workers.dev/o/";
 
 async function ler() {
-  try {  // banco: sempre fresco, sem esgotadas; o link curto conta os cliques
+  try {
     const r = await fetch(BANCO, { headers: { apikey: CHAVE_PUBLICA }, cache: "no-store" });
     if (!r.ok) throw new Error(r.status);
     return (await r.json()).map(o => ({ ...o, link: o.slug ? CURTO + o.slug : o.link }));
-  } catch (_) {  // banco fora do ar: usa o arquivo antigo
+  } catch (_) {
     const r = await fetch("./vitrine.json?t=" + Date.now(), { cache: "no-store" });
     return await r.json();
   }
 }
 
-async function carregar() {
-  try { ofertas = await ler(); } catch (_) { ofertas = []; }
-  opcoes($("categoria"), "Todas as categorias", "categoria");
-  opcoes($("loja"), "Todas as lojas", "loja");
-  mostrar();
+async function carregar(primeira) {
+  if (primeira) $("grade").innerHTML = '<div class="esq"></div>'.repeat(8);
+  try { ofertas = await ler(); } catch (_) { if (primeira) ofertas = []; }
+  opcoesCategoria(); chipsLojas(); resumo(); mostrar();
 }
-carregar();
-setInterval(carregar, 5 * 60 * 1000);
+carregar(true);
+setInterval(() => carregar(false), 5 * 60 * 1000);
 </script>
 </body>
 </html>
