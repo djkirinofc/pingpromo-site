@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PingPromo · Ofertas do dia</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+tailwind.config = { theme: { extend: { colors: {
+  roxo: { 950:'#2e0c60', 900:'#3b1d6a', 800:'#4c1d95', 700:'#5b21b6' },
+  lima: { 400:'#bbed6a', 500:'#a2e635' } } } } }
+</script>
+</head>
+<body class="bg-roxo-950 text-white min-h-screen">
+<header class="bg-roxo-800 border-b-4 border-lima-500 sticky top-0 z-10 shadow-lg">
+  <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center gap-3 justify-between">
+    <h1 class="text-2xl font-extrabold">Ping<span class="text-lima-500">Promo</span></h1>
+    <nav class="flex flex-wrap gap-2 text-sm font-bold">
+      <a id="b-wa" target="_blank" rel="noopener" class="bg-lima-500 text-roxo-950 px-3 py-2 rounded-lg hover:bg-lima-400">WhatsApp</a>
+      <a id="b-tg" target="_blank" rel="noopener" class="bg-lima-500 text-roxo-950 px-3 py-2 rounded-lg hover:bg-lima-400">Telegram</a>
+      <a id="b-dc" target="_blank" rel="noopener" class="bg-lima-500 text-roxo-950 px-3 py-2 rounded-lg hover:bg-lima-400">Discord</a>
+    </nav>
+  </div>
+</header>
+
+<main class="max-w-6xl mx-auto px-4 py-6">
+  <div class="grid gap-3 sm:grid-cols-3 mb-6">
+    <input id="busca" type="search" placeholder="Buscar produto..." class="sm:col-span-1 rounded-lg px-4 py-3 bg-roxo-900 border border-roxo-700 placeholder-white/50 focus:outline-none focus:border-lima-500">
+    <select id="categoria" class="rounded-lg px-4 py-3 bg-roxo-900 border border-roxo-700 focus:outline-none focus:border-lima-500"></select>
+    <select id="loja" class="rounded-lg px-4 py-3 bg-roxo-900 border border-roxo-700 focus:outline-none focus:border-lima-500"></select>
+  </div>
+  <p id="contagem" class="text-sm text-white/60 mb-4"></p>
+  <div id="grade" class="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"></div>
+  <p id="vazio" class="hidden text-center text-white/60 py-16">Nenhuma oferta encontrada.</p>
+</main>
+
+<footer class="text-center text-xs text-white/40 py-8">Preços e disponibilidade podem mudar a qualquer momento. Como afiliados, podemos receber comissão pelas compras.</footer>
+
+<script>
+// links dos grupos: troque aqui se mudarem
+const LINKS = {
+  "b-wa": "https://whatsapp.com/channel/0029VbESag53mFY4znDrzP41",
+  "b-tg": "https://t.me/pingpromobr",
+  "b-dc": "https://discord.gg/Ge6CeC6a3X"
+};
+for (const [id, url] of Object.entries(LINKS)) document.getElementById(id).href = url;
+
+const $ = id => document.getElementById(id);
+const reais = n => n == null ? "" : n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const semAcento = s => String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+const seguro = u => /^https?:\/\//i.test(u || "") ? u : "";
+let ofertas = [];
+
+function opcoes(select, titulo, chave) {
+  const valores = [...new Set(ofertas.map(o => o[chave]).filter(Boolean))].sort((a, b) => a.localeCompare(b, "pt-BR"));
+  select.innerHTML = `<option value="">${titulo}</option>` + valores.map(v => `<option>${esc(v)}</option>`).join("");
+}
+
+function card(o, i) {
+  const desc = o.desconto > 0 ? `<span class="absolute top-2 left-2 bg-red-600 text-white text-xs font-extrabold px-2 py-1 rounded-md">-${Math.round(o.desconto)}%</span>` : "";
+  const img = seguro(o.imagem)
+    ? `<img src="${esc(seguro(o.imagem))}" alt="" loading="lazy" referrerpolicy="no-referrer" class="w-full h-full object-contain">`
+    : `<div class="w-full h-full grid place-items-center text-white/30 text-sm">sem foto</div>`;
+  const antigo = o.preco_antigo && o.preco_antigo > o.preco ? `<div class="text-sm text-white/50 line-through">${reais(o.preco_antigo)}</div>` : "";
+  const parcela = o.parcelamento ? `<div class="text-xs text-lima-400 mt-1">${esc(o.parcelamento)}</div>` : "";
+  const cupom = o.cupom
+    ? `<button data-cupom="${esc(o.cupom)}" class="copiar mt-3 w-full border-2 border-dashed border-lima-500 text-lima-400 rounded-lg px-3 py-2 text-sm font-bold hover:bg-lima-500/10">🎟️ Cupom: <span class="font-mono">${esc(o.cupom)}</span> <span class="text-xs font-normal">(toque para copiar)</span></button>`
+    : "";
+  return `<article class="bg-roxo-900 border border-roxo-700 rounded-2xl overflow-hidden flex flex-col hover:border-lima-500 transition">
+    <div class="relative bg-white h-52 p-2">${img}${desc}
+      <span class="absolute top-2 right-2 bg-roxo-800 text-lima-400 text-xs font-bold px-2 py-1 rounded-md">${esc(o.loja)}</span></div>
+    <div class="p-4 flex flex-col flex-1">
+      <h2 class="text-sm font-semibold leading-snug line-clamp-3">${esc(o.nome)}</h2>
+      <div class="mt-3">${antigo}<div class="text-2xl font-extrabold text-lima-500">${reais(o.preco)}</div>${parcela}</div>
+      ${cupom}
+      <a href="${esc(seguro(o.link))}" target="_blank" rel="noopener noreferrer" class="mt-auto pt-3">
+        <span class="block text-center bg-lima-500 text-roxo-950 font-extrabold rounded-lg py-3 hover:bg-lima-400">Pegar Promoção</span></a>
+    </div></article>`;
+}
+
+function mostrar() {
+  const q = semAcento($("busca").value.trim()), cat = $("categoria").value, loja = $("loja").value;
+  const lista = ofertas.filter(o => (!q || semAcento(o.nome).includes(q)) && (!cat || o.categoria === cat) && (!loja || o.loja === loja));
+  $("grade").innerHTML = lista.map(card).join("");
+  $("vazio").classList.toggle("hidden", lista.length > 0);
+  $("contagem").textContent = `${lista.length} oferta(s)`;
+}
+
+document.addEventListener("click", e => {
+  const b = e.target.closest(".copiar");
+  if (!b) return;
+  const codigo = b.dataset.cupom, original = b.innerHTML;
+  const pronto = () => { b.textContent = "✅ Copiado!"; setTimeout(() => b.innerHTML = original, 1500); };
+  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(codigo).then(pronto, () => antigo());
+  else antigo();
+  function antigo() {
+    const t = document.createElement("textarea"); t.value = codigo; document.body.appendChild(t); t.select();
+    try { document.execCommand("copy"); pronto(); } catch (_) {} t.remove();
+  }
+});
+["busca", "categoria", "loja"].forEach(id => $(id).addEventListener("input", mostrar));
+
+// as ofertas vem direto do banco (so as ativas e recentes). A chave abaixo e a PUBLICA: ela so le a vitrine.
+const BANCO = "https://mjsncncovhlydlzbyqby.supabase.co/rest/v1/vitrine?select=*&order=criado_em.desc&limit=200";
+const CHAVE_PUBLICA = "sb_publishable_x5YAeluiJloJYx_lDR9DJQ_-Kqx15EV";
+const CURTO = "https://wild-math-df0d.pingpromoofertas.workers.dev/o/";
+
+async function ler() {
+  try {  // banco: sempre fresco, sem esgotadas; o link curto conta os cliques
+    const r = await fetch(BANCO, { headers: { apikey: CHAVE_PUBLICA }, cache: "no-store" });
+    if (!r.ok) throw new Error(r.status);
+    return (await r.json()).map(o => ({ ...o, link: o.slug ? CURTO + o.slug : o.link }));
+  } catch (_) {  // banco fora do ar: usa o arquivo antigo
+    const r = await fetch("./vitrine.json?t=" + Date.now(), { cache: "no-store" });
+    return await r.json();
+  }
+}
+
+async function carregar() {
+  try { ofertas = await ler(); } catch (_) { ofertas = []; }
+  opcoes($("categoria"), "Todas as categorias", "categoria");
+  opcoes($("loja"), "Todas as lojas", "loja");
+  mostrar();
+}
+carregar();
+setInterval(carregar, 5 * 60 * 1000);
+</script>
+</body>
+</html>
