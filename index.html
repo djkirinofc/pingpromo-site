@@ -197,7 +197,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 .marca.comlogo{background:var(--fl);color:#1b0b3f;border-bottom:5px solid var(--cor)}
 .marca.comlogo[style*="#2b2b2b"]{color:#fff}
 .marca.comlogo::before,.marca.comlogo::after{display:none}
-.marca.comlogo .nome{min-height:42px}.marca.comlogo .nome img{max-height:42px;max-width:140px}
+.marca.comlogo .nome{min-height:42px}
+.marca.comlogo .nome img[src*="mercadolivre"]{max-height:52px;max-width:90px}.marca.comlogo .nome img{max-height:42px;max-width:140px}
 .marca small{position:relative;z-index:1;font-weight:700;opacity:.9}
 
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
@@ -620,7 +621,7 @@ const MARCAS = {
 };
 const marca = n => MARCAS[semAcento(n)] || { cor: "#7c3aed", dom: "", arq: semAcento(n).replace(/[^a-z0-9]/g, "") };
 // Logos oficiais que já estão na pasta lojas/ (arquivo e fundo onde ficam legíveis)
-const LOGOS = { shopee: ["svg", "#ffffff"], amazon: ["svg", "#ffffff"], kabum: ["svg", "#ffffff"], terabyte: ["png", "#2b2b2b"] };
+const LOGOS = { shopee: ["svg", "#ffffff"], amazon: ["svg", "#ffffff"], kabum: ["svg", "#ffffff"], terabyte: ["png", "#2b2b2b"], mercadolivre: ["png", "#ffffff"], aliexpress: ["png", "#ffffff"] };
 const temLogo = n => !!LOGOS[marca(n).arq];
 const fundoLogo = n => temLogo(n) ? LOGOS[marca(n).arq][1] : "";
 const logoLoja = n => { const m = marca(n), l = LOGOS[m.arq]; return l ? `<img src="lojas/${m.arq}.${l[0]}" alt="${esc(n)}">` : `<img src="lojas/${m.arq}.png" alt="${esc(n)}" onerror="this.replaceWith(document.createTextNode(this.alt))">`; };
