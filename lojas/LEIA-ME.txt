@@ -1,0 +1,4 @@
+Coloque aqui os logos oficiais das lojas (baixados no kit de midia de cada programa de afiliados).
+Nomes dos arquivos (PNG, de preferencia com fundo transparente):
+  shopee.png  aliexpress.png  amazon.png  mercadolivre.png  kabum.png  terabyte.png
+Se o arquivo nao existir, o site mostra o nome da loja com a cor dela.
