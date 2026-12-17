@@ -193,7 +193,11 @@ button{font:inherit;color:inherit;cursor:pointer}
 .marca.on{outline:3px solid var(--lima);outline-offset:3px}
 .marca.vazia{opacity:.55;filter:saturate(.6)}
 .marca .nome{position:relative;z-index:1;font-family:var(--titulo);font-weight:800;font-size:1.1rem;line-height:1.1;min-height:34px;display:flex;align-items:center}
-.marca .nome img{max-height:34px;max-width:110px;object-fit:contain}
+.marca .nome img{max-height:34px;max-width:120px;object-fit:contain}
+.marca.comlogo{background:var(--fl);color:#1b0b3f;border-bottom:5px solid var(--cor)}
+.marca.comlogo[style*="#2b2b2b"]{color:#fff}
+.marca.comlogo::before,.marca.comlogo::after{display:none}
+.marca.comlogo .nome{min-height:42px}.marca.comlogo .nome img{max-height:42px;max-width:140px}
 .marca small{position:relative;z-index:1;font-weight:700;opacity:.9}
 
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
@@ -592,7 +596,11 @@ const MARCAS = {
   "terabyte": { cor: "#d3202a", dom: "terabyteshop.com.br", arq: "terabyte" }
 };
 const marca = n => MARCAS[semAcento(n)] || { cor: "#7c3aed", dom: "", arq: semAcento(n).replace(/[^a-z0-9]/g, "") };
-const logoLoja = n => { const m = marca(n); return m.arq ? `<img src="lojas/${m.arq}.png" alt="${esc(n)}" onerror="this.replaceWith(document.createTextNode(this.alt))">` : esc(n); };
+// Logos oficiais que já estão na pasta lojas/ (arquivo e fundo onde ficam legíveis)
+const LOGOS = { shopee: ["svg", "#ffffff"], amazon: ["svg", "#ffffff"], kabum: ["svg", "#ffffff"], terabyte: ["png", "#2b2b2b"] };
+const temLogo = n => !!LOGOS[marca(n).arq];
+const fundoLogo = n => temLogo(n) ? LOGOS[marca(n).arq][1] : "";
+const logoLoja = n => { const m = marca(n), l = LOGOS[m.arq]; return l ? `<img src="lojas/${m.arq}.${l[0]}" alt="${esc(n)}">` : `<img src="lojas/${m.arq}.png" alt="${esc(n)}" onerror="this.replaceWith(document.createTextNode(this.alt))">`; };
 
 /* ---------- categorias detalhadas (por palavras do nome) ---------- */
 const TAXO = [
@@ -877,7 +885,7 @@ function renderOfertas() {
 }
 function renderMarcas() {
   $("marcas").innerHTML = lojasLista().map(([l, n]) => { const m = marca(l);
-    return `<button class="marca${n ? "" : " vazia"}" type="button" data-loja="${esc(l)}" style="--cor:${m.cor};${m.txt ? "--txt:" + m.txt : ""}" aria-label="Ver ofertas de ${esc(l)}"><span class="nome">${logoLoja(l)}</span><small>${n ? n + (n === 1 ? " oferta" : " ofertas") : "sem ofertas agora"}</small></button>`; }).join("");
+    return `<button class="marca${n ? "" : " vazia"}${temLogo(l) ? " comlogo" : ""}" type="button" data-loja="${esc(l)}" style="--cor:${m.cor};${m.txt ? "--txt:" + m.txt : ""}${temLogo(l) ? ";--fl:" + fundoLogo(l) : ""}" aria-label="Ver ofertas de ${esc(l)}"><span class="nome">${logoLoja(l)}</span><small>${n ? n + (n === 1 ? " oferta" : " ofertas") : "sem ofertas agora"}</small></button>`; }).join("");
 }
 function renderCuponsAlta() {
   const cs = cupons(); $("sec-cup").hidden = !cs.length;
@@ -898,7 +906,7 @@ function renderCupons() {
   const lista = todos.filter(c => (!lojaCup || c.loja === lojaCup) && (!nq || semAcento(c.codigo + " " + c.loja + " " + c.itens.map(i => i.nome).join(" ")).includes(nq)));
   const tam = tamanho(), n = Math.max(1, Math.ceil(lista.length / tam)); paginaC = Math.min(Math.max(1, paginaC), n);
   $("cup-grade").innerHTML = lista.slice((paginaC - 1) * tam, paginaC * tam).map((c, i) => { const m = marca(c.loja);
-    return `<article class="cup" style="--i:${i};--cor:${m.cor}"><div class="lado" style="${m.txt ? "color:" + m.txt : ""}"><b>${logoLoja(c.loja)}</b></div>
+    return `<article class="cup" style="--i:${i};--cor:${m.cor}"><div class="lado" style="${m.txt ? "color:" + m.txt : ""}${temLogo(c.loja) ? ";background:" + fundoLogo(c.loja) : ""}"><b>${logoLoja(c.loja)}</b></div>
       <div class="info"><div class="codigo">${esc(c.codigo)}</div><p>Vale em ${c.itens.length} ${c.itens.length === 1 ? "oferta" : "ofertas"}${c.max ? ", com até -" + Math.round(c.max) + "%" : ""}. Ex.: ${esc(c.itens[0].nome)}</p>
         <div class="bt"><button class="b-cop" type="button" data-cupom="${esc(c.codigo)}">Copiar cupom</button><button class="b-ver" type="button" data-ver-cupom="${esc(c.codigo)}">Ver ofertas</button></div></div></article>`; }).join("");
   $("vazio-c").hidden = lista.length > 0;
@@ -931,7 +939,7 @@ function renderOferta(id) {
     <div class="det">
       <div class="det-img${u ? "" : " quebrada"}">${u ? `<img src="${esc(u)}" alt="${esc(o.nome)}" referrerpolicy="no-referrer" onerror="this.parentNode.classList.add('quebrada');this.remove()">` : ""}${o.desconto > 0 ? `<span class="desc">-${Math.round(o.desconto)}%</span>` : ""}</div>
       <div class="det-info" style="--cor:${m.cor}">
-        <div class="det-meta"><span class="l">${esc(o.loja)}</span><span>${ehNova(o) ? "Nova · " : ""}${ha(o.criado_em)}</span>${o.cliques ? `<span>· ${o.cliques} ${o.cliques === 1 ? "clique" : "cliques"}</span>` : ""}</div>
+        <div class="det-meta"><span class="l"${temLogo(o.loja) ? ' style="background:' + fundoLogo(o.loja) + ';padding:4px 12px"' : ""}>${temLogo(o.loja) ? logoLoja(o.loja).replace("<img ", '<img style="height:22px;display:block" ') : esc(o.loja)}</span><span>${ehNova(o) ? "Nova · " : ""}${ha(o.criado_em)}</span>${o.cliques ? `<span>· ${o.cliques} ${o.cliques === 1 ? "clique" : "cliques"}</span>` : ""}</div>
         <h1>${esc(o.nome)}</h1>
         <div class="vend">Vendido por <b>${esc(o.loja)}</b></div>
         <div class="det-preco">${tem ? `<s>${reais(o.preco_antigo)}</s>` : ""}<b>${reais(o.preco)}</b>${tem ? `<span class="econ">economize ${reais(o.preco_antigo - o.preco)}</span>` : ""}${o.parcelamento ? `<div class="parc" style="margin-top:6px">${esc(o.parcelamento)}</div>` : ""}</div>
