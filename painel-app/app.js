@@ -288,7 +288,7 @@ function botoesOferta(o, peq = true) {
   const golpe = o.motivo === "golpe", fim = o.status === "esgotada", link = (o.links_curtos || [])[0], c = peq ? "btn peq" : "btn";
   return (fim ? (admin() ? `<button class="${c}" data-a="reativar" data-i="${esc(o.id)}">Reativar</button>` : "") + `<button class="${c} lima" data-a="repostar" data-i="${esc(o.id)}">Postar de novo</button>`
     : `<button class="${c} amar" data-a="esgotar" data-i="${esc(o.id)}">Esgotou</button>${admin() ? `<button class="${c} perigo" data-a="golpe" data-i="${esc(o.id)}">É golpe</button>` : ""}`)
-    + (link ? `<button class="${c}" data-a="copiar" data-s="${esc(link.slug)}">Copiar link</button>` : "") + (o.link_afiliado ? `<a class="${c} btn" href="${esc(o.link_afiliado)}" target="_blank" rel="noopener" style="text-decoration:none;color:inherit">Abrir loja ↗</a>` : "");
+    + (link ? `<button class="${c}" data-a="copiar" data-s="${esc(link.slug)}">Copiar link</button>` : "") + (golpe ? "" : `<button class="${c}" data-a="midia" data-i="${esc(o.id)}">Mídia kit</button>`) + (o.link_afiliado ? `<a class="${c} btn" href="${esc(o.link_afiliado)}" target="_blank" rel="noopener" style="text-decoration:none;color:inherit">Abrir loja ↗</a>` : "");
 }
 const chipStatus = o => o.motivo === "golpe" ? '<span class="chip golpe">golpe</span>' : o.status === "esgotada" ? `<span class="chip fim">esgotada${o.editada ? "" : " · editando posts…"}</span>` : '<span class="chip ok">no ar</span>';
 
@@ -592,6 +592,11 @@ async function clique(e) {
     case "rmtag": CP.tags.splice(Number(d.i), 1); return pintaCupons();
     case "cupprevia": return enviaCupons(true);
     case "cuppub": return enviaCupons(false);
+    case "midia": {
+      const o = ofertas.find(x => x.id === d.i); if (!o) return;
+      if (!window.PPMidia) { btn.disabled = true; try { await new Promise((ok, no) => { const sc = document.createElement("script"); sc.charset = "utf-8"; sc.src = "https://pingpromobr.com.br/painel-app/midia.js?v=1"; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); }); } catch { btn.disabled = false; return toast("Não consegui carregar o gerador. Confira a internet e tente de novo"); } btn.disabled = false; }
+      const lk = (o.links_curtos || [])[0]; return window.PPMidia.abrir(o, { toast, link: lk ? `${CURTO}/${lk.slug}` : (o.link_afiliado || "") });
+    }
     case "copiar": { const u = `${CURTO}/${d.s}`; try { await navigator.clipboard.writeText(u); toast("Link copiado"); } catch { prompt("Copie o link:", u); } return; }
     case "cmd": {
       if (d.t === "reiniciar" && !confirm("Reiniciar o bot? Ele fica uns segundos fora do ar.")) return;
