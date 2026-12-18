@@ -194,3 +194,9 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;p
 @media(max-width:900px){.pessoa{grid-template-columns:repeat(2,1fr)}.pessoa .quem{grid-column:1/-1}}
 .post{min-width:0;max-width:100%}.audit,.perfil>.card{min-width:0}.post .foto{display:none}@media(min-width:700px){.post .foto{display:grid}}
 .pr s{margin-left:8px}
+
+.gn{display:grid;grid-template-columns:repeat(var(--n,1),minmax(0,1fr));gap:14px;margin-top:14px}
+.gn>.card{height:100%}
+@media(max-width:1100px){.gn{grid-template-columns:repeat(2,minmax(0,1fr))}.gn[style*="--n:1"]{grid-template-columns:1fr}}
+@media(max-width:640px){.gn{grid-template-columns:1fr}}
+.gn:first-of-type{margin-top:0}

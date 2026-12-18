@@ -215,18 +215,21 @@ function htmlResumo() {
   const lojas = {}; oP.forEach(o => { const l = o.loja || "?"; (lojas[l] = lojas[l] || { p: 0, c: 0 }).p++; }); cL.forEach(c => { const l = c.loja || "?"; (lojas[l] = lojas[l] || { p: 0, c: 0 }).c++; });
   const G = ganhosDe(p), semLog = log.length === 0 ? '<p class="meta">O gráfico por dia começa a encher agora: o registro de cada clique foi ligado recentemente.</p>' : "";
   const K = (t, v, ico, extra) => `<div class="card kpi"><span class="ico">${ic(ico)}</span><b data-conta="${v}">0</b><span>${t}</span>${extra || ""}</div>`;
+  const kp = [K("cliques", cL.length, "click", delta(cL.length, cA.length)), K("ofertas postadas", oP.length, "send", delta(oP.length, oA.length))];
+  if (admin() && G.ok) kp.push(K("vendas nas contas ligadas", G.vendas, "cart", delta(G.vendas, G.vendasAnt)), K("comissão Shopee (R$)", G.shopee, "cash", delta(G.shopee, G.shopeeAnt)));
+  else kp.push(K("ofertas no ar agora", ativas, "check", `<span class="meta">${esg} esgotadas</span>`));
+  kp.push(K("marcadas como golpe", golpes, "warn"));
+  const V = admin() ? htmlVendas(G) : null, linha = (n, h) => `<div class="gn" style="--n:${n}">${h}</div>`;
+  const topH = `<div class="card"><h3>Ofertas que mais deram clique</h3>${top.map(([o, n]) => `<div class="rank">${foto(o)}<div style="min-width:0"><b title="${esc(o.nome)}">${esc(o.nome)}</b><span class="meta">${logo(o.loja)} ${esc(o.loja)} · ${brl(o.preco)}</span></div><b style="color:var(--lima)">${n}</b></div>`).join("") || '<div class="vazio">Sem cliques nesse período</div>'}</div>`;
+  const desemp = `<div class="card"><h3>Desempenho por loja</h3><div class="scroll"><table><tr><th>Loja</th><th class="n">Postadas</th><th class="n">Cliques</th><th class="n">Média</th></tr>${Object.entries(lojas).sort((a, b) => b[1].c - a[1].c).map(([l, v]) => `<tr><td>${logo(l)} ${esc(l)}</td><td class="n">${v.p}</td><td class="n">${v.c}</td><td class="n">${v.p ? (v.c / v.p).toFixed(1) : "–"}</td></tr>`).join("") || '<tr><td colspan="4" class="vazio">Sem dados</td></tr>'}</table></div></div>`;
+  const rowC = admin() ? linha(3, desemp + V.loja + `<div class="card"><h3>Cliques por pessoa</h3>${hbarras(porPessoa)}</div>`) : linha(1, desemp);
   return `<div class="barra"><div class="seg">${[[1, "Hoje"], [7, "7 dias"], [14, "14 dias"], [30, "30 dias"]].map(([v, t]) => `<button data-a="per" data-v="${v}" class="${p === v ? "on" : ""}">${t}</button>`).join("")}</div>
     <span class="meta">Os números abaixo valem para ${p === 1 ? "hoje" : "os últimos " + p + " dias"}.</span></div>
-    <div class="grade g4">${K("cliques", cL.length, "click", delta(cL.length, cA.length))}${K("ofertas postadas", oP.length, "send", delta(oP.length, oA.length))}
-    ${admin() && G.ok ? K("vendas (Shopee + AliExpress)", G.vendas, "cart", delta(G.vendas, G.vendasAnt)) + K("comissão Shopee (R$)", G.shopee, "cash", delta(G.shopee, G.shopeeAnt)) : K("ofertas no ar agora", ativas, "check", `<span class="meta">${esg} esgotadas</span>`)}
-    ${K("marcadas como golpe", golpes, "warn")}</div>
-    <div class="grade g2" style="margin-top:14px"><div class="card graf" style="grid-column:1/-1"><h3>Postagens (colunas) e cliques (linha) por dia</h3>${colunas(rot, pd, cd, "postagens", "cliques")}${semLog}</div>
-    <div class="card"><h3>Cliques por loja</h3>${rosca(porLoja)}</div>
-    <div class="card graf"><h3>Horário em que mais clicam</h3>${porHora(hrs)}<p class="meta" style="margin:6px 0 0">Bom pra escolher a hora de postar.</p></div>
-    <div class="card"><h3>Ofertas que mais deram clique</h3>${top.map(([o, n]) => `<div class="rank">${foto(o)}<div style="min-width:0"><b title="${esc(o.nome)}">${esc(o.nome)}</b><span class="meta">${logo(o.loja)} ${esc(o.loja)} · ${brl(o.preco)}</span></div><b style="color:var(--lima)">${n}</b></div>`).join("") || '<div class="vazio">Sem cliques nesse período</div>'}</div>
-    <div class="card"><h3>Desempenho por loja</h3><div class="scroll"><table><tr><th>Loja</th><th class="n">Postadas</th><th class="n">Cliques</th><th class="n">Média</th></tr>${Object.entries(lojas).sort((a, b) => b[1].c - a[1].c).map(([l, v]) => `<tr><td>${logo(l)} ${esc(l)}</td><td class="n">${v.p}</td><td class="n">${v.c}</td><td class="n">${v.p ? (v.c / v.p).toFixed(1) : "–"}</td></tr>`).join("") || '<tr><td colspan="4" class="vazio">Sem dados</td></tr>'}</table></div></div>
-    ${admin() ? `<div class="card"><h3>Cliques por pessoa</h3>${hbarras(porPessoa)}</div>` : ""}
-    ${admin() ? htmlVendas(G, rot, dias) : ""}</div>`;
+    ${linha(kp.length, kp.join(""))}
+    ${linha(1, `<div class="card graf"><h3>Postagens (colunas) e cliques (linha) por dia</h3>${colunas(rot, pd, cd, "postagens", "cliques")}${semLog}</div>`)}
+    ${linha(3, `<div class="card"><h3>Cliques por loja</h3>${rosca(porLoja)}</div><div class="card graf"><h3>Horário em que mais clicam</h3>${porHora(hrs)}<p class="meta" style="margin:6px 0 0">Bom pra escolher a hora de postar.</p></div>` + topH)}
+    ${rowC}
+    ${admin() ? linha(1, V.graf(rot, dias)) : ""}`;
 }
 
 /* ---------- vendas (relatórios das lojas) ---------- */
@@ -239,20 +242,18 @@ function ganhosDe(p) {
   const moeda = Object.values(g.pessoas).map(x => x.moeda_ali).find(Boolean) || "USD";
   return { ok: true, em: g.em, g, soma, sh, al, vendas: sh.n + al.n, vendasAnt: shA.n + alA.n, shopee: sh.v, shopeeAnt: shA.v, ali: al.v, aliAnt: alA.v, moeda };
 }
-function htmlVendas(G, rot, dias) {
-  if (!G.ok) return '<div class="card"><h3>Vendas e comissão</h3><div class="faixa info">Ainda sem dados. Reinicie o bot: ele lê as vendas da Shopee e do AliExpress sozinho e atualiza a cada 15 minutos.</div></div>';
-  const p = filtro.per, g = G.g, nd = d => d.toDateString();
-  const dia = (loja, d) => { let n = 0, v = 0; const k = new Date(d).toISOString().slice(0, 10); const kk = [k, new Date(new Date(d).getTime() - 864e5 * 0).toLocaleDateString("sv-SE")];
-    Object.values(g.pessoas).forEach(it => { const x = it[loja] && (it[loja][kk[1]] || it[loja][kk[0]]); if (x) { n += x[0]; v += x[1]; } }); return [n, v]; };
-  const ds = dias.map(d => new Date(d)); const vend = ds.map(d => dia("shopee", d)[0] + dia("aliexpress", d)[0]), com = ds.map(d => Math.round(dia("shopee", d)[1] * 100) / 100);
-  const sm = G.moeda === "USD" ? "US$" : G.moeda;
-  return `<div class="card graf" style="grid-column:1/-1"><h3>Vendas (colunas) e comissão da Shopee em R$ (linha) por dia</h3>${colunas(rot, vend, com, "vendas", "R$")}</div>
-  <div class="card"><h3>Comissão por loja</h3><div class="scroll"><table><tr><th>Loja</th><th class="n">Vendas</th><th class="n">Comissão</th></tr>
+function htmlVendas(G) {
+  if (!G.ok) { const m = '<div class="card"><h3>Vendas e comissão</h3><div class="faixa info">Ainda sem dados. Reinicie o bot: ele lê as vendas da Shopee e do AliExpress sozinho e atualiza a cada 15 minutos.</div></div>'; return { loja: m, graf: () => m }; }
+  const p = filtro.per, g = G.g, sm = G.moeda === "USD" ? "US$" : G.moeda;
+  const pessoas = Object.keys(g.pessoas).map(pe => [pe === "dono" ? "Você" : (equipe.find(x => x.pessoa_id === pe) || {}).nome || "ID " + pe, G.soma("shopee", p, 0, pe), G.soma("aliexpress", p, 0, pe)]);
+  const loja = `<div class="card"><h3>Comissão por loja</h3><div class="scroll"><table><tr><th>Loja</th><th class="n">Vendas</th><th class="n">Comissão</th></tr>
     <tr><td>${logo("Shopee")} Shopee</td><td class="n">${G.sh.n}</td><td class="n">${G.sh.tem ? brl(G.shopee) : "–"}</td></tr>
-    <tr><td>${logo("AliExpress")} AliExpress</td><td class="n">${G.al.n}</td><td class="n">${G.al.tem ? sm + " " + G.ali.toLocaleString("pt-BR", { minimumFractionDigits: 2 }) : "–"}</td></tr>
-    <tr><td>${logo("Mercado Livre")} Mercado Livre · ${logo("Amazon")} Amazon · ${logo("KaBuM")} KaBuM · ${logo("Terabyte")} Terabyte</td><td class="n" colspan="2"><span class="meta">sem relatório automático</span></td></tr></table></div>
-    <p class="meta">Comissão estimada: pode mudar com cancelamento ou devolução. Atualizado ${rel(G.em)}.</p></div>
-  <div class="card"><h3>Comissão por pessoa</h3>${hbarras(Object.fromEntries(Object.keys(g.pessoas).map(pe => [nomeDe(pe), Math.round(G.soma("shopee", p, 0, pe).v * 100) / 100])), v => esc(v))}<p class="meta">Valores em R$ (Shopee). AliExpress vem em dólar e fica na tabela ao lado.</p></div>`;
+    <tr><td>${logo("AliExpress")} AliExpress</td><td class="n">${G.al.n}</td><td class="n">${G.al.tem ? sm + " " + G.ali.toLocaleString("pt-BR", { minimumFractionDigits: 2 }) : "–"}</td></tr></table></div>
+    <h3 class="t" style="margin-top:14px">Por pessoa</h3>${pessoas.map(([n, sh, al]) => `<div class="hbar" style="grid-template-columns:1fr auto"><span>${esc(n)}</span><span>${sh.n + al.n} vendas · ${brl(sh.v)}${al.tem ? " + " + sm + " " + al.v.toFixed(2) : ""}</span></div>`).join("")}
+    <p class="meta">Mercado Livre, Amazon, KaBuM e Terabyte não têm relatório automático. Os valores são da conta de afiliado de cada pessoa, com todas as vendas dela, não só as dos links do PingPromo. Comissão estimada. Atualizado ${rel(G.em)}.</p></div>`;
+  const graf = (rot, dias) => { const dia = (loja, d) => { const k = new Date(d).toLocaleDateString("sv-SE"); let n = 0, v = 0; Object.values(g.pessoas).forEach(it => { const x = it[loja] && it[loja][k]; if (x) { n += x[0]; v += x[1]; } }); return [n, v]; };
+    const ds = dias.map(d => new Date(d)); return `<div class="card graf"><h3>Vendas (colunas) e comissão da Shopee em R$ (linha) por dia</h3>${colunas(rot, ds.map(d => dia("shopee", d)[0] + dia("aliexpress", d)[0]), ds.map(d => Math.round(dia("shopee", d)[1] * 100) / 100), "vendas", "R$")}</div>`; };
+  return { loja, graf };
 }
 
 /* ---------- filtros / lista de ofertas ---------- */
