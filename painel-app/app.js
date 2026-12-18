@@ -2,7 +2,7 @@
 "use strict";
 const URL_DB = "https://mjsncncovhlydlzbyqby.supabase.co";
 const CHAVE_PUBLICA = "sb_publishable_x5YAeluiJloJYx_lDR9DJQ_-Kqx15EV"; // pública de propósito: o banco só mostra o que as regras (RLS) deixam
-const CURTO = "https://pingpromo.luizluan49.workers.dev/o";
+const CURTO = "https://pingpromobr.com.br/o";
 const LOJAS = "https://djkirinofc.github.io/pingpromo-site/lojas/";
 const DEMO = new URLSearchParams(location.search).has("demo");
 const $ = (s, r = document) => r.querySelector(s);
