@@ -3,46 +3,105 @@
 const URL_DB = "https://mjsncncovhlydlzbyqby.supabase.co";
 const CHAVE_PUBLICA = "sb_publishable_x5YAeluiJloJYx_lDR9DJQ_-Kqx15EV"; // pública de propósito: o banco só mostra o que as regras (RLS) deixam
 const CURTO = "https://pingpromo.luizluan49.workers.dev/o";
+const LOJAS = "https://djkirinofc.github.io/pingpromo-site/lojas/";
 const DEMO = new URLSearchParams(location.search).has("demo");
 const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const brl = n => n == null || n === "" ? "" : Number(n).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const hora = s => new Date(s).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
-const diaTxt = s => { const d = new Date(s), h = new Date(); const ontem = new Date(Date.now() - 864e5);
-  const mesmo = (a, b) => a.toDateString() === b.toDateString();
-  return mesmo(d, h) ? "Hoje" : mesmo(d, ontem) ? "Ontem" : d.toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "2-digit" }); };
-const REDES = { d: "Discord", t: "Telegram", w: "WhatsApp" };
+const dataCurta = s => new Date(s).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
+const rel = s => { const m = Math.round((Date.now() - new Date(s)) / 6e4); if (m < 1) return "agora"; if (m < 60) return `há ${m} min`; const h = Math.round(m / 60); if (h < 24) return `há ${h} h`; return `há ${Math.round(h / 24)} d`; };
+const diaTxt = s => { const d = new Date(s), h = new Date(), o = new Date(Date.now() - 864e5); const eq = (a, b) => a.toDateString() === b.toDateString();
+  return eq(d, h) ? "Hoje" : eq(d, o) ? "Ontem" : d.toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "2-digit" }); };
+const num = n => Number(n || 0).toLocaleString("pt-BR");
 
-let sb = null, perfil = null, ofertas = [], log = [], equipe = [], aba = "resumo", timer = null, cmds = [], cfg = {}, pulso = null, espera = null;
-let mostrar = 15, paginaOf = 0;
-const POR_PAGINA = 20;
-const filtro = { busca: "", status: "", loja: "", pessoa: "", periodo: "7" };
+const LOGO = { "Shopee": "shopee.svg", "AliExpress": "aliexpress.png", "Amazon": "amazon.svg", "KaBuM": "kabum.svg", "Mercado Livre": "mercadolivre.png", "Terabyte": "terabyte.png" };
+const logo = (l, c = "lg") => LOGO[l] ? `<img class="${c}" src="${LOJAS + LOGO[l]}" alt="${esc(l)}" title="${esc(l)}" onerror="this.outerHTML='<span class=\\'${c} lg0\\'>${esc((l || "?")[0])}</span>'">` : `<span class="${c} lg0">${esc((l || "?")[0])}</span>`;
+const IC = {
+  grid: "M3 3h7v7H3zM14 3h7v7h-7zM14 14h7v7h-7zM3 14h7v7H3z", send: "M22 2L11 13M22 2l-7 20-4-9-9-4z", clock: "M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z",
+  box: "M21 8l-9-5-9 5v8l9 5 9-5zM3 8l9 5 9-5M12 13v8", link: "M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1",
+  tag: "M20 12l-8 8-9-9V3h8zM7.5 7.5h.01", users: "M17 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8",
+  user: "M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z", bot: "M12 8V4M8 4h8M5 8h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2zM9 14h.01M15 14h.01",
+  click: "M9 9l5 12 1.8-5.2L21 14zM7.2 2.2L8 5M2.2 7.2L5 8M13.8 2.2L13 5M5 13.8L7.2 12", cash: "M12 1v22M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6", warn: "M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0zM12 9v4M12 17h.01",
+  check: "M20 6L9 17l-5-5", cart: "M6 6h15l-1.5 9h-12zM6 6L5 2H2M9 20a1 1 0 1 0 0 .01M18 20a1 1 0 1 0 0 .01"
+};
+const ic = n => `<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${IC[n] || ""}"/></svg>`;
+const ABAS = [["resumo", "Resumo", "grid", 0, "Visão geral do que está acontecendo"], ["postar", "Postar", "send", 0, "Cole um link e veja a prévia do post"], ["timeline", "Ao vivo", "clock", 0, "Os posts chegando em tempo real"],
+  ["ofertas", "Ofertas", "box", 0, "Tudo que já foi postado, com fotos e links"], ["links", "Links", "link", 0, "Links curtos e cliques de cada um"], ["cupons", "Cupons", "tag", 1, "Cole os cupons e o painel acha os códigos"],
+  ["grupos", "Grupos", "users", 1, "Assunto e ritmo de cada grupo e canal"], ["bot", "Bot", "bot", 1, "Estado, comandos e registro do bot"], ["equipe", "Equipe", "user", 1, "Quem usa a central e o que cada um fez"]];
+
+let sb = null, perfil = null, ofertas = [], log = [], equipe = [], cmds = [], cfg = {}, aba = "resumo", timer = null, ultimaAtu = 0;
+const filtro = { busca: "", status: "", loja: "", pessoa: "", ordem: "recentes", per: 7 };
+let pagOf = 0, mostrarTL = 12, selG = null, vistos = null;
 const admin = () => perfil && perfil.papel === "admin";
-
-function toast(m) { const t = $("#toast"); t.textContent = m; t.classList.add("on"); setTimeout(() => t.classList.remove("on"), 3000); }
-const nomeDe = id => { const p = equipe.find(x => x.pessoa_id === id); return p ? (p.nome || p.email) : id === "dono" ? "Dono" : (id || "Dono"); };
+function toast(m) { const t = $("#toast"); t.textContent = m; t.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("on"), 3600); }
+const nomeDe = id => { const p = equipe.find(x => x.pessoa_id === id); return p ? (p.nome || p.email) : id === "dono" || !id ? (admin() ? (perfil.nome || "Dono") : "Dono") : id; };
 const cliquesDe = o => (o.links_curtos || []).reduce((a, l) => a + (l.cliques || 0), 0);
 const pessoasDe = o => [...new Set((o.links_curtos || []).map(l => l.pessoa || "dono"))];
 const redesDe = o => { const c = {}; (o.mensagens || []).forEach(m => { c[m.plataforma] = (c[m.plataforma] || 0) + 1; }); return c; };
+const dentro = (s, dias, ini = 0) => { const t = Date.now() - new Date(s).getTime(); return t >= ini * 864e5 && t < (ini + dias) * 864e5; };
 
-/* ---------- dados de demonstração ---------- */
+/* ---------- demonstração ---------- */
 function demo() {
-  const lojas = ["Shopee", "AliExpress", "KaBuM", "Mercado Livre", "Terabyte"];
+  const lojas = ["Shopee", "AliExpress", "KaBuM", "Mercado Livre", "Terabyte", "Amazon"];
   const nomes = ["Fonte XPG 850W 80 Plus Gold", "Cadeira Gamer TGT Heron", "Ryzen 7 5800X3D", "Fones Bluetooth Lenovo XT53", "Xiaomi Poco F9 Ultra 512GB", "SSD NVMe 1TB Kingston", "Monitor 27 144Hz", "Mouse Logitech G203", "Teclado Mecânico Redragon", "Kit RAM 32GB DDR4"];
-  ofertas = nomes.map((n, i) => ({ id: "d" + i, nome: n, loja: lojas[i % 5], preco: 100 + i * 83.9, preco_antigo: 200 + i * 120, desconto: 20 + i * 4, categoria: "Hardware",
-    status: i === 2 ? "esgotada" : i === 6 ? "esgotada" : "ativa", motivo: i === 6 ? "golpe" : null, editada: true, imagem: null,
-    criado_em: new Date(Date.now() - i * 2.7e6 - (i > 5 ? 864e5 : 0)).toISOString(),
-    mensagens: [{ plataforma: "d" }, { plataforma: "d" }, { plataforma: "t" }, { plataforma: "t" }],
-    links_curtos: [{ slug: "demo" + i, pessoa: i % 3 ? "dono" : "6936", cliques: (i * 7) % 23 + 1, loja: lojas[i % 5] }] }));
-  cfg = { heartbeat_em: new Date().toISOString(), grupos: { padrao: { por_hora: 4, inicio: 8, fim: 23 }, bloqueadas: ["cassino"], nichos: { tech: "Tecnologia", casa: "Casa", moda: "Moda" },
-    telegram: [{ id: "1", titulo: "PingPromo Ofertas", nichos: ["tech"], freq: 6, inicio: null, fim: null, pausado: false }],
-    discord: [{ servidor: "9", nome: "PingPromo", pausado: false, canais: [{ canal: "5", nome: "ofertas", nichos: ["tech", "casa"], freq: 0, inicio: 9, fim: 22, pausado: false }] }] } };
-  log = []; for (let i = 0; i < 160; i++) { const o = ofertas[i % 10]; log.push({ slug: "demo", oferta_id: o.id, loja: o.loja, pessoa: "dono", em: new Date(Date.now() - Math.random() * 9 * 864e5).toISOString() }); }
-  equipe = [{ user_id: "1", nome: "Anthony", email: "voce@exemplo.com", papel: "admin", pessoa_id: "dono", ativo: true }, { user_id: "2", nome: "Pessoa Exemplo", email: "pessoa@exemplo.com", papel: "equipe", pessoa_id: "6936", ativo: false }];
+  ofertas = Array.from({ length: 44 }, (_, i) => ({ id: "d" + i, nome: nomes[i % 10] + (i > 9 ? " v" + (i % 4 + 1) : ""), loja: lojas[i % 6], preco: 100 + (i * 37) % 900, preco_antigo: 200 + (i * 91) % 1200, desconto: 15 + (i * 3) % 50, cupom: i % 5 === 0 ? "PING10" : null,
+    status: i === 2 || i === 6 ? "esgotada" : "ativa", motivo: i === 6 ? "golpe" : null, editada: true, imagem: null, link_afiliado: "https://exemplo.com/p" + i,
+    criado_em: new Date(Date.now() - i * 5.1e6 - (i % 3) * 3e6).toISOString(),
+    mensagens: [{ plataforma: "d", canal: "5", mensagem: "11" }, { plataforma: "t", canal: "-100111222", mensagem: "7" }],
+    links_curtos: [{ slug: "dm" + i, pessoa: i % 3 ? "dono" : "6936", cliques: (i * 7) % 23 + 1, loja: lojas[i % 6] }] }));
+  log = []; for (let i = 0; i < 700; i++) { const o = ofertas[(i * 7) % 44]; log.push({ oferta_id: o.id, loja: o.loja, pessoa: o.links_curtos[0].pessoa, em: new Date(Date.now() - Math.pow(Math.random(), 1.6) * 40 * 864e5).toISOString() }); }
+  equipe = [{ user_id: "1", nome: "Anthony", email: "voce@exemplo.com", papel: "admin", pessoa_id: "dono", ativo: true }, { user_id: "2", nome: "Pessoa Exemplo", email: "pessoa@exemplo.com", papel: "equipe", pessoa_id: "6936", ativo: true }, { user_id: "3", nome: "Novo Amigo", email: "novo@exemplo.com", papel: "equipe", pessoa_id: null, ativo: false }];
+  const r = (n, t) => ({ nichos: n, freq: t, inicio: null, fim: null, pausado: false });
+  cfg = { heartbeat_em: new Date().toISOString(), heartbeat: { telegram: true, ocupado: false }, grupos: { padrao: { por_hora: 4, inicio: 8, fim: 23 }, bloqueadas: ["cassino"], nichos: { tech: "Tecnologia", casa: "Casa", moda: "Moda", games: "Games" },
+    telegram: [{ id: "-100111222", titulo: "PingPromo Ofertas", ...r(["tech"], 6) }, { id: "-100333", titulo: "Promos Hardware", ...r(["tech", "games"], 3) }],
+    discord: [{ servidor: "9", nome: "PingPromo", pausado: false, canais: [{ canal: "5", nome: "ofertas", ...r(["tech", "casa"], 0) }, { canal: "6", nome: "cupons", ...r(["moda"], 2) }] }] } };
+  cmds = [{ id: 3, tipo: "postar", status: "ok", pessoa: "dono", criado_em: new Date().toISOString(), resultado: "Publicada em 2 servidor(es).", dados: null, payload: { link: "https://x.com/a" } },
+    { id: 2, tipo: "pausar", status: "ok", pessoa: "dono", criado_em: new Date(Date.now() - 36e5).toISOString(), resultado: "▶️ Voltou: tudo", payload: {} }];
 }
 
-/* ---------- login ---------- */
-function mostra(id) { document.querySelectorAll(".tela").forEach(t => t.classList.toggle("on", t.id === id)); }
+/* ---------- dados ---------- */
+async function paginas(q, max = 5) { let tudo = []; for (let i = 0; i < max; i++) { const r = await q().range(i * 1000, i * 1000 + 999); if (r.error) throw r.error; tudo = tudo.concat(r.data || []); if ((r.data || []).length < 1000) break; } return tudo; }
+async function carregar() {
+  if (DEMO) { ultimaAtu = Date.now(); return; }
+  try {
+    const desde = new Date(Date.now() - 62 * 864e5).toISOString();
+    [ofertas, log] = await Promise.all([
+      paginas(() => sb.from("ofertas").select("id,nome,imagem,preco,preco_antigo,desconto,categoria,loja,status,motivo,editada,criado_em,mensagens,link_afiliado,cupom,links_curtos(slug,pessoa,cliques,loja,criado_em)").order("criado_em", { ascending: false }), 1),
+      paginas(() => sb.from("cliques_log").select("oferta_id,loja,pessoa,em").gte("em", desde).order("em", { ascending: false }), 6)]);
+    if (admin()) {
+      const p = await sb.from("perfis").select("*").order("criado_em"); equipe = p.data || [];
+      const c = await sb.from("config_bot").select("chave,valor,atualizado_em").in("chave", ["heartbeat", "grupos"]);
+      const novo = {}; (c.data || []).forEach(r => { novo[r.chave] = r.valor; novo[r.chave + "_em"] = r.atualizado_em; }); cfg = novo;
+    }
+    await carregaCmds(); ultimaAtu = Date.now();
+  } catch (e) { toast("Não consegui atualizar: " + (e.message || e)); }
+}
+async function carregaCmds() {
+  if (DEMO) return;
+  const r = await sb.from("comandos").select("id,tipo,payload,status,resultado,dados,pessoa,criado_em,concluido_em").order("id", { ascending: false }).limit(40);
+  cmds = r.data || [];
+}
+async function pedido(tipo, payload) {
+  if (DEMO) { cmds.unshift({ id: Date.now(), tipo, payload, status: "ok", resultado: "Modo demonstração: nada foi enviado.", criado_em: new Date().toISOString(), pessoa: "dono" }); return Date.now(); }
+  const r = await sb.rpc("enviar_comando", { p_tipo: tipo, p_payload: payload });
+  if (r.error) { toast("Erro: " + r.error.message.replace(/^.*?: /, "")); return null; }
+  return r.data;
+}
+async function esperaCmd(id, limite = 150) {
+  if (DEMO) { await new Promise(r => setTimeout(r, 900)); return { status: "ok", resultado: "Lendo o produto...\n  Fonte XPG 850W 80 Plus Gold\n  de R$ 899,90 por R$ 649,90  |  KaBuM  |  com foto\nPublicada em 2 servidor(es). E em 2 grupo(s) do Telegram.", dados: { nome: "Fonte XPG 850W 80 Plus Gold Modular", preco: 649.9, preco_antigo: 899.9, desconto: 28, loja: "KaBuM", imagem: null, pagamento: "Preço à vista no Pix", cupom: null } }; }
+  const t0 = Date.now();
+  while (Date.now() - t0 < limite * 1000) {
+    await new Promise(r => setTimeout(r, 1500));
+    const r = await sb.from("comandos").select("id,status,resultado,dados").eq("id", id).maybeSingle();
+    if (r.data && (r.data.status === "ok" || r.data.status === "erro")) return r.data;
+  }
+  return null;
+}
+
+/* ---------- login / casca ---------- */
+function mostra(id) { $$(".tela").forEach(t => t.classList.toggle("on", t.id === id)); }
 function telaLogin(msg = "") { clearInterval(timer); mostra("login"); $("#er").textContent = msg; }
 $("#f").onsubmit = async e => {
   e.preventDefault(); $("#ok").disabled = true; $("#er").textContent = "";
@@ -51,188 +110,390 @@ $("#f").onsubmit = async e => {
   if (error) { $("#er").textContent = "E-mail ou senha incorretos."; return; }
   entrar(data.user.id);
 };
-$("#sai").onclick = async () => { if (sb) await sb.auth.signOut(); perfil = null; if (DEMO) location.href = "./"; else telaLogin(); };
-$("#at").onclick = async () => { await carregar(); desenhar(); toast("Atualizado"); };
-
 async function entrar(uid) {
   const { data, error } = await sb.from("perfis").select("*").eq("user_id", uid).maybeSingle();
   if (error || !data) { await sb.auth.signOut(); return telaLogin("Não achei o seu perfil. Fale com o administrador."); }
   if (!data.ativo) { await sb.auth.signOut(); return telaLogin("Sua conta ainda não foi liberada pelo administrador."); }
   perfil = data; await carregar(); abrir();
-  timer = setInterval(async () => { if (document.visibilityState === "visible") { await carregar(); desenhar(); } }, 60000);
+  timer = setInterval(tick, 15000);
 }
-async function carregar() {
-  if (DEMO) return;
-  const desde = new Date(Date.now() - 30 * 864e5).toISOString();
-  const [o, l] = await Promise.all([
-    sb.from("ofertas").select("id,link_afiliado,cupom,nome,imagem,preco,preco_antigo,desconto,categoria,loja,status,motivo,editada,criado_em,mensagens,links_curtos(slug,pessoa,cliques,loja)").order("criado_em", { ascending: false }).limit(400),
-    sb.from("cliques_log").select("oferta_id,loja,pessoa,em").gte("em", desde).order("em", { ascending: false }).limit(5000)]);
-  if (o.error) return toast("Não consegui atualizar: " + o.error.message);
-  ofertas = o.data || []; log = l.data || [];
-  if (admin()) { const p = await sb.from("perfis").select("*").order("criado_em"); equipe = p.data || [];
-    const c = await sb.from("config_bot").select("chave,valor,atualizado_em").in("chave", ["heartbeat", "grupos"]);
-    cfg = {}; (c.data || []).forEach(r => { cfg[r.chave] = r.valor; cfg[r.chave + "_em"] = r.atualizado_em; }); }
-  await carregaCmds();
-}
-async function carregaCmds() {
-  if (DEMO) return;
-  const r = await sb.from("comandos").select("id,tipo,payload,status,resultado,pessoa,criado_em").order("id", { ascending: false }).limit(12);
-  cmds = r.data || [];
-}
-
+async function sair() { if (sb) await sb.auth.signOut(); perfil = null; if (DEMO) location.href = "./"; else telaLogin(); }
+function avatar(p, c = "") { const cl = "av " + c; return p && p.foto ? `<img class="${cl}" src="${esc(p.foto)}" alt="">` : `<span class="${cl} ini">${esc(((p && (p.nome || p.email)) || "?").trim()[0] || "?").toUpperCase()}</span>`; }
 function abrir() {
-  mostra("app"); $("#avh").src = perfil.foto || "favicon.png"; $("#nome").textContent = perfil.nome || "PingPromo"; $("#papel").textContent = admin() ? "Administrador" : "Equipe";
+  mostra("app");
+  const abas = ABAS.filter(a => !a[3] || admin());
+  $("#app").innerHTML = `<div class="shell"><aside class="side"><div class="marca"><img src="favicon.png" alt=""><div><b>PingPromo</b><small>Central</small></div></div>
+    <nav id="nav"></nav><div class="rodape" id="rodape"></div></aside>
+    <div class="corpo"><header class="topo"><h1 id="titulo"></h1><span class="meta" id="atu"></span><button class="btn peq" data-a="atualizar">Atualizar</button>
+    <button class="perfilbtn" data-a="conta" aria-label="Minha conta"><span id="phf"></span><span><b id="phn"></b><small id="phr"></small></span></button></header><main id="main"></main></div>
+    <nav class="tabbar" id="tabbar"></nav></div><div id="modal"></div>`;
+  $("#nav").innerHTML = abas.map(a => `<button data-k="${a[0]}">${ic(a[2])}${a[1]}</button>`).join("");
+  $("#tabbar").innerHTML = abas.map(a => `<button data-k="${a[0]}">${ic(a[2])}${a[1]}</button>`).join("");
+  $$("#nav button,#tabbar button").forEach(b => b.onclick = () => { aba = b.dataset.k; desenhar(); window.scrollTo(0, 0); });
+  $("#app").addEventListener("click", clique);
+  $("#app").addEventListener("input", entrada);
+  $("#app").addEventListener("change", entrada);
   desenhar();
 }
-
-/* ---------- abas ---------- */
+function cabecalho() {
+  const a = ABAS.find(x => x[0] === aba) || ABAS[0];
+  $("#titulo").innerHTML = `${esc(a[1])}<span class="sub">${esc(a[4])}</span>`;
+  $$("#nav button,#tabbar button").forEach(b => b.classList.toggle("on", b.dataset.k === aba));
+  $("#phf").innerHTML = avatar(perfil); $("#phn").textContent = perfil.nome || "PingPromo"; $("#phr").textContent = admin() ? "Administrador" : "Equipe";
+  if (admin()) { const on = botOnline(); $("#rodape").innerHTML = `<span class="pill ${on ? "on" : "off"}"><i></i>Bot ${on ? "online" : "sem sinal"}</span>`; }
+  $("#atu").textContent = ultimaAtu ? "atualizado " + rel(ultimaAtu) : "";
+}
 function desenhar() {
-  const abas = [["resumo", "Resumo"], ["postar", "Postar"], ["timeline", "Linha do tempo"], ["ofertas", "Ofertas"], ...(admin() ? [["cupons", "Cupons"], ["grupos", "Grupos"], ["bot", "Bot"], ["equipe", "Equipe"]] : []), ["conta", "Minha conta"]];
-  $("#nav").innerHTML = abas.map(([k, n]) => `<button data-k="${k}" class="${aba === k ? "on" : ""}">${n}</button>`).join("");
-  $("#nav").querySelectorAll("button").forEach(b => b.onclick = () => { aba = b.dataset.k; desenhar(); window.scrollTo(0, 0); });
-  const m = $("#main");
-  m.innerHTML = aba === "resumo" ? htmlResumo() : aba === "timeline" ? htmlTimeline() : aba === "ofertas" ? htmlOfertas() : aba === "equipe" ? htmlEquipe() : aba === "conta" ? htmlConta() : aba === "postar" ? htmlPostar() : aba === "cupons" ? htmlCupons() : aba === "grupos" ? htmlGrupos() : aba === "bot" ? htmlBot() : htmlResumo();
-  ligar(); contar();
+  cabecalho();
+  const f = { resumo: htmlResumo, postar: htmlPostar, timeline: htmlTimeline, ofertas: htmlOfertas, links: htmlLinks, cupons: htmlCupons, grupos: htmlGrupos, bot: htmlBot, equipe: htmlEquipe }[aba] || htmlResumo;
+  $("#main").innerHTML = f();
+  if (aba === "resumo") contar();
+  if (aba === "postar") pintaPrevia();
+  if (aba === "cupons") pintaCupons();
 }
-let _abaAnt = "";
-function contar() {
-  const novo = _abaAnt !== aba; _abaAnt = aba;
-  document.querySelectorAll("[data-conta]").forEach(e => { const alvo = Number(e.dataset.conta) || 0;
-    if (!novo || matchMedia("(prefers-reduced-motion:reduce)").matches) { e.textContent = alvo.toLocaleString("pt-BR"); return; }
-    const t0 = performance.now(); const passo = t => { const f = Math.min(1, (t - t0) / 900), v = alvo * (1 - Math.pow(1 - f, 3)); e.textContent = (Number.isInteger(alvo) ? Math.round(v) : Math.round(v * 10) / 10).toLocaleString("pt-BR"); if (f < 1) requestAnimationFrame(passo); }; requestAnimationFrame(passo); });
+async function tick() {
+  if (document.visibilityState !== "visible" || !perfil) return;
+  const antes = new Set(ofertas.map(o => o.id));
+  await carregar(); cabecalho();
+  if (aba === "timeline") { pintaFeed(antes); }
+  else if (aba === "resumo" || aba === "ofertas" || aba === "links") { if (!document.activeElement || !/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) desenhar(); }
+  else if (aba === "bot") { const e = $("#audit"); if (e) e.innerHTML = htmlAudit(); const s = $("#botstat"); if (s) s.innerHTML = htmlBotStat(); }
+  else if (aba === "postar") { const e = $("#meus"); if (e) e.innerHTML = htmlMeus(); }
 }
 
-function cliquesPorDia(dias, so) {
-  const n = {}; for (let i = dias - 1; i >= 0; i--) { const d = new Date(Date.now() - i * 864e5); n[d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })] = 0; }
-  log.filter(c => !so || so(c)).forEach(c => { const k = new Date(c.em).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" }); if (k in n) n[k]++; });
-  return n;
-}
-function barras(obj) {
-  const e = Object.entries(obj), W = 700, H = 170, pad = 8, max = Math.max(3, ...e.map(x => x[1]));
-  const x = i => pad + i * (W - 2 * pad) / Math.max(1, e.length - 1), y = v => H - 22 - v / max * (H - 44);
-  const pts = e.map(([k, v], i) => [x(i), y(v)]);
-  const linha = pts.map((p, i) => (i ? "L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1)).join(" ");
-  const area = linha + ` L${pts[pts.length - 1][0]} ${H - 22} L${pts[0][0]} ${H - 22} Z`;
-  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Cliques por dia">
-    <defs><linearGradient id="ga" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b6f23d" stop-opacity=".45"/><stop offset="1" stop-color="#7c3aed" stop-opacity="0"/></linearGradient>
-    <linearGradient id="gl" x1="0" x2="1"><stop offset="0" stop-color="#7c3aed"/><stop offset="1" stop-color="#b6f23d"/></linearGradient></defs>
-    ${[0, .5, 1].map(f => `<line x1="0" x2="${W}" y1="${H - 22 - f * (H - 44)}" y2="${H - 22 - f * (H - 44)}" stroke="#3a2870" stroke-dasharray="3 5"/>`).join("")}
-    <path d="${area}" fill="url(#ga)"/><path d="${linha}" fill="none" stroke="url(#gl)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
-    ${pts.map((p, i) => `<circle cx="${p[0]}" cy="${p[1]}" r="4" fill="#12082b" stroke="#b6f23d" stroke-width="2" vector-effect="non-scaling-stroke"><title>${e[i][0]}: ${e[i][1]} cliques</title></circle>`).join("")}
-    ${pts.map((p, i) => i % 2 === 0 || e.length < 9 ? `<text x="${p[0]}" y="${H - 5}" fill="#b7a9dc" font-size="11" text-anchor="middle">${e[i][0].slice(0, 5)}</text>` : "").join("")}</svg>`;
+/* ---------- peças de gráfico ---------- */
+function contar() {
+  $$("[data-conta]").forEach(e => { const alvo = Number(e.dataset.conta) || 0;
+    if (matchMedia("(prefers-reduced-motion:reduce)").matches) { e.textContent = num(alvo); return; }
+    const t0 = performance.now(); const passo = t => { const f = Math.min(1, (t - t0) / 800), v = alvo * (1 - Math.pow(1 - f, 3)); e.textContent = num(Number.isInteger(alvo) ? Math.round(v) : Math.round(v * 10) / 10); if (f < 1) requestAnimationFrame(passo); }; requestAnimationFrame(passo); });
 }
 const CORES = ["#b6f23d", "#7c3aed", "#ffc857", "#38bdf8", "#ff4d5e", "#f472b6"];
+function colunas(rotulos, a, b, tA, tB) { // colunas (a) + linha (b)
+  const W = 760, H = 220, px = 34, py = 18, n = rotulos.length, maxA = Math.max(3, ...a), maxB = Math.max(3, ...b);
+  const bw = (W - 2 * px) / n, xc = i => px + bw * i + bw / 2, yA = v => H - 26 - v / maxA * (H - 26 - py), yB = v => H - 26 - v / maxB * (H - 26 - py);
+  const linha = b.map((v, i) => (i ? "L" : "M") + xc(i).toFixed(1) + " " + yB(v).toFixed(1)).join(" ");
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(tA)} e ${esc(tB)} por dia"><defs><linearGradient id="gb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7c3aed"/><stop offset="1" stop-color="#7c3aed" stop-opacity=".25"/></linearGradient></defs>
+    ${[0, .5, 1].map(f => `<line x1="${px}" x2="${W - px}" y1="${H - 26 - f * (H - 26 - py)}" y2="${H - 26 - f * (H - 26 - py)}" stroke="#33236b" stroke-dasharray="3 5"/><text x="${px - 6}" y="${H - 22 - f * (H - 26 - py)}" fill="#8c7ec0" font-size="10" text-anchor="end">${Math.round(maxA * f)}</text>`).join("")}
+    ${a.map((v, i) => `<rect x="${xc(i) - bw * .32}" y="${yA(v)}" width="${bw * .64}" height="${Math.max(0, H - 26 - yA(v))}" rx="4" fill="url(#gb)"><title>${rotulos[i]}: ${v} ${tA}</title></rect>`).join("")}
+    <path d="${linha}" fill="none" stroke="#b6f23d" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+    ${b.map((v, i) => `<circle cx="${xc(i)}" cy="${yB(v)}" r="3.5" fill="#0e0623" stroke="#b6f23d" stroke-width="2"><title>${rotulos[i]}: ${v} ${tB}</title></circle>`).join("")}
+    ${rotulos.map((r, i) => (n <= 10 || i % Math.ceil(n / 10) === 0) ? `<text x="${xc(i)}" y="${H - 8}" fill="#8c7ec0" font-size="10.5" text-anchor="middle">${r}</text>` : "").join("")}</svg>`;
+}
+function porHora(arr) {
+  const W = 760, H = 140, px = 10, n = 24, bw = (W - 2 * px) / n, max = Math.max(3, ...arr);
+  return `<svg viewBox="0 0 ${W} ${H}">${arr.map((v, i) => `<rect x="${px + bw * i + 2}" y="${H - 22 - v / max * (H - 36)}" width="${bw - 4}" height="${Math.max(2, v / max * (H - 36))}" rx="3" fill="${v === Math.max(...arr) && v ? "#b6f23d" : "#7c3aed"}" opacity="${v ? 1 : .3}"><title>${i}h: ${v} cliques</title></rect>${i % 3 === 0 ? `<text x="${px + bw * i + bw / 2}" y="${H - 6}" fill="#8c7ec0" font-size="10" text-anchor="middle">${i}h</text>` : ""}`).join("")}</svg>`;
+}
 function rosca(obj) {
   const e = Object.entries(obj).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, 6), tot = e.reduce((a, x) => a + x[1], 0);
-  if (!tot) return '<div class="vazio">Sem cliques ainda</div>';
+  if (!tot) return '<div class="vazio">Sem cliques nesse período</div>';
   let ac = 0; const R = 52, C = 2 * Math.PI * R;
-  const arcos = e.map(([k, v], i) => { const f = v / tot, d = `<circle r="${R}" cx="66" cy="66" fill="none" stroke="${CORES[i]}" stroke-width="16" stroke-dasharray="${(f * C - 2).toFixed(1)} ${C.toFixed(1)}" stroke-dashoffset="${(-ac * C).toFixed(1)}" transform="rotate(-90 66 66)"><title>${esc(k)}: ${v}</title></circle>`; ac += f; return d; }).join("");
-  return `<div class="rosca"><svg viewBox="0 0 132 132">${arcos}<text x="66" y="64" fill="#f5f1ff" font-size="22" font-weight="800" text-anchor="middle">${tot}</text><text x="66" y="82" fill="#b7a9dc" font-size="10" text-anchor="middle">cliques</text></svg>
-  <div class="leg">${e.map(([k, v], i) => `<div><i style="background:${CORES[i]}"></i>${esc(k)} <span class="meta">· ${Math.round(v / tot * 100)}%</span></div>`).join("")}</div></div>`;
+  const arcos = e.map(([k, v], i) => { const f = v / tot, d = `<circle r="${R}" cx="66" cy="66" fill="none" stroke="${CORES[i]}" stroke-width="16" stroke-dasharray="${Math.max(0, f * C - 2).toFixed(1)} ${C.toFixed(1)}" stroke-dashoffset="${(-ac * C).toFixed(1)}" transform="rotate(-90 66 66)"><title>${esc(k)}: ${v}</title></circle>`; ac += f; return d; }).join("");
+  return `<div class="rosca"><svg viewBox="0 0 132 132">${arcos}<text x="66" y="64" fill="#f5f1ff" font-size="22" font-weight="800" text-anchor="middle">${num(tot)}</text><text x="66" y="82" fill="#b0a2d8" font-size="10" text-anchor="middle">cliques</text></svg>
+  <div class="leg">${e.map(([k, v], i) => `<div><i style="background:${CORES[i]}"></i>${logo(k, "lg")} ${esc(k)} <span class="meta">· ${Math.round(v / tot * 100)}%</span></div>`).join("")}</div></div>`;
 }
 function hbarras(obj, fmt = esc) {
   const e = Object.entries(obj).sort((a, b) => b[1] - a[1]).slice(0, 8), max = Math.max(1, ...e.map(x => x[1]));
-  return e.map(([k, v]) => `<div class="hbar"><span>${fmt(k)}</span><div><i style="width:${v / max * 100}%"></i></div><span>${v}</span></div>`).join("") || '<div class="vazio">Sem dados ainda</div>';
+  return e.map(([k, v]) => `<div class="hbar"><span>${fmt(k)}</span><div><i style="width:${v / max * 100}%"></i></div><span>${num(v)}</span></div>`).join("") || '<div class="vazio">Sem dados ainda</div>';
 }
+const delta = (a, b) => { if (!b && !a) return '<span class="dl eq">sem dados</span>'; if (!b) return '<span class="dl up">novo</span>'; const p = Math.round((a - b) / b * 100); return `<span class="dl ${p > 0 ? "up" : p < 0 ? "dn" : "eq"}">${p > 0 ? "▲" : p < 0 ? "▼" : "="} ${Math.abs(p)}% vs. período anterior</span>`; };
+function foto(o, tam = "") { return `<div class="foto" style="${o.imagem ? `background-image:url('${esc(o.imagem)}')` : ""}${tam}">${o.imagem ? "" : "sem foto"}</div>`; }
 
+/* ---------- resumo ---------- */
 function htmlResumo() {
-  const hoje = new Date().toDateString();
-  const cHoje = log.filter(c => new Date(c.em).toDateString() === hoje).length;
-  const c7 = log.filter(c => Date.now() - new Date(c.em) < 7 * 864e5).length;
-  const total = ofertas.reduce((a, o) => a + cliquesDe(o), 0);
-  const ativas = ofertas.filter(o => o.status === "ativa").length;
-  const golpes = ofertas.filter(o => o.motivo === "golpe").length;
-  const posts24 = ofertas.filter(o => Date.now() - new Date(o.criado_em) < 864e5).length;
-  const porLoja = {}; ofertas.forEach(o => { porLoja[o.loja || "?"] = (porLoja[o.loja || "?"] || 0) + cliquesDe(o); });
-  const porPessoa = {}; ofertas.forEach(o => (o.links_curtos || []).forEach(l => { const p = nomeDe(l.pessoa || "dono"); porPessoa[p] = (porPessoa[p] || 0) + (l.cliques || 0); }));
-  const top = [...ofertas].sort((a, b) => cliquesDe(b) - cliquesDe(a)).slice(0, 6);
-  const c14 = log.filter(c => Date.now() - new Date(c.em) < 14 * 864e5).length, posts14 = ofertas.filter(o => Date.now() - new Date(o.criado_em) < 14 * 864e5).length, taxa = posts14 ? Math.round(c14 / posts14 * 10) / 10 : 0;
-  const semLog = log.length === 0 ? '<p class="meta">O gráfico por dia começa a encher a partir de hoje: o registro de cada clique foi ligado agora.</p>' : "";
-  return `<div class="grade g4">
-    <div class="card num"><b data-conta="${cHoje}">0</b><span>cliques hoje</span><small>${c7} nos últimos 7 dias</small></div>
-    <div class="card num"><b data-conta="${total}">0</b><span>cliques no total</span></div>
-    <div class="card num"><b data-conta="${posts24}">0</b><span>ofertas postadas em 24h</span><small>${ativas} ativas agora</small></div>
-    <div class="card num"><b data-conta="${golpes}">0</b><span>marcadas como golpe</span></div></div>
-    <div class="grade g2" style="margin-top:12px">
-    <div class="card hero"><div class="tot"><b data-conta="${c14}">0</b><span>cliques nos últimos 14 dias</span><span>·</span><b data-conta="${posts14}" style="color:var(--texto)">0</b><span>ofertas postadas</span><span>·</span><b data-conta="${taxa}" data-suf="" style="color:var(--amar)">0</b><span>cliques por oferta (média)</span></div>${barras(cliquesPorDia(14))}${semLog}</div>
+  const p = filtro.per, cL = log.filter(c => dentro(c.em, p)), cA = log.filter(c => dentro(c.em, p, p));
+  const oP = ofertas.filter(o => dentro(o.criado_em, p)), oA = ofertas.filter(o => dentro(o.criado_em, p, p));
+  const ativas = ofertas.filter(o => o.status === "ativa").length, esg = ofertas.filter(o => o.status === "esgotada" && o.motivo !== "golpe").length, golpes = ofertas.filter(o => o.motivo === "golpe").length;
+  const dias = [], rot = []; for (let i = Math.min(p, 30) - 1; i >= 0; i--) { const d = new Date(Date.now() - i * 864e5); dias.push(d.toDateString()); rot.push(dataCurta(d)); }
+  const cd = dias.map(d => cL.filter(c => new Date(c.em).toDateString() === d).length), pd = dias.map(d => oP.filter(o => new Date(o.criado_em).toDateString() === d).length);
+  const hrs = Array(24).fill(0); cL.forEach(c => { hrs[new Date(c.em).getHours()]++; });
+  const porLoja = {}; cL.forEach(c => { porLoja[c.loja || "?"] = (porLoja[c.loja || "?"] || 0) + 1; });
+  const porPessoa = {}; cL.forEach(c => { const n = nomeDe(c.pessoa || "dono"); porPessoa[n] = (porPessoa[n] || 0) + 1; });
+  const cliqOf = {}; cL.forEach(c => { cliqOf[c.oferta_id] = (cliqOf[c.oferta_id] || 0) + 1; });
+  const top = Object.entries(cliqOf).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([id, n]) => [ofertas.find(o => o.id === id), n]).filter(x => x[0]);
+  const lojas = {}; oP.forEach(o => { const l = o.loja || "?"; (lojas[l] = lojas[l] || { p: 0, c: 0 }).p++; }); cL.forEach(c => { const l = c.loja || "?"; (lojas[l] = lojas[l] || { p: 0, c: 0 }).c++; });
+  const semLog = log.length === 0 ? '<p class="meta">O gráfico por dia começa a encher agora: o registro de cada clique foi ligado recentemente.</p>' : "";
+  const K = (t, v, ico, extra) => `<div class="card kpi"><span class="ico">${ic(ico)}</span><b data-conta="${v}">0</b><span>${t}</span>${extra || ""}</div>`;
+  return `<div class="barra"><div class="seg">${[[1, "Hoje"], [7, "7 dias"], [14, "14 dias"], [30, "30 dias"]].map(([v, t]) => `<button data-a="per" data-v="${v}" class="${p === v ? "on" : ""}">${t}</button>`).join("")}</div>
+    <span class="meta">Os números abaixo valem para ${p === 1 ? "hoje" : "os últimos " + p + " dias"}.</span></div>
+    <div class="grade g4">${K("cliques", cL.length, "click", delta(cL.length, cA.length))}${K("ofertas postadas", oP.length, "send", delta(oP.length, oA.length))}
+    ${K("cliques por oferta", oP.length ? Math.round(cL.length / oP.length * 10) / 10 : 0, "cart")}${K("ofertas no ar agora", ativas, "check", `<span class="meta">${esg} esgotadas</span>`)}
+    ${K("marcadas como golpe", golpes, "warn")}</div>
+    <div class="grade g2" style="margin-top:14px"><div class="card graf" style="grid-column:1/-1"><h3>Postagens (colunas) e cliques (linha) por dia</h3>${colunas(rot, pd, cd, "postagens", "cliques")}${semLog}</div>
     <div class="card"><h3>Cliques por loja</h3>${rosca(porLoja)}</div>
-    <div class="card"><h3>Ofertas que mais deram clique</h3>${hbarras(Object.fromEntries(top.map(o => [o.nome.slice(0, 22), cliquesDe(o)])), s => esc(s))}</div>
-    ${admin() ? `<div class="card"><h3>Cliques por pessoa</h3>${hbarras(porPessoa)}</div>` : ""}</div>`;
+    <div class="card graf"><h3>Horário em que mais clicam</h3>${porHora(hrs)}<p class="meta" style="margin:6px 0 0">Bom pra escolher a hora de postar.</p></div>
+    <div class="card"><h3>Ofertas que mais deram clique</h3>${top.map(([o, n]) => `<div class="rank">${foto(o)}<div style="min-width:0"><b title="${esc(o.nome)}">${esc(o.nome)}</b><span class="meta">${logo(o.loja)} ${esc(o.loja)} · ${brl(o.preco)}</span></div><b style="color:var(--lima)">${n}</b></div>`).join("") || '<div class="vazio">Sem cliques nesse período</div>'}</div>
+    <div class="card"><h3>Desempenho por loja</h3><div class="scroll"><table><tr><th>Loja</th><th class="n">Postadas</th><th class="n">Cliques</th><th class="n">Média</th></tr>${Object.entries(lojas).sort((a, b) => b[1].c - a[1].c).map(([l, v]) => `<tr><td>${logo(l)} ${esc(l)}</td><td class="n">${v.p}</td><td class="n">${v.c}</td><td class="n">${v.p ? (v.c / v.p).toFixed(1) : "–"}</td></tr>`).join("") || '<tr><td colspan="4" class="vazio">Sem dados</td></tr>'}</table></div></div>
+    ${admin() ? `<div class="card"><h3>Cliques por pessoa</h3>${hbarras(porPessoa)}</div>` : ""}
+    <div class="card"><h3>Vendas e comissão</h3><div class="faixa info">Ainda não aparece aqui. As lojas informam as vendas nos relatórios de afiliado (API). Quando eu ligar esses relatórios, entram o valor vendido, a comissão e a conversão de cada oferta.</div></div></div>`;
 }
 
-function htmlTimeline() {
-  const lim = Date.now() - Number(filtro.periodo) * 864e5;
-  const todas = filtrar().filter(o => new Date(o.criado_em) > lim), lista = todas.slice(0, mostrar);
-  let dia = "", html = "";
-  for (const o of lista) {
-    const d = diaTxt(o.criado_em); if (d !== dia) { dia = d; html += `<div class="dia">${esc(d)}</div>`; }
-    html += post(o);
-  }
-  return `<h2>Tudo que saiu nas redes</h2>${barraFiltros(true)}<div class="linha">${html || '<div class="vazio">Nada nesse período.</div>'}</div>${todas.length > mostrar ? `<div class="pag"><button class="btn" data-a="mais">Mostrar mais ${Math.min(15, todas.length - mostrar)}</button><span>${mostrar} de ${todas.length}</span></div>` : todas.length ? `<div class="pag">${todas.length} no total</div>` : ""}`;
-}
-function post(o) {
-  const golpe = o.motivo === "golpe", fim = o.status === "esgotada";
-  const redes = Object.entries(redesDe(o)).map(([k, v]) => `<span class="chip">${REDES[k] || k} ×${v}</span>`).join("");
-  const chip = golpe ? '<span class="chip golpe">golpe</span>' : fim ? `<span class="chip fim">esgotada${o.editada ? "" : " · editando posts…"}</span>` : '<span class="chip ok">no ar</span>';
-  const link = (o.links_curtos || [])[0];
-  const botoes = (fim ? (admin() ? `<button class="btn" data-a="reativar" data-i="${esc(o.id)}">Reativar</button>` : "") + `<button class="btn lima" data-a="repostar" data-i="${esc(o.id)}">Postar de novo</button>`
-    : `<button class="btn amar" data-a="esgotar" data-i="${esc(o.id)}">Esgotou</button>${admin() ? `<button class="btn perigo" data-a="golpe" data-i="${esc(o.id)}">É golpe</button>` : ""}`)
-    + (link ? `<button class="btn" data-a="copiar" data-s="${esc(link.slug)}">Copiar link</button>` : "");
-  return `<div class="post c ${golpe ? "golpe" : fim ? "fim" : ""}"><div class="foto" style="${o.imagem ? `background-image:url('${esc(o.imagem)}')` : ""}"></div><div style="min-width:0">
-    <div class="meta">${hora(o.criado_em)} · ${esc(o.loja)} · ${brl(o.preco)}${admin() ? " · " + esc(pessoasDe(o).map(nomeDe).join(", ")) : ""}</div>
-    <h4 title="${esc(o.nome)}">${esc(o.nome)}</h4>
-    <div>${chip}${redes}<span class="chip">${cliquesDe(o)} ${cliquesDe(o) === 1 ? "clique" : "cliques"}</span></div></div>
-    <div class="acoes">${botoes}</div></div>`;
-}
-
+/* ---------- filtros / lista de ofertas ---------- */
 function filtrar() {
-  return ofertas.filter(o => (!filtro.status || (filtro.status === "golpe" ? o.motivo === "golpe" : o.status === filtro.status))
-    && (!filtro.loja || o.loja === filtro.loja) && (!filtro.pessoa || pessoasDe(o).includes(filtro.pessoa))
-    && (!filtro.busca || (o.nome || "").toLowerCase().includes(filtro.busca.toLowerCase())));
+  const b = filtro.busca.toLowerCase();
+  let l = ofertas.filter(o => (!b || (o.nome || "").toLowerCase().includes(b) || (o.loja || "").toLowerCase().includes(b)) && (!filtro.loja || o.loja === filtro.loja) &&
+    (!filtro.status || (filtro.status === "golpe" ? o.motivo === "golpe" : filtro.status === "esgotada" ? o.status === "esgotada" && o.motivo !== "golpe" : o.status === filtro.status)) && (!filtro.pessoa || pessoasDe(o).includes(filtro.pessoa)));
+  const ord = { recentes: (a, c) => new Date(c.criado_em) - new Date(a.criado_em), cliques: (a, c) => cliquesDe(c) - cliquesDe(a), menor: (a, c) => (a.preco || 1e9) - (c.preco || 1e9), desconto: (a, c) => (c.desconto || 0) - (a.desconto || 0) }[filtro.ordem];
+  return l.sort(ord);
 }
-function barraFiltros(comPeriodo) {
-  const lojas = [...new Set(ofertas.map(o => o.loja).filter(Boolean))], pessoas = [...new Set(ofertas.flatMap(pessoasDe))];
-  const sel = (id, v, ops) => `<select id="${id}">${ops.map(([k, n]) => `<option value="${esc(k)}" ${String(v) === String(k) ? "selected" : ""}>${esc(n)}</option>`).join("")}</select>`;
-  return `<div class="filtros"><input id="fb" placeholder="Buscar oferta" value="${esc(filtro.busca)}">
-    ${sel("fs", filtro.status, [["", "Todas"], ["ativa", "No ar"], ["esgotada", "Esgotadas"], ["golpe", "Golpes"]])}
-    ${sel("fl", filtro.loja, [["", "Todas as lojas"], ...lojas.map(l => [l, l])])}
-    ${admin() ? sel("fp", filtro.pessoa, [["", "Todas as pessoas"], ...pessoas.map(p => [p, nomeDe(p)])]) : ""}
-    ${comPeriodo ? sel("fd", filtro.periodo, [["1", "Hoje"], ["7", "7 dias"], ["30", "30 dias"]]) : ""}</div>`;
+function barraFiltros(ordem) {
+  const lojas = [...new Set(ofertas.map(o => o.loja).filter(Boolean))].sort();
+  return `<div class="barra"><input type="search" id="fb" placeholder="Buscar por nome ou loja" value="${esc(filtro.busca)}">
+    <select id="fs"><option value="">Todos os status</option><option value="ativa" ${filtro.status === "ativa" ? "selected" : ""}>No ar</option><option value="esgotada" ${filtro.status === "esgotada" ? "selected" : ""}>Esgotadas</option><option value="golpe" ${filtro.status === "golpe" ? "selected" : ""}>Golpes</option></select>
+    <select id="fl"><option value="">Todas as lojas</option>${lojas.map(l => `<option ${filtro.loja === l ? "selected" : ""}>${esc(l)}</option>`).join("")}</select>
+    ${admin() ? `<select id="fp"><option value="">Todas as pessoas</option>${[...new Set(ofertas.flatMap(pessoasDe))].map(p => `<option value="${esc(p)}" ${filtro.pessoa === p ? "selected" : ""}>${esc(nomeDe(p))}</option>`).join("")}</select>` : ""}
+    ${ordem ? `<select id="fo"><option value="recentes">Mais recentes</option><option value="cliques" ${filtro.ordem === "cliques" ? "selected" : ""}>Mais cliques</option><option value="menor" ${filtro.ordem === "menor" ? "selected" : ""}>Menor preço</option><option value="desconto" ${filtro.ordem === "desconto" ? "selected" : ""}>Maior desconto</option></select><button class="btn" data-a="csv">Baixar CSV</button>` : ""}</div>`;
+}
+function linkPost(m) {
+  if (m.plataforma === "t" && /^-100\d+$/.test(m.canal || "")) return `https://t.me/c/${m.canal.slice(4)}/${m.mensagem}`;
+  if (m.plataforma === "d") { const sv = ((cfg.grupos || {}).discord || []).find(s => (s.canais || []).some(c => String(c.canal) === String(m.canal))); if (sv) return `https://discord.com/channels/${sv.servidor}/${m.canal}/${m.mensagem}`; }
+  return null;
+}
+function chipsRedes(o) {
+  const ms = o.mensagens || []; const tg = ms.filter(m => m.plataforma === "t"), dc = ms.filter(m => m.plataforma === "d");
+  const um = (arr, nome, cl) => { if (!arr.length) return ""; const l = linkPost(arr[0]); return l ? `<a class="chip ${cl}" href="${esc(l)}" target="_blank" rel="noopener">${nome} ×${arr.length} ↗</a>` : `<span class="chip ${cl}">${nome} ×${arr.length}</span>`; };
+  return um(dc, "Discord", "rx") + um(tg, "Telegram", "az");
+}
+function botoesOferta(o, peq = true) {
+  const golpe = o.motivo === "golpe", fim = o.status === "esgotada", link = (o.links_curtos || [])[0], c = peq ? "btn peq" : "btn";
+  return (fim ? (admin() ? `<button class="${c}" data-a="reativar" data-i="${esc(o.id)}">Reativar</button>` : "") + `<button class="${c} lima" data-a="repostar" data-i="${esc(o.id)}">Postar de novo</button>`
+    : `<button class="${c} amar" data-a="esgotar" data-i="${esc(o.id)}">Esgotou</button>${admin() ? `<button class="${c} perigo" data-a="golpe" data-i="${esc(o.id)}">É golpe</button>` : ""}`)
+    + (link ? `<button class="${c}" data-a="copiar" data-s="${esc(link.slug)}">Copiar link</button>` : "") + (o.link_afiliado ? `<a class="${c} btn" href="${esc(o.link_afiliado)}" target="_blank" rel="noopener" style="text-decoration:none;color:inherit">Abrir loja ↗</a>` : "");
+}
+const chipStatus = o => o.motivo === "golpe" ? '<span class="chip golpe">golpe</span>' : o.status === "esgotada" ? `<span class="chip fim">esgotada${o.editada ? "" : " · editando posts…"}</span>` : '<span class="chip ok">no ar</span>';
+
+/* ---------- ao vivo ---------- */
+function htmlTimeline() {
+  vistos = new Set(ofertas.map(o => o.id));
+  return `<div class="barra"><span class="vivo"><i></i>Ao vivo · atualiza a cada 15 segundos</span></div>${barraFiltros(false)}<div id="feed" class="feed">${htmlFeed(new Set())}</div>`;
+}
+function itemFeed(o, nova) {
+  const golpe = o.motivo === "golpe", fim = o.status === "esgotada", cl = cliquesDe(o);
+  return `<div class="item ${golpe ? "golpe" : fim ? "fim" : "no"} ${nova ? "nova" : ""}">${foto(o)}<div style="min-width:0">
+    <div class="meta">${hora(o.criado_em)} · ${rel(o.criado_em)} · ${logo(o.loja)} ${esc(o.loja || "")}${admin() ? " · " + esc(pessoasDe(o).map(nomeDe).join(", ")) : ""}</div>
+    <h4>${esc(o.nome)}</h4><div class="pr">${brl(o.preco)}${o.preco_antigo ? `<s>${brl(o.preco_antigo)}</s>` : ""}${o.desconto ? ` <span class="chip ok">-${o.desconto}%</span>` : ""}</div>
+    <div style="margin:6px 0 2px">${chipStatus(o)}${chipsRedes(o)}<span class="chip">${cl} clique${cl === 1 ? "" : "s"}</span>${o.cupom ? `<span class="chip fim">cupom ${esc(o.cupom)}</span>` : ""}</div>
+    <div class="acoes">${botoesOferta(o)}</div></div></div>`;
+}
+function htmlFeed(novas) {
+  const l = filtrar(), v = l.slice(0, mostrarTL); let d = "", out = "";
+  v.forEach(o => { const k = diaTxt(o.criado_em); if (k !== d) { d = k; out += `<div class="dia">${esc(k)}</div>`; } out += itemFeed(o, novas.has(o.id)); });
+  if (!v.length) return '<div class="card vazio">Nenhuma oferta com esse filtro.</div>';
+  return out + (l.length > v.length ? `<div class="pag"><button class="btn" data-a="maisTL">Ver mais antigos (${l.length - v.length})</button></div>` : "");
+}
+function pintaFeed(antes) {
+  const e = $("#feed"); if (!e) return;
+  const novas = new Set(ofertas.filter(o => !antes.has(o.id) && vistos && !vistos.has(o.id)).map(o => o.id));
+  novas.forEach(id => vistos.add(id));
+  e.innerHTML = htmlFeed(novas); if (novas.size) toast(`${novas.size} oferta${novas.size > 1 ? "s" : ""} nova${novas.size > 1 ? "s" : ""}`);
 }
 
+/* ---------- ofertas (galeria) ---------- */
 function htmlOfertas() {
-  const todas = filtrar(), paginas = Math.max(1, Math.ceil(todas.length / POR_PAGINA)); if (paginaOf >= paginas) paginaOf = paginas - 1;
-  const l = todas.slice(paginaOf * POR_PAGINA, (paginaOf + 1) * POR_PAGINA);
-  return `<h2>Ofertas</h2>${barraFiltros(false)}<div class="card scroll"><table><tr><th>Oferta</th><th>Loja</th><th class="n">Preço</th><th class="n">Cliques</th><th>Situação</th><th></th></tr>${
-    l.map(o => `<tr><td>${esc(o.nome.slice(0, 60))}</td><td>${esc(o.loja)}</td><td class="n">${brl(o.preco)}</td><td class="n">${cliquesDe(o)}</td>
-    <td>${o.motivo === "golpe" ? "golpe" : o.status === "ativa" ? "no ar" : "esgotada"}</td>
-    <td>${o.status === "ativa" ? `<button class="btn" data-a="esgotar" data-i="${esc(o.id)}">Esgotou</button>` : admin() ? `<button class="btn" data-a="reativar" data-i="${esc(o.id)}">Reativar</button>` : ""}</td></tr>`).join("") || '<tr><td colspan="6" class="vazio">Nenhuma oferta.</td></tr>'}</table></div>
-    <div class="pag"><button class="btn" data-a="ant" ${paginaOf === 0 ? "disabled" : ""}>Anterior</button><span>Página ${paginaOf + 1} de ${paginas} · ${todas.length} ofertas</span><button class="btn" data-a="prox" ${paginaOf >= paginas - 1 ? "disabled" : ""}>Próxima</button></div>`;
+  const todas = filtrar(), P = 24, paginas = Math.max(1, Math.ceil(todas.length / P)); pagOf = Math.min(pagOf, paginas - 1);
+  const v = todas.slice(pagOf * P, pagOf * P + P);
+  return `${barraFiltros(true)}<div class="galeria">${v.map(o => { const cl = cliquesDe(o); return `<div class="card of"><div class="foto" style="${o.imagem ? `background-image:url('${esc(o.imagem)}')` : ""}">${o.imagem ? "" : "sem foto"}${logo(o.loja)}${chipStatus(o)}</div>
+    <div class="corpo2"><div class="meta">${dataCurta(o.criado_em)} ${hora(o.criado_em)}${admin() ? " · " + esc(pessoasDe(o).map(nomeDe).join(", ")) : ""}</div><h4 title="${esc(o.nome)}">${esc(o.nome)}</h4>
+    <div class="pr">${brl(o.preco)}${o.preco_antigo ? `<s>${brl(o.preco_antigo)}</s>` : ""}</div><div>${chipsRedes(o)}<span class="chip">${cl} cliques</span></div><div class="acoes">${botoesOferta(o)}</div></div></div>`; }).join("") || '<div class="card vazio" style="grid-column:1/-1">Nenhuma oferta com esse filtro.</div>'}</div>
+    <div class="pag"><button class="btn" data-a="ant" ${pagOf === 0 ? "disabled" : ""}>Anterior</button><span>Página ${pagOf + 1} de ${paginas} · ${todas.length} ofertas</span><button class="btn" data-a="prox" ${pagOf >= paginas - 1 ? "disabled" : ""}>Próxima</button></div>`;
 }
 
+/* ---------- links ---------- */
+function htmlLinks() {
+  const b = filtro.busca.toLowerCase();
+  const l = ofertas.flatMap(o => (o.links_curtos || []).map(k => ({ ...k, o }))).filter(k => !b || k.slug.includes(b) || (k.o.nome || "").toLowerCase().includes(b)).sort((a, c) => (c.cliques || 0) - (a.cliques || 0)).slice(0, 200);
+  const tot = l.reduce((a, k) => a + (k.cliques || 0), 0);
+  return `<div class="barra"><input type="search" id="fb" placeholder="Buscar link ou oferta" value="${esc(filtro.busca)}"><span class="meta">${l.length} links · ${num(tot)} cliques</span></div>
+    <div class="card scroll"><table><tr><th>Link</th><th>Oferta</th><th>Loja</th>${admin() ? "<th>Pessoa</th>" : ""}<th class="n">Cliques</th><th></th></tr>${l.map(k => `<tr><td><code>/o/${esc(k.slug)}</code></td><td>${esc((k.o.nome || "").slice(0, 46))}</td><td>${logo(k.o.loja)}</td>${admin() ? `<td>${esc(nomeDe(k.pessoa || "dono"))}</td>` : ""}<td class="n">${k.cliques || 0}</td><td><button class="btn peq" data-a="copiar" data-s="${esc(k.slug)}">Copiar</button></td></tr>`).join("") || '<tr><td colspan="6" class="vazio">Nenhum link.</td></tr>'}</table></div>`;
+}
+
+/* ---------- postar ---------- */
+const PV = { link: "", cupom: "", estado: "vazio", dados: null, texto: "", pub: null };
+let tPrev = null;
+const linkOk = s => /^https:\/\/\S{6,}$/.test(s);
+function htmlPostar() {
+  return `<div class="dividido"><div class="card form"><h3>Novo post</h3>
+    <label>Link do produto<input id="pl" placeholder="Cole o link aqui" inputmode="url" autocomplete="off" value="${esc(PV.link)}"></label>
+    <label>Cupom (opcional)<input id="pc" maxlength="40" placeholder="ex.: PING10" autocomplete="off" value="${esc(PV.cupom)}"></label>
+    <div class="acoes"><button class="btn lima" id="bpub" data-a="publicar" disabled>Publicar agora</button><button class="btn" data-a="limparpost">Limpar</button></div>
+    <div class="meta">A prévia aparece sozinha assim que o link é colado. ${admin() ? "" : "O post sai com o seu link de afiliado."}</div></div>
+    <div><div id="pvbox"></div></div></div>
+    <h3 class="t" style="margin-top:22px">Meus últimos pedidos</h3><div id="meus">${htmlMeus()}</div>`;
+}
+function mockPost(d, cupom) {
+  return `<div class="mp"><div class="mp-h">${logo(d.loja)}<b>PingPromo</b><span class="meta">hoje às ${hora(Date.now())}</span></div>
+    <div class="mp-t">${esc(d.nome || "Produto")}</div>
+    ${d.imagem ? `<img class="mp-i" src="${esc(d.imagem)}" alt="" style="object-fit:contain">` : '<div class="mp-i">sem foto</div>'}
+    <div class="mp-pr">${d.preco ? brl(d.preco) : "Preço não encontrado"}${d.preco_antigo ? `<s>${brl(d.preco_antigo)}</s>` : ""}${d.desconto ? `<span class="desc">-${d.desconto}%</span>` : ""}</div>
+    ${d.pagamento ? `<div class="meta" style="color:#949ba4">${esc(d.pagamento)}</div>` : ""}${cupom ? `<div class="mp-c">🎟️ Cupom <b>${esc(cupom)}</b></div>` : ""}
+    <div class="mp-l">${esc(d.loja || "")}</div><button class="btn lima" disabled>Ver oferta</button></div>`;
+}
+function pintaPrevia() {
+  const e = $("#pvbox"); if (!e) return;
+  let h = "";
+  if (PV.estado === "vazio") h = '<div class="card vazio">Cole um link do produto e a prévia do post aparece aqui.</div>';
+  else if (PV.estado === "espera" || PV.estado === "lendo") h = `<div class="card vazio"><span class="spin"></span>${PV.estado === "lendo" ? "O bot está lendo o produto…" : "Pronto pra ler…"}</div>`;
+  else if (PV.estado === "erro") h = `<div class="faixa err">Não consegui montar a prévia.<br><span class="meta" style="white-space:pre-wrap">${esc(PV.texto)}</span></div>`;
+  else if (PV.dados) h = `${mockPost(PV.dados, PV.cupom || PV.dados.cupom)}<div class="faixa pre">Prévia aproximada. O post real pode ter pequenas diferenças de layout.</div>`;
+  else h = `<div class="card"><pre style="white-space:pre-wrap;margin:0" class="meta">${esc(PV.texto)}</pre></div><div class="faixa pre">Prévia em texto (o bot ainda não mandou os detalhes; reinicie o bot pra ativar a prévia completa).</div>`;
+  if (PV.pub === "enviando") h += '<div class="faixa info"><span class="spin"></span>Publicando…</div>';
+  else if (PV.pub && PV.pub.texto) h += `<div class="faixa ${PV.pub.ok ? "pub" : "err"}">${PV.pub.ok ? "Publicado ✔" : "Não deu certo"}<br><span style="white-space:pre-wrap">${esc(PV.pub.texto)}</span></div>`;
+  e.innerHTML = h;
+  const b = $("#bpub"); if (b) b.disabled = !(PV.estado === "pronto" && PV.pub !== "enviando");
+}
+function agendaPrevia() {
+  const l = $("#pl").value.trim(); PV.cupom = $("#pc").value.trim();
+  if (l !== PV.link) { clearTimeout(tPrev); PV.link = l; PV.dados = null; PV.pub = null; PV.estado = linkOk(l) ? "espera" : "vazio"; if (linkOk(l)) tPrev = setTimeout(pedirPrevia, 800); }
+  pintaPrevia();
+}
+async function pedirPrevia() {
+  const link = PV.link; PV.estado = "lendo"; pintaPrevia();
+  const id = await pedido("postar", { link, cupom: PV.cupom, prever: true });
+  if (!id) { PV.estado = "erro"; PV.texto = "Não consegui enviar o pedido."; return pintaPrevia(); }
+  const r = await esperaCmd(id, 120); if (PV.link !== link) return;
+  if (!r || r.status !== "ok") { PV.estado = "erro"; PV.texto = (r && r.resultado) || "O bot não respondeu. Ele está ligado?"; }
+  else { PV.estado = "pronto"; PV.dados = r.dados; PV.texto = r.resultado; }
+  pintaPrevia();
+}
+async function publicarPost() {
+  if (!confirm("Publicar agora nos grupos e servidores?")) return;
+  PV.pub = "enviando"; pintaPrevia();
+  const id = await pedido("postar", { link: PV.link, cupom: PV.cupom, prever: false });
+  if (!id) { PV.pub = null; return pintaPrevia(); }
+  const r = await esperaCmd(id, 300);
+  PV.pub = { ok: !!r && r.status === "ok", texto: r ? (r.resultado || "").split("\n").filter(x => /Publicada|Categoria|Discord|erro|Deu/i.test(x)).join("\n") || r.resultado : "O bot não respondeu a tempo." };
+  pintaPrevia(); toast(PV.pub.ok ? "Publicado" : "Não deu certo"); await carregaCmds(); const m = $("#meus"); if (m) m.innerHTML = htmlMeus(); carregar();
+}
+function htmlMeus() {
+  const l = cmds.filter(c => c.tipo === "postar" && (c.payload || {}).prever !== true).slice(0, 6);
+  return l.length ? l.map(c => `<div class="card" style="margin-bottom:8px;padding:12px"><span class="chip ${c.status === "ok" ? "ok" : c.status === "erro" ? "golpe" : "fim"}">${c.status === "ok" ? "Publicado" : c.status === "erro" ? "Erro" : "Em andamento"}</span> <span class="meta">${hora(c.criado_em)} · ${esc(((c.payload || {}).link || "").slice(0, 70))}</span></div>`).join("") : '<div class="meta">Nada publicado ainda.</div>';
+}
+
+/* ---------- cupons ---------- */
+const CP = { texto: "", loja: "", ate: "", link: "", tags: [], estado: "", res: "" };
+const PARE = new Set(["CUPOM", "CUPONS", "OFF", "PIX", "FRETE", "GRATIS", "GRÁTIS", "ATE", "ATÉ", "COM", "PARA", "VALIDO", "VÁLIDO", "CODIGO", "CÓDIGO", "RESGATE", "USE", "NOVO", "NOVOS", "COMPRA", "COMPRAS", "MINIMO", "MÍNIMO", "DESCONTO", "REAIS", "APP", "SHOPEE", "ALIEXPRESS", "AMAZON", "KABUM", "TERABYTE", "MERCADO", "LIVRE", "HTTPS", "HTTP", "WWW", "COM.BR"]);
+function acharCupons(t) {
+  const txt = t.trim(); if (!txt) return [];
+  const partes = txt.split(/[,;\n]+/).map(x => x.trim()).filter(Boolean);
+  if (partes.length && partes.every(x => /^[A-Za-z0-9_-]{3,24}$/.test(x))) return [...new Set(partes.map(x => x.toUpperCase()))];
+  const ach = new Set();
+  for (const m of txt.matchAll(/(?:cupom|c[oó]digo|code|use)\s*[:\-]?\s*`?\*?([A-Za-z0-9_-]{4,24})/gi)) ach.add(m[1].toUpperCase());
+  for (const m of txt.matchAll(/\b([A-Z][A-Z0-9_-]{3,23})\b/g)) { const c = m[1]; if (/\d/.test(c) || ach.size === 0) ach.add(c); }
+  return [...ach].filter(c => !PARE.has(c) && !/^HTTPS?$/.test(c) && !/^\d+$/.test(c)).slice(0, 40);
+}
+function lojaDoTexto(t) { const x = t.toLowerCase(); return x.includes("mercado livre") || x.includes("mercadolivre") || x.includes("meli") ? "Mercado Livre" : x.includes("shopee") ? "Shopee" : x.includes("aliexpress") ? "AliExpress" : x.includes("amazon") ? "Amazon" : x.includes("kabum") ? "KaBuM" : x.includes("terabyte") ? "Terabyte" : ""; }
+function validadeDoTexto(t) { const m = t.match(/(?:at[eé]|v[aá]lid[oa]s?|vence|expira)\D{0,12}(\d{1,2}\/\d{1,2}(?:\/\d{2,4})?)/i) || t.match(/\b(\d{1,2}\/\d{1,2})\b/); return m ? m[1] : ""; }
+function htmlCupons() {
+  return `<div class="dividido"><div class="card form"><h3>Cupons</h3>
+    <label>Cole os cupons (separados por vírgula ou linha) ou um textão do canal da loja<textarea id="ct" placeholder="PING10, FRETE20, BEMVINDO&#10;ou cole o texto inteiro">${esc(CP.texto)}</textarea></label>
+    <div id="ctags" class="tagbox"></div>
+    <label>Loja<select id="cl"><option value="">Escolha a loja</option>${Object.keys(LOGO).map(l => `<option ${CP.loja === l ? "selected" : ""}>${l}</option>`).join("")}</select></label>
+    <label>Seu link da loja (opcional)<input id="ck" inputmode="url" placeholder="https://…" value="${esc(CP.link)}"></label>
+    <label>Valem até (opcional)<input id="ca" placeholder="ex.: 31/12" value="${esc(CP.ate)}"></label>
+    <div class="acoes"><button class="btn" data-a="cupprevia">Ver prévia do bot</button><button class="btn lima" id="cpub" data-a="cuppub" disabled>Publicar cupons</button></div></div>
+    <div><div id="cprev"></div><h3 class="t" style="margin-top:18px">Últimos pedidos de cupom</h3><div id="cres">${htmlCupRes()}</div></div></div>`;
+}
+function htmlCupRes() { const l = cmds.filter(c => c.tipo === "cupons").slice(0, 5); return l.length ? l.map(c => `<div class="card" style="margin-bottom:8px;padding:12px"><span class="chip ${c.status === "ok" ? "ok" : c.status === "erro" ? "golpe" : "fim"}">${c.status}</span> <span class="meta">${hora(c.criado_em)}</span><pre class="meta" style="white-space:pre-wrap;margin:6px 0 0;font:12px/1.4 ui-monospace,monospace">${esc((c.resultado || "").slice(0, 600))}</pre></div>`).join("") : '<div class="meta">Nada ainda.</div>'; }
+function pintaCupons() {
+  const t = $("#ctags"); if (!t) return;
+  t.innerHTML = CP.tags.map((c, i) => `<span class="tag">${esc(c)}<button data-a="rmtag" data-i="${i}" aria-label="Tirar ${esc(c)}">✕</button></span>`).join("") || '<span class="meta">Os códigos achados aparecem aqui.</span>';
+  const e = $("#cprev"); if (!e) return;
+  e.innerHTML = CP.tags.length ? `<div class="mp"><div class="mp-h">${CP.loja ? logo(CP.loja) : ""}<b>PingPromo</b><span class="meta">cupons</span></div><div class="mp-t">${CP.loja ? "Cupons " + esc(CP.loja) : "Cupons"}</div>
+    ${CP.tags.map(c => `<div class="mp-c" style="margin:3px 6px 3px 0">🎟️ <b>${esc(c)}</b></div>`).join("")}${CP.ate ? `<div class="mp-l">Válidos até ${esc(CP.ate)}</div>` : ""}${CP.link ? `<div class="mp-l">${esc(CP.link)}</div>` : ""}<button class="btn lima" disabled>Ver cupons</button></div><div class="faixa pre">Prévia aproximada. Use "Ver prévia do bot" pra ver exatamente como o bot leu.</div>` : '<div class="card vazio">Cole os cupons e a prévia aparece aqui.</div>';
+  if ($("#cpub")) $("#cpub").disabled = !(CP.tags.length && CP.loja);
+}
+function lerCupons(fromText) {
+  CP.texto = $("#ct").value; if (fromText) { CP.tags = acharCupons(CP.texto); const l = lojaDoTexto(CP.texto); if (l) { CP.loja = l; $("#cl").value = l; } const v = validadeDoTexto(CP.texto); if (v && !$("#ca").value) { CP.ate = v; $("#ca").value = v; } }
+  CP.loja = $("#cl").value; CP.link = $("#ck").value.trim(); CP.ate = $("#ca").value.trim(); pintaCupons();
+}
+async function enviaCupons(prever) {
+  if (!CP.tags.length || !CP.loja) return toast("Cole os cupons e escolha a loja");
+  if (!prever && !confirm(`Publicar ${CP.tags.length} cupom(ns) da ${CP.loja}?`)) return;
+  const bloco = /[,;\n]/.test(CP.texto.trim()) && CP.texto.trim().split(/[,;\n]+/).every(x => /^[A-Za-z0-9_-]{3,24}$/.test(x.trim())) ? CP.tags.join("\n") : CP.texto;
+  const id = await pedido("cupons", { texto: bloco, loja: CP.loja, link: CP.link, ate: CP.ate, prever }); if (!id) return;
+  $("#cres").innerHTML = '<div class="card vazio"><span class="spin"></span>O bot está lendo…</div>';
+  const r = await esperaCmd(id, 300); await carregaCmds(); $("#cres").innerHTML = htmlCupRes();
+  toast(r && r.status === "ok" ? (prever ? "Prévia pronta" : "Cupons publicados") : "Não deu certo");
+}
+
+/* ---------- grupos ---------- */
+function listaGrupos() {
+  const g = cfg.grupos || {}; const out = [];
+  (g.telegram || []).forEach(t => out.push({ k: "t:" + t.id, rede: "t", nome: t.titulo, d: t, ref: { rede: "t", id: t.id }, canal: String(t.id) }));
+  (g.discord || []).forEach(s => (s.canais || []).forEach(c => out.push({ k: `d:${s.servidor}:${c.canal}`, rede: "d", nome: "#" + c.nome, sub: s.nome, d: c, ref: { rede: "d", servidor: s.servidor, canal: c.canal }, canal: String(c.canal) })));
+  return out;
+}
+function htmlGrupos() {
+  const g = cfg.grupos; if (!g) return '<div class="card vazio">Ainda sem dados. Reinicie o bot no PC (console 3 + Enter) e atualize.</div>';
+  const L = listaGrupos(); if (!selG || !L.some(x => x.k === selG)) selG = L[0] && L[0].k; const s = L.find(x => x.k === selG);
+  const tiles = `<div class="tiles">${L.map(x => `<button class="tile ${x.k === selG ? "on" : ""}" data-a="selg" data-k="${esc(x.k)}"><span class="av ${x.rede === "t" ? "tg" : "dc"} ini">${esc((x.nome.replace("#", "")[0] || "?").toUpperCase())}</span><span>${esc(x.nome)}</span></button>`).join("")}</div>`;
+  if (!s) return tiles + '<div class="card vazio">Nenhum grupo.</div>';
+  const of = ofertas.filter(o => (o.mensagens || []).some(m => String(m.canal) === s.canal)), d = s.d;
+  const primeiro = of.length ? of[of.length - 1].criado_em : null, ultimo = of.length ? of[0].criado_em : null, nichos = g.nichos || {};
+  return `${tiles}<div class="perfil"><div class="card lado"><span class="av g ${s.rede === "t" ? "tg" : "dc"} ini" style="font-size:36px">${esc((s.nome.replace("#", "")[0] || "?").toUpperCase())}</span>
+    <b style="font-size:18px">${esc(s.nome)}</b><span class="meta">${s.rede === "t" ? "Grupo do Telegram" : "Canal do Discord" + (s.sub ? " · " + esc(s.sub) : "")}</span>
+    <span class="pill ${d.pausado ? "off" : "on"}"><i></i>${d.pausado ? "Pausado" : "Postando"}</span>
+    <div class="stat"><div><b>${of.length}</b><span class="meta">posts</span></div><div><b>${of.reduce((a, o) => a + cliquesDe(o), 0)}</b><span class="meta">cliques</span></div></div>
+    <div class="meta" style="text-align:left;width:100%">${primeiro ? `No bot desde ${dataCurta(primeiro)} (primeiro post)<br>Último post ${rel(ultimo)}<br>` : "Ainda sem posts registrados<br>"}Ritmo: ${d.freq ? d.freq + " por hora" : "padrão (" + (g.padrao ? g.padrao.por_hora : "?") + " por hora)"}<br>Horário: ${d.inicio != null ? d.inicio + "h" : "padrão"} – ${d.fim != null ? d.fim + "h" : "padrão"}</div>
+    <div class="nichos">${(d.nichos || []).map(n => `<span class="chip rx">${esc(nichos[n] || n)}</span>`).join("") || '<span class="meta">Sem assuntos escolhidos</span>'}</div></div>
+    <div class="card form" data-ref='${esc(JSON.stringify(s.ref))}' id="gcfg"><h3>Configurações</h3>
+    <label>Assuntos que esse grupo recebe</label><div class="nichos">${Object.entries(nichos).map(([k, n]) => `<label><input type="checkbox" data-n="${esc(k)}" ${(d.nichos || []).includes(k) ? "checked" : ""}>${esc(n)}</label>`).join("")}</div>
+    <div class="grade g3"><label>Posts por hora (0 = padrão)<input type="number" min="0" max="60" data-f="freq" value="${d.freq || 0}"></label>
+    <label>Começa às (hora)<input type="number" min="0" max="23" data-f="inicio" value="${d.inicio ?? ""}" placeholder="padrão"></label>
+    <label>Termina às (hora)<input type="number" min="0" max="23" data-f="fim" value="${d.fim ?? ""}" placeholder="padrão"></label></div>
+    <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-f="pausado" ${d.pausado ? "checked" : ""}> Pausar esse grupo</label>
+    <div class="acoes"><button class="btn lima" data-a="salvargrupo">Salvar no bot</button></div><div id="gres"></div></div></div>`;
+}
+
+/* ---------- bot ---------- */
+function botOnline() { const t = cfg.heartbeat_em; return !!t && Date.now() - new Date(t).getTime() < 120000; }
+function htmlBotStat() {
+  const on = botOnline(), h = cfg.heartbeat || {};
+  return `<span class="pill ${on ? "on" : "off"}"><i></i>${on ? "Online" : "Sem sinal"}</span><div class="meta" style="text-align:left;width:100%">${cfg.heartbeat_em ? "Último sinal " + rel(cfg.heartbeat_em) : "Ainda sem sinal: reinicie o bot no PC."}<br>Telegram: ${h.telegram ? "conectado" : "desligado"}<br>${h.ocupado ? "Trabalhando num pedido agora" : "Livre"}</div>`;
+}
+function htmlAudit() {
+  if (!cmds.length) return '<div class="vazio">Nenhum pedido ainda.</div>';
+  const ROT = { postar: "Postar link", cupons: "Cupons", testar: "Teste do bot", reiniciar: "Reiniciar", pausar: "Pausar/voltar", bloquear: "Palavra bloqueada", config_grupo: "Ajuste de grupo" };
+  return cmds.map(c => { const p = equipe.find(x => x.pessoa_id === c.pessoa) || (c.pessoa === "dono" ? perfil : null); const prev = (c.payload || {}).prever === true;
+    return `<div class="l">${avatar(p)}<div style="min-width:0"><b>${esc(nomeDe(c.pessoa))}</b> <span class="meta">· ${ROT[c.tipo] || c.tipo}${prev ? " (prévia)" : ""}</span>${(c.payload || {}).link ? `<div class="meta" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(c.payload.link)}</div>` : ""}${c.resultado ? `<pre>${esc(c.resultado.slice(0, 400))}</pre>` : ""}</div>
+    <div style="text-align:right"><span class="chip ${c.status === "ok" ? "ok" : c.status === "erro" ? "golpe" : "fim"}">${c.status}</span><div class="meta">${rel(c.criado_em)}</div></div></div>`; }).join("");
+}
+function htmlBot() {
+  const bl = (cfg.grupos && cfg.grupos.bloqueadas) || [];
+  const B = (t, tipo, extra = "", c = "") => `<button class="btn ${c}" data-a="cmd" data-t="${tipo}" ${extra}>${t}</button>`;
+  return `<div class="perfil"><div class="card lado"><img class="av g" src="favicon.png" alt="" style="border-radius:24px"><b style="font-size:18px">PingPromo Bot</b><div id="botstat" style="display:grid;gap:8px;justify-items:center;width:100%">${htmlBotStat()}</div>
+    <div class="acoes" style="justify-content:center;width:100%">${B("Pausar tudo", "pausar", 'data-alvo="tudo" data-v="1"', "amar")}${B("Voltar tudo", "pausar", 'data-alvo="tudo" data-v="0"', "lima")}</div>
+    <div class="acoes" style="justify-content:center;width:100%">${B("Pausar Telegram", "pausar", 'data-alvo="telegram" data-v="1"')}${B("Voltar Telegram", "pausar", 'data-alvo="telegram" data-v="0"')}${B("Pausar Discord", "pausar", 'data-alvo="discord" data-v="1"')}${B("Voltar Discord", "pausar", 'data-alvo="discord" data-v="0"')}</div>
+    <div class="acoes" style="justify-content:center;width:100%">${B("Testar agora", "testar")}${B("Reiniciar bot", "reiniciar", "", "perigo")}</div>
+    <div style="width:100%;text-align:left"><h3 class="t">Palavras bloqueadas</h3><div>${bl.map(w => `<span class="chip">${esc(w)} <a href="#" data-a="bloq" data-w="${esc(w)}" style="text-decoration:none" aria-label="Liberar ${esc(w)}">✕</a></span>`).join("") || '<span class="meta">Nenhuma.</span>'}</div>
+    <div class="acoes" style="margin-top:8px"><input id="bw" maxlength="40" placeholder="nova palavra" style="flex:1"><button class="btn" data-a="bloq" data-w="">Bloquear</button></div></div></div>
+    <div class="card"><h3>Registro de pedidos · quem pediu o quê</h3><div class="audit" id="audit">${htmlAudit()}</div></div></div>`;
+}
+
+/* ---------- equipe ---------- */
 function htmlEquipe() {
-  return `<h2>Equipe</h2><div class="card scroll"><table><tr><th>Nome</th><th>E-mail</th><th>Papel</th><th>Acesso</th><th></th></tr>${
-    equipe.map(p => `<tr><td>${avatar(p)} ${esc(p.nome || "—")} <button class="btn" style="padding:2px 8px;font-size:12px" data-a="renomear" data-u="${esc(p.user_id)}">Editar nome</button></td><td>${esc(p.email)}</td><td>${p.papel === "admin" ? "Administrador" : "Equipe"}</td><td>${p.ativo ? "Liberado" : "Aguardando"}</td>
-    <td>${p.user_id === perfil.user_id ? "" : `<button class="btn ${p.ativo ? "perigo" : "lima"}" data-a="acesso" data-u="${esc(p.user_id)}" data-v="${p.ativo ? "0" : "1"}">${p.ativo ? "Bloquear" : "Liberar"}</button> <button class="btn perigo" data-a="removerpessoa" data-u="${esc(p.user_id)}">Remover</button>`}</td></tr>`).join("")}</table></div>
-    <h2 style="margin-top:18px">Nova pessoa na equipe</h2><div class="card form">
-      <label>E-mail<input id="ne" type="email" autocomplete="off"></label><label>Nome<input id="nn" maxlength="60"></label>
-      <label>ID do Telegram da pessoa (liga os links dela às chaves de afiliado)<input id="np" inputmode="numeric"></label>
-      <label>Senha inicial (mín. 8)<input id="ns" type="text" autocomplete="off"></label>
-      <button class="btn lima" data-a="criarpessoa">Criar conta</button></div>
-    <div class="soon" style="display:none"><b>Como entrar alguém na equipe:</b> o cadastro público está desligado de propósito. Você cria a conta da pessoa no Supabase (Authentication → Users → Add user), ela aparece aqui e você libera. Criar contas por aqui precisa de uma chave secreta, que não pode ficar no navegador; isso vai por uma função segura na próxima etapa.</div>`;
+  return `<div class="barra"><button class="btn lima" data-a="novapessoa">+ Adicionar pessoa</button><span class="meta">Cada pessoa vê só as próprias ofertas e links, e pode postar com o link de afiliado dela.</span></div>
+  <div class="grade g3">${equipe.map(p => { const pid = p.pessoa_id || ""; const c30 = log.filter(c => dentro(c.em, 30) && (c.pessoa || "dono") === pid).length, o30 = ofertas.filter(o => dentro(o.criado_em, 30) && pessoasDe(o).includes(pid || "dono")).length;
+    return `<div class="card membro">${avatar(p, "m")}<b style="font-size:16px">${esc(p.nome || "—")}</b><span class="meta">${esc(p.email)}</span>
+    <div><span class="chip ${p.papel === "admin" ? "rx" : ""}">${p.papel === "admin" ? "Administrador" : "Equipe"}</span><span class="chip ${p.ativo ? "ok" : "golpe"}">${p.ativo ? "acesso liberado" : "bloqueado"}</span></div>
+    <div class="meta">ID do Telegram: <b>${esc(p.pessoa_id || "não ligado")}</b></div><div class="meta">Últimos 30 dias: ${o30} ofertas · ${c30} cliques</div>
+    <div class="acoes"><button class="btn peq" data-a="renomear" data-u="${esc(p.user_id)}">Editar nome</button><button class="btn peq" data-a="idtg" data-u="${esc(p.user_id)}">ID Telegram</button>
+    ${p.user_id === perfil.user_id ? "" : `<button class="btn peq ${p.ativo ? "perigo" : "lima"}" data-a="acesso" data-u="${esc(p.user_id)}" data-v="${p.ativo ? "0" : "1"}">${p.ativo ? "Bloquear" : "Liberar"}</button><button class="btn peq perigo" data-a="removerpessoa" data-u="${esc(p.user_id)}">Remover</button>`}</div></div>`; }).join("")}</div>`;
 }
 
-function avatar(p, g) {
-  if (p.foto) return `<img class="av${g ? " g" : ""}" src="${esc(p.foto)}" alt="" style="vertical-align:middle">`;
-  return `<span class="av ini${g ? " g" : ""}" style="display:inline-grid;vertical-align:middle${g ? ";font-size:30px" : ""}">${esc((p.nome || p.email || "?").trim()[0] || "?").toUpperCase()}</span>`;
+/* ---------- modais ---------- */
+function abreModal(h) { const m = $("#modal"); m.innerHTML = `<div class="janela" role="dialog">${h}</div>`; m.classList.add("on"); m.onclick = e => { if (e.target === m) fechaModal(); }; }
+function fechaModal() { const m = $("#modal"); m.classList.remove("on"); m.innerHTML = ""; }
+function modalConta() {
+  abreModal(`<div style="display:grid;justify-items:center;gap:6px;margin-bottom:12px">${avatar(perfil, "g")}<b style="font-size:18px">${esc(perfil.nome || "")}</b><span class="meta">${esc(perfil.email || "")} · ${admin() ? "Administrador" : "Equipe"}</span></div>
+    <div class="form"><label>Foto (JPG, PNG ou WebP)<input id="cf" type="file" accept="image/jpeg,image/png,image/webp"></label><label>Nome<input id="cn" value="${esc(perfil.nome || "")}" maxlength="60"></label>
+    <label>Nova senha (deixe em branco pra não mudar)<input id="cs" type="password" autocomplete="new-password" minlength="8" placeholder="mínimo 8 caracteres"></label>
+    <div class="acoes" style="justify-content:space-between"><button class="btn lima" data-a="salvarconta">Salvar</button><button class="btn" data-a="fechar">Fechar</button><button class="btn perigo" data-a="sair">Sair da conta</button></div></div>`);
 }
-function htmlConta() {
-  return `<h2>Minha conta</h2><div class="card form">
-    <div>${avatar(perfil, true)}</div>
-    <label>Foto (JPG, PNG ou WebP)<input id="cf" type="file" accept="image/jpeg,image/png,image/webp"></label>
-    <label>Nome<input id="cn" value="${esc(perfil.nome || "")}" maxlength="60"></label>
-    <div class="meta">${esc(perfil.email || "")} · ${admin() ? "Administrador" : "Equipe"}</div>
-    <button class="btn lima" data-a="salvarconta">Salvar</button></div>`;
+function modalPessoa() {
+  abreModal(`<h2>Adicionar pessoa</h2><div class="form"><label>E-mail<input id="ne" type="email" autocomplete="off"></label><label>Nome<input id="nn" maxlength="60"></label>
+    <label>ID do Telegram (liga os links de afiliado dela)<input id="np" inputmode="numeric"></label><label>Senha inicial (mínimo 8)<div class="acoes"><input id="ns" type="text" autocomplete="off" style="flex:1"><button class="btn" data-a="gerasenha" type="button">Gerar</button></div></label>
+    <div class="meta">Passe o e-mail e a senha pra pessoa. Ela pode trocar a senha em "Minha conta".</div>
+    <div class="acoes"><button class="btn lima" data-a="criarpessoa">Criar conta</button><button class="btn" data-a="fechar">Cancelar</button></div></div>`);
 }
 async function reduzFoto(file) {
   const img = await createImageBitmap(file), lado = Math.min(img.width, img.height), c = document.createElement("canvas");
@@ -240,198 +501,112 @@ async function reduzFoto(file) {
   return new Promise(r => c.toBlob(r, "image/jpeg", 0.85));
 }
 
-const ROT = { postar: "Postar link", cupons: "Cupons", testar: "Teste do bot", reiniciar: "Reiniciar", pausar: "Pausar/voltar", bloquear: "Palavra bloqueada", config_grupo: "Ajuste de grupo" };
-const STT = { pendente: ["Na fila", "fim"], executando: ["Rodando…", "fim"], ok: ["Pronto", "ok"], erro: ["Deu erro", "golpe"] };
-function lerResultado(t) {
-  const L = String(t || "").split("\n").map(x => x.trim()).filter(Boolean);
-  const r = { prev: /^Prévia/.test(L[0] || ""), nome: "", preco: "", loja: "", foto: "", cupom: "", fim: [] };
-  L.forEach(l => { let m;
-    if (/^Prévia|^Lendo o produto|^Cancelado/.test(l)) return;
-    if ((m = l.match(/^(de R\$ [\d.,]+ por R\$ [\d.,]+|R\$ [\d.,]+)\s*\|\s*(.+?)\s*\|\s*(.+)$/))) { r.preco = m[1]; r.loja = m[2]; r.foto = m[3]; return; }
-    if ((m = l.match(/^Cupom: (.+)$/))) { r.cupom = m[1]; return; }
-    if (!r.nome && !/^(Publicada|Categoria|Com o cupom|Troquei|Não|ATENÇÃO|Sem )/.test(l)) { r.nome = l; return; }
-    r.fim.push(l); });
-  return r;
-}
-function cartaoResultado(c) {
-  const r = lerResultado(c.resultado), erro = c.status === "erro";
-  const [t, k] = STT[c.status] || [c.status, ""];
-  const pr = (r.preco.match(/^de (R\$ [\d.,]+) por (R\$ [\d.,]+)$/) || null);
-  const preco = pr ? `<div class="pr">${esc(pr[2])}<s>${esc(pr[1])}</s></div>` : r.preco ? `<div class="pr">${esc(r.preco)}</div>` : "";
-  const faixa = erro ? '<div class="faixa err">Não deu certo.</div>' : c.status !== "ok" ? "" : r.prev ? '<div class="faixa pre">Só uma prévia: nada foi publicado. Se estiver bom, clique em Publicar.</div>' : (c.tipo === "postar" || c.tipo === "cupons") ? '<div class="faixa pub">Publicado.</div>' : "";
-  return `<div class="card" style="margin-bottom:10px"><span class="chip ${k}">${t}</span> <b>${esc(ROT[c.tipo] || c.tipo)}</b> <span class="meta">· ${hora(c.criado_em)}${admin() ? " · " + esc(nomeDe(c.pessoa)) : ""}</span>
-    ${r.nome ? `<div class="pv" style="margin-top:10px"><div class="foto" style="display:grid;place-items:center;font-size:11px;color:var(--suave);text-align:center">${/com foto/i.test(r.foto) ? "com foto" : "sem foto"}</div><div><h4>${esc(r.nome)}</h4>${preco}<span class="sel ok">${esc(r.loja)}</span>${r.cupom ? `<span class="sel ok">Cupom ${esc(r.cupom)}</span>` : ""}</div></div>` : ""}
-    ${r.fim.length ? `<div class="meta" style="margin-top:8px">${r.fim.map(esc).join("<br>")}</div>` : ""}${faixa}</div>`;
-}
-function htmlCmds() {
-  if (!cmds.length) return `<div class="vazio">Nada enviado ainda.</div>`;
-  return cmds.map(c => (c.tipo === "postar" || c.tipo === "cupons") && c.resultado && c.status !== "erro" ? cartaoResultado(c) : (() => { const [t, k] = STT[c.status] || [c.status, ""];
-    return `<div class="card" style="margin-bottom:10px"><span class="chip ${k}">${t}</span> <b>${esc(ROT[c.tipo] || c.tipo)}</b> <span class="meta">· ${hora(c.criado_em)}${admin() ? " · " + esc(nomeDe(c.pessoa)) : ""}</span>
-    ${c.resultado ? `<div class="meta" style="margin-top:8px;white-space:pre-wrap">${esc(c.resultado)}</div>` : ""}</div>`; })()).join("");
-}
-function botOnline() { const h = cfg.heartbeat; const t = h && (h.em || h.t || cfg.heartbeat_em); return t && Date.now() - new Date(t).getTime() < 120000; }
-async function enviar(tipo, payload, btn) {
-  if (DEMO) { cmds.unshift({ id: Date.now(), tipo, payload, status: "ok", resultado: "Modo demonstração: nada foi enviado.", criado_em: new Date().toISOString(), pessoa: "dono" }); atualizaRes(); return toast("Demonstração"); }
-  if (btn) btn.disabled = true;
-  const r = await sb.rpc("enviar_comando", { p_tipo: tipo, p_payload: payload });
-  if (btn) btn.disabled = false;
-  if (r.error) return toast("Erro: " + r.error.message.replace(/^.*?: /, ""));
-  toast("Enviado pro bot"); await carregaCmds(); atualizaRes(); vigia();
-}
-function atualizaRes() { const e = $("#res"); if (e) e.innerHTML = htmlCmds(); }
-function vigia() {
-  clearInterval(espera); let n = 0;
-  espera = setInterval(async () => { n++; await carregaCmds(); atualizaRes();
-    if (!cmds.some(c => c.status === "pendente" || c.status === "executando") || n > 100) { clearInterval(espera); if (aba === "grupos" || aba === "bot") { await carregar(); desenhar(); } } }, 3000);
-}
-function htmlPostar() {
-  return `<h2>Postar</h2><div class="grade g2"><div class="card form">
-    <label>Link do produto<input id="pl" placeholder="https://…" inputmode="url"></label>
-    <label>Cupom (opcional)<input id="pc" maxlength="40"></label>
-    <div class="acoes"><button class="btn" data-a="postar" data-p="1">Prévia</button><button class="btn lima" data-a="postar" data-p="0">Publicar</button></div>
-    <div class="meta">A prévia mostra o que o bot faria sem publicar nada. ${admin() ? "" : "Seu link de afiliado é usado nos posts."}</div>
-    ${!DEMO && !admin() ? "" : ""}</div>
-    <div><h3>Pedidos recentes</h3><div id="res">${htmlCmds()}</div></div></div>`;
-}
-function htmlCupons() {
-  return `<h2>Cupons</h2><div class="grade g2"><div class="card form">
-    <label>Texto dos cupons (cole aqui)<textarea id="ct" rows="7" style="background:var(--painel2);border:1px solid var(--linha);border-radius:10px;padding:11px 12px;width:100%;color:inherit;font:inherit"></textarea></label>
-    <label>Loja<select id="cl"><option>AliExpress</option><option>Shopee</option><option>Mercado Livre</option><option>Amazon</option><option>KaBuM</option><option>Terabyte</option></select></label>
-    <label>Seu link da loja<input id="ck" placeholder="https://…" inputmode="url"></label>
-    <label>Valem até (opcional)<input id="ca" placeholder="ex.: 31/12"></label>
-    <div class="acoes"><button class="btn" data-a="cupom" data-p="1">Prévia</button><button class="btn lima" data-a="cupom" data-p="0">Publicar</button></div></div>
-    <div><h3>Pedidos recentes</h3><div id="res">${htmlCmds()}</div></div></div>`;
-}
-function htmlBot() {
-  const on = botOnline(); const bl = (cfg.grupos && cfg.grupos.bloqueadas) || [];
-  return `<h2>Bot</h2><div class="grade g2"><div class="card"><h3>Estado</h3>
-    <p><span class="chip ${on ? "ok" : "golpe"}">${on ? "Online" : "Sem sinal"}</span> <span class="meta">${cfg.heartbeat_em ? "último sinal às " + hora(cfg.heartbeat_em) : "ainda sem sinal: reinicie o bot no PC"}</span></p>
-    <div class="acoes">
-      <button class="btn amar" data-a="cmd" data-t="pausar" data-alvo="tudo" data-v="1">Pausar tudo</button>
-      <button class="btn lima" data-a="cmd" data-t="pausar" data-alvo="tudo" data-v="0">Voltar tudo</button>
-      <button class="btn" data-a="cmd" data-t="pausar" data-alvo="telegram" data-v="1">Pausar Telegram</button>
-      <button class="btn" data-a="cmd" data-t="pausar" data-alvo="telegram" data-v="0">Voltar Telegram</button>
-      <button class="btn" data-a="cmd" data-t="pausar" data-alvo="discord" data-v="1">Pausar Discord</button>
-      <button class="btn" data-a="cmd" data-t="pausar" data-alvo="discord" data-v="0">Voltar Discord</button></div>
-    <div class="acoes" style="margin-top:14px"><button class="btn" data-a="cmd" data-t="testar">Testar agora</button><button class="btn perigo" data-a="cmd" data-t="reiniciar">Reiniciar bot</button></div></div>
-    <div class="card form"><h3>Palavras bloqueadas</h3><div>${bl.length ? bl.map(w => `<span class="chip">${esc(w)} <a href="#" data-a="bloq" data-w="${esc(w)}" style="text-decoration:none">✕</a></span>`).join("") : '<span class="meta">Nenhuma.</span>'}</div>
-    <input id="bw" maxlength="40" placeholder="palavra"><button class="btn" data-a="bloq" data-w="">Bloquear / liberar</button></div>
-    <div style="grid-column:1/-1"><h3>Pedidos recentes</h3><div id="res">${htmlCmds()}</div></div></div>`;
-}
-function htmlGrupos() {
-  const g = cfg.grupos; if (!g) return `<h2>Grupos</h2><div class="card vazio">Ainda sem dados. Reinicie o bot no PC (console <b>3</b> + Enter) e atualize.</div>`;
-  const nichos = g.nichos || {};
-  const cartao = (rede, ref, titulo, d) => `<div class="card gp" data-r="${rede}" data-ref='${esc(JSON.stringify(ref))}'><b>${esc(titulo)}</b> ${d.pausado ? '<span class="chip fim">pausado</span>' : ""}
-    <div style="margin:8px 0">${Object.entries(nichos).map(([k, n]) => `<label class="chip" style="cursor:pointer"><input type="checkbox" data-n="${esc(k)}" ${(d.nichos || []).includes(k) ? "checked" : ""} style="width:auto;margin-right:4px">${esc(n)}</label>`).join("")}</div>
-    <div class="grade g4"><label class="meta">Posts por hora<input type="number" min="0" max="60" data-f="freq" value="${d.freq || 0}"></label>
-    <label class="meta">Começa às<input type="number" min="0" max="23" data-f="inicio" value="${d.inicio ?? ""}" placeholder="padrão"></label>
-    <label class="meta">Termina às<input type="number" min="0" max="23" data-f="fim" value="${d.fim ?? ""}" placeholder="padrão"></label>
-    <label class="meta">Pausado<br><input type="checkbox" data-f="pausado" ${d.pausado ? "checked" : ""} style="width:auto;margin-top:12px"></label></div>
-    <div class="acoes"><button class="btn lima" data-a="salvargrupo">Salvar</button></div></div>`;
-  return `<h2>Grupos</h2><p class="meta">Padrão do bot: ${g.padrao ? g.padrao.por_hora + " posts/hora, das " + g.padrao.inicio + "h às " + g.padrao.fim + "h" : ""}. Posts por hora 0 = usar o padrão.</p>
-    <h3>Telegram</h3><div class="grade g2">${(g.telegram || []).map(t => cartao("t", { id: t.id }, t.titulo, t)).join("") || '<div class="vazio">Nenhum grupo.</div>'}</div>
-    <h3 style="margin-top:18px">Discord</h3><div class="grade g2">${(g.discord || []).flatMap(sv => (sv.canais || []).map(c => cartao("d", { servidor: sv.servidor, canal: c.canal }, sv.nome + " · #" + c.nome, c))).join("") || '<div class="vazio">Nenhum canal.</div>'}</div>
-    <div style="margin-top:18px"><h3>Pedidos recentes</h3><div id="res">${htmlCmds()}</div></div>`;
-}
-
 /* ---------- eventos ---------- */
-function ligar() {
-  const m = $("#main");
-  const liga = (id, k) => { const e = $(id); if (e) e.oninput = () => { filtro[k] = e.value; mostrar = 15; paginaOf = 0; const f = id === "#fb"; desenhar(); if (f) { const n = $("#fb"); n.focus(); n.setSelectionRange(n.value.length, n.value.length); } }; };
-  liga("#fb", "busca"); liga("#fs", "status"); liga("#fl", "loja"); liga("#fp", "pessoa"); liga("#fd", "periodo");
-  m.querySelectorAll("[data-a]").forEach(b => b.onclick = e => { e.preventDefault(); acao(b.dataset, b); });
+function entrada(e) {
+  const t = e.target, id = t.id;
+  if (id === "pl" || id === "pc") return agendaPrevia();
+  if (id === "ct") return lerCupons(true);
+  if (id === "cl" || id === "ck" || id === "ca") return lerCupons(false);
+  const mapa = { fb: "busca", fs: "status", fl: "loja", fp: "pessoa", fo: "ordem" };
+  if (mapa[id]) { filtro[mapa[id]] = t.value; pagOf = 0; mostrarTL = 12; const pos = t.selectionStart; desenhaFiltro(); if (id === "fb") { const n = $("#fb"); n.focus(); try { n.setSelectionRange(pos, pos); } catch (x) { /* ok */ } } }
 }
-async function rpc(fn, args) {
-  if (DEMO) return {};
-  const r = await sb.rpc(fn, args); if (r.error) toast("Erro: " + r.error.message); return r;
-}
-async function acao(d, btn) {
-  if (d.a === "mais") { mostrar += 15; return desenhar(); }
-  if (d.a === "ant") { paginaOf = Math.max(0, paginaOf - 1); return desenhar(); }
-  if (d.a === "prox") { paginaOf++; return desenhar(); }
-  if (d.a === "salvarconta") {
-    if (DEMO) return toast("No modo demonstração não salva");
-    btn.disabled = true; let url = null;
-    const arq = $("#cf").files[0];
-    if (arq) {
-      const blob = await reduzFoto(arq), caminho = perfil.user_id + "/avatar.jpg";
-      const up = await sb.storage.from("avatares").upload(caminho, blob, { upsert: true, contentType: "image/jpeg" });
-      if (up.error) { btn.disabled = false; return toast("Não consegui enviar a foto: " + up.error.message); }
-      url = sb.storage.from("avatares").getPublicUrl(caminho).data.publicUrl + "?v=" + Date.now();
+function desenhaFiltro() { if (aba === "timeline") { const f = $("#feed"); f.innerHTML = htmlFeed(new Set()); } else desenhar(); }
+async function clique(e) {
+  const btn = e.target.closest("[data-a]"); if (!btn) return; const d = btn.dataset; if (btn.tagName === "A" && d.a) e.preventDefault();
+  const g = id => ($(id) ? $(id).value.trim() : "");
+  switch (d.a) {
+    case "atualizar": await carregar(); desenhar(); return toast("Atualizado");
+    case "conta": return modalConta();
+    case "fechar": return fechaModal();
+    case "sair": return sair();
+    case "per": filtro.per = Number(d.v); return desenhar();
+    case "maisTL": mostrarTL += 12; return desenhaFiltro();
+    case "ant": pagOf = Math.max(0, pagOf - 1); return desenhar();
+    case "prox": pagOf++; return desenhar();
+    case "limparpost": PV.link = ""; PV.cupom = ""; PV.estado = "vazio"; PV.dados = null; PV.pub = null; return desenhar();
+    case "publicar": return publicarPost();
+    case "csv": return baixaCsv();
+    case "selg": selG = d.k; return desenhar();
+    case "rmtag": CP.tags.splice(Number(d.i), 1); return pintaCupons();
+    case "cupprevia": return enviaCupons(true);
+    case "cuppub": return enviaCupons(false);
+    case "copiar": { const u = `${CURTO}/${d.s}`; try { await navigator.clipboard.writeText(u); toast("Link copiado"); } catch { prompt("Copie o link:", u); } return; }
+    case "cmd": {
+      if (d.t === "reiniciar" && !confirm("Reiniciar o bot? Ele fica uns segundos fora do ar.")) return;
+      const id = await pedido(d.t, d.t === "pausar" ? { alvo: d.alvo, valor: d.v === "1" } : {}); if (!id) return;
+      toast("Enviado pro bot"); const r = await esperaCmd(id, 60); await carregaCmds(); const a = $("#audit"); if (a) a.innerHTML = htmlAudit();
+      if (d.t === "pausar" && r && r.status === "ok") { await carregar(); desenhar(); } return toast(r ? (r.status === "ok" ? "Feito" : "Deu erro") : "O bot ainda não respondeu");
     }
-    const r = await sb.rpc("atualizar_meu_perfil", { p_nome: $("#cn").value, p_foto: url });
-    btn.disabled = false; if (r.error) return toast("Erro: " + r.error.message);
-    const novo = await sb.from("perfis").select("*").eq("user_id", perfil.user_id).maybeSingle(); if (novo.data) perfil = novo.data;
-    await carregar(); abrir(); aba = "conta"; desenhar(); return toast("Perfil salvo");
+    case "bloq": { const w = d.w || g("#bw"); if (!w) return toast("Digite a palavra"); const id = await pedido("bloquear", { palavra: w }); if (!id) return; await esperaCmd(id, 30); await carregar(); return desenhar(); }
+    case "salvargrupo": {
+      const c = $("#gcfg"), p = { ...JSON.parse(c.dataset.ref) };
+      p.nichos = $$("[data-n]:checked", c).map(x => x.dataset.n); $$("[data-f]", c).forEach(x => { p[x.dataset.f] = x.type === "checkbox" ? x.checked : x.value; });
+      const id = await pedido("config_grupo", p); if (!id) return; $("#gres").innerHTML = '<span class="spin"></span>Enviando pro bot…';
+      const r = await esperaCmd(id, 60); const ok = r && r.status === "ok";
+      if (ok) { const s = listaGrupos().find(x => x.k === selG); if (s) { s.d.nichos = p.nichos; s.d.freq = Number(p.freq) || 0; s.d.inicio = p.inicio === "" ? null : Number(p.inicio); s.d.fim = p.fim === "" ? null : Number(p.fim); s.d.pausado = !!p.pausado; } desenhar(); }
+      toast(ok ? "Salvo no bot" : "Não deu certo"); const q = $("#gres"); if (q) q.innerHTML = `<div class="faixa ${ok ? "pub" : "err"}">${esc(r ? r.resultado || "" : "O bot não respondeu.")}</div>`; return;
+    }
+    case "salvarconta": {
+      if (DEMO) return toast("No modo demonstração não salva"); btn.disabled = true; let url = null; const arq = $("#cf").files[0];
+      if (arq) { const blob = await reduzFoto(arq), caminho = perfil.user_id + "/avatar.jpg"; const up = await sb.storage.from("avatares").upload(caminho, blob, { upsert: true, contentType: "image/jpeg" });
+        if (up.error) { btn.disabled = false; return toast("Não consegui enviar a foto: " + up.error.message); } url = sb.storage.from("avatares").getPublicUrl(caminho).data.publicUrl + "?v=" + Date.now(); }
+      const r = await sb.rpc("atualizar_meu_perfil", { p_nome: $("#cn").value, p_foto: url }); if (r.error) { btn.disabled = false; return toast("Erro: " + r.error.message); }
+      const senha = $("#cs").value; if (senha) { if (senha.length < 8) { btn.disabled = false; return toast("A senha precisa de 8 ou mais caracteres"); } const s = await sb.auth.updateUser({ password: senha }); if (s.error) { btn.disabled = false; return toast("Senha: " + s.error.message); } }
+      const novo = await sb.from("perfis").select("*").eq("user_id", perfil.user_id).maybeSingle(); if (novo.data) perfil = novo.data; fechaModal(); await carregar(); desenhar(); return toast("Perfil salvo");
+    }
+    case "novapessoa": return modalPessoa();
+    case "gerasenha": { const a = "abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789"; $("#ns").value = Array.from(crypto.getRandomValues(new Uint8Array(12)), x => a[x % a.length]).join(""); return; }
+    case "criarpessoa": {
+      const corpo = { acao: "criar", email: g("#ne"), nome: g("#nn"), pessoa_id: g("#np"), senha: g("#ns") };
+      if (!corpo.email || corpo.senha.length < 8) return toast("Preencha o e-mail e uma senha de 8+ caracteres"); if (DEMO) return toast("Demonstração");
+      btn.disabled = true; const r = await sb.functions.invoke("equipe-admin", { body: corpo }); btn.disabled = false;
+      const erro = r.error ? (r.data && r.data.erro) || r.error.message : null; if (erro) return toast("Erro: " + erro);
+      fechaModal(); await carregar(); desenhar(); return toast("Conta criada e liberada. Passe o e-mail e a senha pra pessoa");
+    }
+    case "removerpessoa": {
+      const p = equipe.find(x => x.user_id === d.u); if (!confirm("Apagar a conta de " + (p.email || "") + "? Não dá pra desfazer.")) return; if (DEMO) return toast("Demonstração");
+      const r = await sb.functions.invoke("equipe-admin", { body: { acao: "remover", user_id: d.u } }); const erro = r.error ? (r.data && r.data.erro) || r.error.message : null; if (erro) return toast("Erro: " + erro);
+      await carregar(); desenhar(); return toast("Conta removida");
+    }
+    case "renomear": case "idtg": {
+      const p = equipe.find(x => x.user_id === d.u); const campo = d.a === "renomear" ? "nome" : "pessoa_id";
+      const n = prompt(d.a === "renomear" ? "Nome de " + (p.email || "") + ":" : "ID do Telegram de " + (p.nome || p.email) + " (só números):", p[campo] || ""); if (n === null) return;
+      if (DEMO) { p[campo] = n || null; return desenhar(); }
+      const r = await sb.from("perfis").update({ [campo]: n.trim().slice(0, 60) || null }).eq("user_id", d.u); if (r.error) return toast("Erro: " + r.error.message);
+      await carregar(); desenhar(); return toast("Atualizado");
+    }
+    case "acesso": {
+      if (DEMO) { equipe.find(x => x.user_id === d.u).ativo = d.v === "1"; return desenhar(); }
+      const r = await sb.from("perfis").update({ ativo: d.v === "1" }).eq("user_id", d.u); if (r.error) return toast("Erro: " + r.error.message);
+      await carregar(); desenhar(); return toast(d.v === "1" ? "Acesso liberado" : "Acesso bloqueado");
+    }
+    case "repostar": {
+      const o = ofertas.find(x => x.id === d.i); if (!o) return;
+      if (o.status === "esgotada" && confirm("Reativar essa oferta no painel e no site antes de postar de novo?")) { if (!DEMO) await sb.rpc("reativar_oferta", { p_id: o.id }); await carregar(); }
+      PV.link = o.link_afiliado || ""; PV.cupom = o.cupom || ""; PV.dados = null; PV.pub = null; PV.estado = linkOk(PV.link) ? "espera" : "vazio"; aba = "postar"; desenhar(); window.scrollTo(0, 0);
+      if (linkOk(PV.link)) pedirPrevia(); return toast("Confira a prévia e clique em Publicar agora");
+    }
+    case "esgotar": case "golpe": case "reativar": {
+      const o = ofertas.find(x => x.id === d.i); if (!o) return;
+      const txt = { esgotar: "Marcar como ESGOTADA?", golpe: "Marcar como GOLPE?", reativar: "Reativar essa oferta?" }[d.a];
+      if (!confirm(`${txt}\n\n${o.nome}${d.a === "reativar" ? "" : "\n\nO bot edita os posts no Discord e no Telegram em até 2 minutos."}`)) return;
+      btn.disabled = true;
+      if (DEMO) { o.status = d.a === "reativar" ? "ativa" : "esgotada"; o.motivo = d.a === "golpe" ? "golpe" : null; } else {
+        const r = await sb.rpc({ esgotar: "marcar_esgotada", golpe: "marcar_golpe", reativar: "reativar_oferta" }[d.a], { p_id: o.id }); if (r.error) { btn.disabled = false; return toast("Erro: " + r.error.message); } await carregar(); }
+      desenhar(); return toast(d.a === "reativar" ? "Reativada no painel e no site. Posts já editados não voltam sozinhos: use Postar de novo" : d.a === "golpe" ? "Marcada como golpe" : "Marcada como esgotada");
+    }
   }
-  if (d.a === "renomear") {
-    const p = equipe.find(x => x.user_id === d.u); const n = prompt("Nome de " + (p.email || "") + ":", p.nome || ""); if (n === null) return;
-    if (DEMO) { p.nome = n; return desenhar(); }
-    const r = await sb.from("perfis").update({ nome: n.trim().slice(0, 60) }).eq("user_id", d.u);
-    if (r.error) return toast("Erro: " + r.error.message);
-    await carregar(); desenhar(); return toast("Nome atualizado");
-  }
-  const g = (id) => ($(id) ? $(id).value.trim() : "");
-  if (d.a === "repostar") { const o = ofertas.find(x => x.id === d.i); if (!o) return;
-    if (o.status === "esgotada" && confirm("Reativar essa oferta no painel e no site antes de postar de novo?")) { await rpc("reativar_oferta", { p_id: o.id }); await carregar(); }
-    aba = "postar"; desenhar(); window.scrollTo(0, 0); const l = (o.links_curtos || [])[0]; const campo = $("#pl"); if (campo) campo.value = o.link_afiliado || ""; const cp = $("#pc"); if (cp && o.cupom) cp.value = o.cupom;
-    return toast("Confira o link e clique em Prévia ou Publicar"); }
-  if (d.a === "postar") { const link = g("#pl"); if (!/^https:\/\//.test(link)) return toast("Cole um link que comece com https://");
-    if (d.p === "0" && !confirm("Publicar agora nos grupos?")) return;
-    return enviar("postar", { link, cupom: g("#pc"), prever: d.p === "1" }, btn); }
-  if (d.a === "cupom") { if (!g("#ct")) return toast("Cole o texto dos cupons");
-    if (d.p === "0" && !confirm("Publicar esses cupons agora?")) return;
-    return enviar("cupons", { texto: $("#ct").value, loja: g("#cl"), link: g("#ck"), ate: g("#ca"), prever: d.p === "1" }, btn); }
-  if (d.a === "cmd") {
-    if (d.t === "reiniciar" && !confirm("Reiniciar o bot? Fica uns segundos fora do ar.")) return;
-    const p = d.t === "pausar" ? { alvo: d.alvo, valor: d.v === "1" } : {};
-    return enviar(d.t, p, btn); }
-  if (d.a === "bloq") { const w = d.w || g("#bw"); if (!w) return toast("Digite a palavra"); return enviar("bloquear", { palavra: w }, btn); }
-  if (d.a === "salvargrupo") {
-    const card = btn.closest(".gp"), ref = JSON.parse(card.dataset.ref), p = { rede: card.dataset.r, ...ref };
-    p.nichos = [...card.querySelectorAll("[data-n]:checked")].map(x => x.dataset.n);
-    card.querySelectorAll("[data-f]").forEach(x => { p[x.dataset.f] = x.type === "checkbox" ? x.checked : x.value; });
-    return enviar("config_grupo", p, btn); }
-  if (d.a === "criarpessoa") {
-    const corpo = { acao: "criar", email: g("#ne"), nome: g("#nn"), pessoa_id: g("#np"), senha: g("#ns") };
-    if (!corpo.email || corpo.senha.length < 8) return toast("Preencha e-mail e uma senha de 8+ caracteres");
-    if (DEMO) return toast("Demonstração");
-    btn.disabled = true; const r = await sb.functions.invoke("equipe-admin", { body: corpo }); btn.disabled = false;
-    const erro = r.error ? (r.data && r.data.erro) || r.error.message : null; if (erro) return toast("Erro: " + erro);
-    await carregar(); desenhar(); return toast("Conta criada e liberada. Passe o e-mail e a senha pra pessoa"); }
-  if (d.a === "removerpessoa") {
-    const p = equipe.find(x => x.user_id === d.u); if (!confirm("Apagar a conta de " + (p.email || "") + "? Não dá pra desfazer.")) return;
-    if (DEMO) return toast("Demonstração");
-    const r = await sb.functions.invoke("equipe-admin", { body: { acao: "remover", user_id: d.u } });
-    const erro = r.error ? (r.data && r.data.erro) || r.error.message : null; if (erro) return toast("Erro: " + erro);
-    await carregar(); desenhar(); return toast("Conta removida"); }
-  if (d.a === "copiar") {
-    const u = `${CURTO}/${d.s}`;
-    try { await navigator.clipboard.writeText(u); toast("Link copiado"); } catch { prompt("Copie o link:", u); }
-    return;
-  }
-  if (d.a === "acesso") {
-    if (DEMO) { const p = equipe.find(x => x.user_id === d.u); p.ativo = d.v === "1"; return desenhar(); }
-    const r = await sb.from("perfis").update({ ativo: d.v === "1" }).eq("user_id", d.u);
-    if (r.error) return toast("Erro: " + r.error.message);
-    await carregar(); desenhar(); return toast(d.v === "1" ? "Acesso liberado" : "Acesso bloqueado");
-  }
-  const o = ofertas.find(x => x.id === d.i); if (!o) return;
-  const txt = { esgotar: "Marcar como ESGOTADA?", golpe: "Marcar como GOLPE?", reativar: "Reativar essa oferta?" }[d.a];
-  const extra = d.a === "reativar" ? "" : "\n\nO bot edita os posts no Discord e no Telegram em até 2 minutos.";
-  if (!confirm(`${txt}\n\n${o.nome}${extra}`)) return;
-  btn.disabled = true;
-  const fn = { esgotar: "marcar_esgotada", golpe: "marcar_golpe", reativar: "reativar_oferta" }[d.a];
-  const r = await rpc(fn, { p_id: o.id });
-  if (r.error) { btn.disabled = false; return; }
-  if (DEMO) { o.status = d.a === "reativar" ? "ativa" : "esgotada"; o.motivo = d.a === "golpe" ? "golpe" : null; } else await carregar();
-  desenhar(); toast(d.a === "reativar" ? "Reativada no painel e no site. Posts já editados no Discord/Telegram não voltam sozinhos" : d.a === "golpe" ? "Marcada como golpe" : "Marcada como esgotada");
+}
+function baixaCsv() {
+  const l = filtrar(), q = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
+  const csv = ["data;loja;nome;preco;preco_antigo;desconto;status;cliques", ...l.map(o => [o.criado_em, o.loja, o.nome, o.preco, o.preco_antigo, o.desconto, o.motivo === "golpe" ? "golpe" : o.status, cliquesDe(o)].map(q).join(";"))].join("\n");
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["\ufeff" + csv], { type: "text/csv" })); a.download = "ofertas.csv"; a.click(); toast("Planilha baixada");
 }
 
 /* ---------- início ---------- */
-if ("serviceWorker" in navigator && !DEMO) navigator.serviceWorker.register("sw.js").catch(() => {});
 (async () => {
-  if (DEMO) { $("#aviso").hidden = false; perfil = { papel: "admin", nome: "Demonstração", ativo: true, user_id: "1" }; demo(); return abrir(); }
+  if ("serviceWorker" in navigator && !DEMO) navigator.serviceWorker.register("sw.js").catch(() => {});
+  if (DEMO) { $("#aviso").hidden = false; perfil = { papel: "admin", nome: "Demonstração", ativo: true, user_id: "1", email: "demo@exemplo.com" }; demo(); return abrir(); }
   if (!window.supabase) return telaLogin("Não consegui carregar o sistema de login. Verifique a internet.");
   sb = window.supabase.createClient(URL_DB, CHAVE_PUBLICA);
   const { data } = await sb.auth.getSession();
