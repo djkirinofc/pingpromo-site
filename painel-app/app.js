@@ -448,15 +448,18 @@ async function enviaCupons(prever) {
 /* ---------- grupos ---------- */
 function listaGrupos() {
   const g = cfg.grupos || {}; const out = [];
-  (g.telegram || []).forEach(t => out.push({ k: "t:" + t.id, rede: "t", nome: t.titulo, d: t, ref: { rede: "t", id: t.id }, canal: String(t.id) }));
-  (g.discord || []).forEach(s => (s.canais || []).forEach(c => out.push({ k: `d:${s.servidor}:${c.canal}`, rede: "d", nome: "#" + c.nome, sub: s.nome, d: c, ref: { rede: "d", servidor: s.servidor, canal: c.canal }, canal: String(c.canal) })));
+  (g.telegram || []).forEach(t => out.push({ k: "t:" + t.id, rede: "t", foto: t.foto, nome: t.titulo, d: t, ref: { rede: "t", id: t.id }, canal: String(t.id) }));
+  (g.discord || []).forEach(s => (s.canais || []).forEach(c => out.push({ k: `d:${s.servidor}:${c.canal}`, rede: "d", foto: s.icone, nome: "#" + c.nome, sub: s.nome, d: c, ref: { rede: "d", servidor: s.servidor, canal: c.canal }, canal: String(c.canal) })));
   return out;
 }
 let gRede = "t", gServ = null;
+const avG = (url, rede, nome, extra = "", st = "") => { const letra = esc((nome.replace("#", "")[0] || "?").toUpperCase()), cl = `av ${extra} ${rede === "t" ? "tg" : "dc"} ini`;
+  return url ? `<img class="av ${extra}" src="${esc(url)}" alt="" referrerpolicy="no-referrer" style="${st}" data-fb="${cl}" data-letra="${letra}">` : `<span class="${cl}" style="${st}">${letra}</span>`; };
+document.addEventListener("error", e => { const t = e.target; if (t && t.tagName === "IMG" && t.dataset.fb) { const sp = document.createElement("span"); sp.className = t.dataset.fb; sp.setAttribute("style", t.getAttribute("style") || ""); sp.textContent = t.dataset.letra; t.replaceWith(sp); } }, true);
 function perfilGrupo(s, g) {
   const of = ofertas.filter(o => (o.mensagens || []).some(m => String(m.canal) === s.canal)), d = s.d;
   const primeiro = of.length ? of[of.length - 1].criado_em : null, ultimo = of.length ? of[0].criado_em : null, nichos = g.nichos || {};
-  return `<div class="perfil"><div class="card lado"><span class="av g ${s.rede === "t" ? "tg" : "dc"} ini" style="font-size:36px">${esc((s.nome.replace("#", "")[0] || "?").toUpperCase())}</span>
+  return `<div class="perfil"><div class="card lado">${avG(s.foto, s.rede, s.nome, "g", "font-size:36px")}
     <b style="font-size:18px">${esc(s.nome)}</b><span class="meta">${s.rede === "t" ? "Grupo do Telegram" : "Canal do Discord" + (s.sub ? " · " + esc(s.sub) : "")}</span>
     <span class="pill ${d.pausado ? "off" : "on"}"><i></i>${d.pausado ? "Pausado" : "Postando"}</span>
     <div class="stat"><div><b>${of.length}</b><span class="meta">posts</span></div><div><b>${of.reduce((a, o) => a + cliquesDe(o), 0)}</b><span class="meta">cliques</span></div></div>
@@ -475,17 +478,17 @@ function htmlGrupos() {
   const g = cfg.grupos; if (!g) return '<div class="card vazio">Ainda sem dados. Reinicie o bot no PC (console 3 + Enter) e atualize.</div>';
   const L = listaGrupos(), redes = [["t", "Telegram", "tg"], ["d", "Discord", "dc"], ["w", "WhatsApp", "wa"]];
   const topo = `<div class="redes">${redes.map(([k, n, c]) => `<button class="rede ${c} ${gRede === k ? "on" : ""}" data-a="rede" data-v="${k}"><span class="av ${c} ini">${n[0]}</span><b>${n}</b>${k === "w" ? '<span class="chip fim">em breve</span>' : `<span class="meta">${k === "t" ? (g.telegram || []).length + " grupo(s)" : (g.discord || []).length + " servidor(es)"}</span>`}</button>`).join("")}</div>`;
-  const tile = (k, nome, rede, on, acao, extra) => `<button class="tile ${on ? "on" : ""}" data-a="${acao}" data-k="${esc(k)}"><span class="av ${rede === "t" ? "tg" : "dc"} ini">${esc((nome.replace("#", "")[0] || "?").toUpperCase())}</span><span>${esc(nome)}</span>${extra ? `<span class="meta">${extra}</span>` : ""}</button>`;
+  const tile = (k, nome, rede, on, acao, extra, foto) => `<button class="tile ${on ? "on" : ""}" data-a="${acao}" data-k="${esc(k)}">${avG(foto, rede, nome)}<span>${esc(nome)}</span>${extra ? `<span class="meta">${extra}</span>` : ""}</button>`;
   if (gRede === "w") return topo + '<div class="card vazio">WhatsApp entra em breve. Quando existir, aparece aqui do mesmo jeito: escolher o canal e ajustar assunto e ritmo.</div>';
   if (gRede === "t") {
     const T = L.filter(x => x.rede === "t"); if (!selG || !T.some(x => x.k === selG)) selG = T[0] && T[0].k; const s = T.find(x => x.k === selG);
-    return topo + `<div class="tiles">${T.map(x => tile(x.k, x.nome, "t", x.k === selG, "selg")).join("")}</div>` + (s ? perfilGrupo(s, g) : '<div class="card vazio">Nenhum grupo do Telegram.</div>');
+    return topo + `<div class="tiles">${T.map(x => tile(x.k, x.nome, "t", x.k === selG, "selg", "", x.foto)).join("")}</div>` + (s ? perfilGrupo(s, g) : '<div class="card vazio">Nenhum grupo do Telegram.</div>');
   }
   const sv = (g.discord || []).find(x => x.servidor === gServ);
-  if (!sv) return topo + `<h3 class="t">Escolha o servidor</h3><div class="tiles">${(g.discord || []).map(x => tile(x.servidor, x.nome, "d", false, "serv", (x.canais || []).length + " canais")).join("")}</div>
+  if (!sv) return topo + `<h3 class="t">Escolha o servidor</h3><div class="tiles">${(g.discord || []).map(x => tile(x.servidor, x.nome, "d", false, "serv", (x.canais || []).length + " canais", x.icone)).join("")}</div>
     <p class="meta">Aqui aparecem os servidores onde o PingPromo Bot está com você como dono. Servidores de outras pessoas entram quando houver login com Discord: só quem for administrador do servidor poderá editar.</p>`;
   const C = L.filter(x => x.rede === "d" && x.k.startsWith("d:" + sv.servidor + ":")); if (!selG || !C.some(x => x.k === selG)) selG = C[0] && C[0].k; const s = C.find(x => x.k === selG);
-  return topo + `<div class="barra"><button class="btn peq" data-a="voltaserv">← Servidores</button><b>${esc(sv.nome)}</b><span class="meta">${C.length} canais</span></div><div class="tiles">${C.map(x => tile(x.k, x.nome, "d", x.k === selG, "selg")).join("")}</div>` + (s ? perfilGrupo(s, g) : '<div class="card vazio">Nenhum canal configurado.</div>');
+  return topo + `<div class="barra"><button class="btn peq" data-a="voltaserv">← Servidores</button><b>${esc(sv.nome)}</b><span class="meta">${C.length} canais</span></div><div class="tiles">${C.map(x => tile(x.k, x.nome, "d", x.k === selG, "selg", "", x.foto)).join("")}</div>` + (s ? perfilGrupo(s, g) : '<div class="card vazio">Nenhum canal configurado.</div>');
 }
 
 /* ---------- bot ---------- */

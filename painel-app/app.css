@@ -68,7 +68,7 @@ a.chip{text-decoration:none}a.chip:hover{border-color:var(--lima);color:var(--li
 .pill.on{border-color:rgba(182,242,61,.6);color:var(--lima)}.pill.on i{background:var(--lima);box-shadow:0 0 0 0 rgba(182,242,61,.7);animation:pulso 1.6s infinite}
 .pill.off{border-color:rgba(255,77,94,.6);color:#ffb3bb}.pill.off i{background:var(--verm)}
 @keyframes pulso{70%{box-shadow:0 0 0 8px rgba(182,242,61,0)}100%{box-shadow:0 0 0 0 rgba(182,242,61,0)}}
-.lg{width:22px;height:22px;object-fit:contain;border-radius:6px;background:#fff;padding:2px;flex:none}
+.lg{height:22px;width:auto;min-width:22px;max-width:72px;object-fit:contain;border-radius:6px;background:#fff;padding:2px 4px;flex:none}
 .lg0{display:inline-grid;place-items:center;background:var(--painel2);color:var(--lima);font-weight:700;font-size:12px}
 .av{width:36px;height:36px;border-radius:50%;object-fit:cover;background:var(--painel2);flex:none}
 .av.g{width:92px;height:92px}.av.m{width:56px;height:56px}
