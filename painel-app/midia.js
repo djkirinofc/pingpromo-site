@@ -139,7 +139,7 @@ function botaoSite(ctx, p, esc) {
   rr(ctx, -p.w / 2, -p.h / 2, p.w, p.h, p.h / 2); ctx.fillStyle = C.lima; ctx.fill(); ctx.shadowColor = "transparent";
   ctx.fillStyle = "#1b0b3f"; ctx.textAlign = "center"; ctx.textBaseline = "alphabetic";
   ctx.font = `600 ${Math.round(p.h * 0.25)}px ${FONTE}`; ctx.fillText("Todas as ofertas em", 0, -p.h * 0.08);
-  const fs = ajustar(ctx, "pingpromobr.com.br", Math.round(p.h * 0.4), p.w - 60, 900); ctx.fillText("pingpromobr.com.br", 0, p.h * 0.30);
+  const fs = ajustar(ctx, "www.pingpromobr.com.br", Math.round(p.h * 0.4), p.w - 60, 900); ctx.fillText("www.pingpromobr.com.br", 0, p.h * 0.30);
   ctx.restore();
 }
 function dataHora(s) {
@@ -205,8 +205,8 @@ function legendas(o, link) {
   const linhaPreco = preco ? `💰 ${preco}${ant ? ` (de ${ant}${pct ? `, ${pct}% OFF` : ""})` : ""}` : "";
   const aviso = `Preço de ${quando}, pode mudar. Posso receber comissão pelas compras.`;
   return [
-    ["Instagram (feed e Reels)", [`🔥 ${o.nome}`, "", linhaPreco, `🏬 ${o.loja || ""}`, cupom ? `🎟️ Cupom: ${cupom}` : "", "", "👉 Mais ofertas em pingpromobr.com.br (link na bio)", "", aviso, "", hashtags(o)].filter((l, i, a) => l !== "" || a[i - 1] !== "").join("\n")],
-    ["TikTok", [`🔥 ${o.nome}`, linhaPreco, cupom ? `🎟️ Cupom: ${cupom}` : "", "👉 pingpromobr.com.br", "", hashtags(o).split(" ").slice(0, 6).join(" ")].filter(Boolean).join("\n")],
+    ["Instagram (feed e Reels)", [`🔥 ${o.nome}`, "", linhaPreco, `🏬 ${o.loja || ""}`, cupom ? `🎟️ Cupom: ${cupom}` : "", "", "👉 Mais ofertas em www.pingpromobr.com.br (link na bio)", "", aviso, "", hashtags(o)].filter((l, i, a) => l !== "" || a[i - 1] !== "").join("\n")],
+    ["TikTok", [`🔥 ${o.nome}`, linhaPreco, cupom ? `🎟️ Cupom: ${cupom}` : "", "👉 www.pingpromobr.com.br", "", hashtags(o).split(" ").slice(0, 6).join(" ")].filter(Boolean).join("\n")],
     ["Status do WhatsApp e Telegram", [`🔥 ${o.nome}`, linhaPreco, `🏬 ${o.loja || ""}`, cupom ? `🎟️ Cupom: ${cupom}` : "", link ? `👉 ${link}` : "", "", aviso].filter((l, i, a) => l !== "" || a[i - 1] !== "").join("\n")],
   ];
 }
