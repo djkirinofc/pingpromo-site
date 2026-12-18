@@ -57,7 +57,9 @@ function demo() {
   cfg = { heartbeat_em: new Date().toISOString(), heartbeat: { telegram: true, ocupado: false }, grupos: { padrao: { por_hora: 4, inicio: 8, fim: 23 }, bloqueadas: ["cassino"], nichos: { tech: "Tecnologia", casa: "Casa", moda: "Moda", games: "Games" },
     telegram: [{ id: "-100111222", titulo: "PingPromo Ofertas", ...r(["tech"], 6) }, { id: "-100333", titulo: "Promos Hardware", ...r(["tech", "games"], 3) }],
     discord: [{ servidor: "9", nome: "PingPromo", pausado: false, canais: [{ canal: "5", nome: "ofertas", ...r(["tech", "casa"], 0) }, { canal: "6", nome: "cupons", ...r(["moda"], 2) }] }] } };
-  cmds = [{ id: 3, tipo: "postar", status: "ok", pessoa: "dono", criado_em: new Date().toISOString(), resultado: "Publicada em 2 servidor(es).", dados: null, payload: { link: "https://x.com/a" } },
+  const gd = (f, m) => { const o = {}; for (let i = 0; i < 60; i++) { if ((i * 7 + f) % 3) continue; o[new Date(Date.now() - i * 864e5).toISOString().slice(0, 10)] = [1 + (i % 3), Math.round((8 + (i * 13) % 40) * m * 100) / 100]; } return o; };
+  cfg.ganhos = { em: new Date().toISOString(), pessoas: { dono: { shopee: gd(0, 1), aliexpress: gd(1, .2), moeda_ali: "USD" }, "6936": { shopee: gd(2, .8) } } };
+  cmds = [{ id: 3, tipo: "postar", status: "ok", pessoa: "dono", criado_em: new Date().toISOString(), resultado: "Publicada em 2 servidor(es).", dados: null, payload: { link: "https://www.kabum.com.br/produto/1007404/robo" }, dados: { nome: "Robô Aspirador KABUM! smart K800", preco: 849.99, preco_antigo: 1277.77, desconto: 33, loja: "KaBuM", imagem: null, link: "https://tidd.ly/abc" } },
     { id: 2, tipo: "pausar", status: "ok", pessoa: "dono", criado_em: new Date(Date.now() - 36e5).toISOString(), resultado: "▶️ Voltou: tudo", payload: {} }];
 }
 
@@ -72,7 +74,7 @@ async function carregar() {
       paginas(() => sb.from("cliques_log").select("oferta_id,loja,pessoa,em").gte("em", desde).order("em", { ascending: false }), 6)]);
     if (admin()) {
       const p = await sb.from("perfis").select("*").order("criado_em"); equipe = p.data || [];
-      const c = await sb.from("config_bot").select("chave,valor,atualizado_em").in("chave", ["heartbeat", "grupos"]);
+      const c = await sb.from("config_bot").select("chave,valor,atualizado_em").in("chave", ["heartbeat", "grupos", "ganhos"]);
       const novo = {}; (c.data || []).forEach(r => { novo[r.chave] = r.valor; novo[r.chave + "_em"] = r.atualizado_em; }); cfg = novo;
     }
     await carregaCmds(); ultimaAtu = Date.now();
@@ -129,7 +131,7 @@ function abrir() {
     <nav class="tabbar" id="tabbar"></nav></div><div id="modal"></div>`;
   $("#nav").innerHTML = abas.map(a => `<button data-k="${a[0]}">${ic(a[2])}${a[1]}</button>`).join("");
   $("#tabbar").innerHTML = abas.map(a => `<button data-k="${a[0]}">${ic(a[2])}${a[1]}</button>`).join("");
-  $$("#nav button,#tabbar button").forEach(b => b.onclick = () => { aba = b.dataset.k; desenhar(); window.scrollTo(0, 0); });
+  $$("#nav button,#tabbar button").forEach(b => b.onclick = () => { aba = b.dataset.k; pagOf = 0; desenhar(); window.scrollTo(0, 0); });
   $("#app").addEventListener("click", clique);
   $("#app").addEventListener("input", entrada);
   $("#app").addEventListener("change", entrada);
@@ -211,12 +213,12 @@ function htmlResumo() {
   const cliqOf = {}; cL.forEach(c => { cliqOf[c.oferta_id] = (cliqOf[c.oferta_id] || 0) + 1; });
   const top = Object.entries(cliqOf).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([id, n]) => [ofertas.find(o => o.id === id), n]).filter(x => x[0]);
   const lojas = {}; oP.forEach(o => { const l = o.loja || "?"; (lojas[l] = lojas[l] || { p: 0, c: 0 }).p++; }); cL.forEach(c => { const l = c.loja || "?"; (lojas[l] = lojas[l] || { p: 0, c: 0 }).c++; });
-  const semLog = log.length === 0 ? '<p class="meta">O gráfico por dia começa a encher agora: o registro de cada clique foi ligado recentemente.</p>' : "";
+  const G = ganhosDe(p), semLog = log.length === 0 ? '<p class="meta">O gráfico por dia começa a encher agora: o registro de cada clique foi ligado recentemente.</p>' : "";
   const K = (t, v, ico, extra) => `<div class="card kpi"><span class="ico">${ic(ico)}</span><b data-conta="${v}">0</b><span>${t}</span>${extra || ""}</div>`;
   return `<div class="barra"><div class="seg">${[[1, "Hoje"], [7, "7 dias"], [14, "14 dias"], [30, "30 dias"]].map(([v, t]) => `<button data-a="per" data-v="${v}" class="${p === v ? "on" : ""}">${t}</button>`).join("")}</div>
     <span class="meta">Os números abaixo valem para ${p === 1 ? "hoje" : "os últimos " + p + " dias"}.</span></div>
     <div class="grade g4">${K("cliques", cL.length, "click", delta(cL.length, cA.length))}${K("ofertas postadas", oP.length, "send", delta(oP.length, oA.length))}
-    ${K("cliques por oferta", oP.length ? Math.round(cL.length / oP.length * 10) / 10 : 0, "cart")}${K("ofertas no ar agora", ativas, "check", `<span class="meta">${esg} esgotadas</span>`)}
+    ${admin() && G.ok ? K("vendas (Shopee + AliExpress)", G.vendas, "cart", delta(G.vendas, G.vendasAnt)) + K("comissão Shopee (R$)", G.shopee, "cash", delta(G.shopee, G.shopeeAnt)) : K("ofertas no ar agora", ativas, "check", `<span class="meta">${esg} esgotadas</span>`)}
     ${K("marcadas como golpe", golpes, "warn")}</div>
     <div class="grade g2" style="margin-top:14px"><div class="card graf" style="grid-column:1/-1"><h3>Postagens (colunas) e cliques (linha) por dia</h3>${colunas(rot, pd, cd, "postagens", "cliques")}${semLog}</div>
     <div class="card"><h3>Cliques por loja</h3>${rosca(porLoja)}</div>
@@ -224,7 +226,33 @@ function htmlResumo() {
     <div class="card"><h3>Ofertas que mais deram clique</h3>${top.map(([o, n]) => `<div class="rank">${foto(o)}<div style="min-width:0"><b title="${esc(o.nome)}">${esc(o.nome)}</b><span class="meta">${logo(o.loja)} ${esc(o.loja)} · ${brl(o.preco)}</span></div><b style="color:var(--lima)">${n}</b></div>`).join("") || '<div class="vazio">Sem cliques nesse período</div>'}</div>
     <div class="card"><h3>Desempenho por loja</h3><div class="scroll"><table><tr><th>Loja</th><th class="n">Postadas</th><th class="n">Cliques</th><th class="n">Média</th></tr>${Object.entries(lojas).sort((a, b) => b[1].c - a[1].c).map(([l, v]) => `<tr><td>${logo(l)} ${esc(l)}</td><td class="n">${v.p}</td><td class="n">${v.c}</td><td class="n">${v.p ? (v.c / v.p).toFixed(1) : "–"}</td></tr>`).join("") || '<tr><td colspan="4" class="vazio">Sem dados</td></tr>'}</table></div></div>
     ${admin() ? `<div class="card"><h3>Cliques por pessoa</h3>${hbarras(porPessoa)}</div>` : ""}
-    <div class="card"><h3>Vendas e comissão</h3><div class="faixa info">Ainda não aparece aqui. As lojas informam as vendas nos relatórios de afiliado (API). Quando eu ligar esses relatórios, entram o valor vendido, a comissão e a conversão de cada oferta.</div></div></div>`;
+    ${admin() ? htmlVendas(G, rot, dias) : ""}</div>`;
+}
+
+/* ---------- vendas (relatórios das lojas) ---------- */
+function ganhosDe(p) {
+  const g = cfg.ganhos; if (!g || !g.pessoas) return { ok: false };
+  const soma = (loja, dias, ini, pessoa) => { let n = 0, v = 0, tem = false;
+    Object.entries(g.pessoas).forEach(([pe, it]) => { if (pessoa && pe !== pessoa) return; const d = it[loja]; if (!d) return; tem = true;
+      Object.entries(d).forEach(([dia, [q, c]]) => { if (dentro(dia + "T12:00:00", dias, ini)) { n += q; v += c; } }); }); return { n, v: Math.round(v * 100) / 100, tem }; };
+  const sh = soma("shopee", p, 0), shA = soma("shopee", p, p), al = soma("aliexpress", p, 0), alA = soma("aliexpress", p, p);
+  const moeda = Object.values(g.pessoas).map(x => x.moeda_ali).find(Boolean) || "USD";
+  return { ok: true, em: g.em, g, soma, sh, al, vendas: sh.n + al.n, vendasAnt: shA.n + alA.n, shopee: sh.v, shopeeAnt: shA.v, ali: al.v, aliAnt: alA.v, moeda };
+}
+function htmlVendas(G, rot, dias) {
+  if (!G.ok) return '<div class="card"><h3>Vendas e comissão</h3><div class="faixa info">Ainda sem dados. Reinicie o bot: ele lê as vendas da Shopee e do AliExpress sozinho e atualiza a cada 15 minutos.</div></div>';
+  const p = filtro.per, g = G.g, nd = d => d.toDateString();
+  const dia = (loja, d) => { let n = 0, v = 0; const k = new Date(d).toISOString().slice(0, 10); const kk = [k, new Date(new Date(d).getTime() - 864e5 * 0).toLocaleDateString("sv-SE")];
+    Object.values(g.pessoas).forEach(it => { const x = it[loja] && (it[loja][kk[1]] || it[loja][kk[0]]); if (x) { n += x[0]; v += x[1]; } }); return [n, v]; };
+  const ds = dias.map(d => new Date(d)); const vend = ds.map(d => dia("shopee", d)[0] + dia("aliexpress", d)[0]), com = ds.map(d => Math.round(dia("shopee", d)[1] * 100) / 100);
+  const sm = G.moeda === "USD" ? "US$" : G.moeda;
+  return `<div class="card graf" style="grid-column:1/-1"><h3>Vendas (colunas) e comissão da Shopee em R$ (linha) por dia</h3>${colunas(rot, vend, com, "vendas", "R$")}</div>
+  <div class="card"><h3>Comissão por loja</h3><div class="scroll"><table><tr><th>Loja</th><th class="n">Vendas</th><th class="n">Comissão</th></tr>
+    <tr><td>${logo("Shopee")} Shopee</td><td class="n">${G.sh.n}</td><td class="n">${G.sh.tem ? brl(G.shopee) : "–"}</td></tr>
+    <tr><td>${logo("AliExpress")} AliExpress</td><td class="n">${G.al.n}</td><td class="n">${G.al.tem ? sm + " " + G.ali.toLocaleString("pt-BR", { minimumFractionDigits: 2 }) : "–"}</td></tr>
+    <tr><td>${logo("Mercado Livre")} Mercado Livre · ${logo("Amazon")} Amazon · ${logo("KaBuM")} KaBuM · ${logo("Terabyte")} Terabyte</td><td class="n" colspan="2"><span class="meta">sem relatório automático</span></td></tr></table></div>
+    <p class="meta">Comissão estimada: pode mudar com cancelamento ou devolução. Atualizado ${rel(G.em)}.</p></div>
+  <div class="card"><h3>Comissão por pessoa</h3>${hbarras(Object.fromEntries(Object.keys(g.pessoas).map(pe => [nomeDe(pe), Math.round(G.soma("shopee", p, 0, pe).v * 100) / 100])), v => esc(v))}<p class="meta">Valores em R$ (Shopee). AliExpress vem em dólar e fica na tabela ao lado.</p></div>`;
 }
 
 /* ---------- filtros / lista de ofertas ---------- */
@@ -289,7 +317,7 @@ function pintaFeed(antes) {
 
 /* ---------- ofertas (galeria) ---------- */
 function htmlOfertas() {
-  const todas = filtrar(), P = 24, paginas = Math.max(1, Math.ceil(todas.length / P)); pagOf = Math.min(pagOf, paginas - 1);
+  const todas = filtrar(), P = 30, paginas = Math.max(1, Math.ceil(todas.length / P)); pagOf = Math.min(pagOf, paginas - 1);
   const v = todas.slice(pagOf * P, pagOf * P + P);
   return `${barraFiltros(true)}<div class="galeria">${v.map(o => { const cl = cliquesDe(o); return `<div class="card of"><div class="foto" style="${o.imagem ? `background-image:url('${esc(o.imagem)}')` : ""}">${o.imagem ? "" : "sem foto"}${logo(o.loja)}${chipStatus(o)}</div>
     <div class="corpo2"><div class="meta">${dataCurta(o.criado_em)} ${hora(o.criado_em)}${admin() ? " · " + esc(pessoasDe(o).map(nomeDe).join(", ")) : ""}</div><h4 title="${esc(o.nome)}">${esc(o.nome)}</h4>
@@ -300,10 +328,11 @@ function htmlOfertas() {
 /* ---------- links ---------- */
 function htmlLinks() {
   const b = filtro.busca.toLowerCase();
-  const l = ofertas.flatMap(o => (o.links_curtos || []).map(k => ({ ...k, o }))).filter(k => !b || k.slug.includes(b) || (k.o.nome || "").toLowerCase().includes(b)).sort((a, c) => (c.cliques || 0) - (a.cliques || 0)).slice(0, 200);
-  const tot = l.reduce((a, k) => a + (k.cliques || 0), 0);
+  const l = ofertas.flatMap(o => (o.links_curtos || []).map(k => ({ ...k, o }))).filter(k => !b || k.slug.includes(b) || (k.o.nome || "").toLowerCase().includes(b)).sort((a, c) => (c.cliques || 0) - (a.cliques || 0));
+  const tot = l.reduce((a, k) => a + (k.cliques || 0), 0), P = 20, np = Math.max(1, Math.ceil(l.length / P)); pagOf = Math.min(pagOf, np - 1);
   return `<div class="barra"><input type="search" id="fb" placeholder="Buscar link ou oferta" value="${esc(filtro.busca)}"><span class="meta">${l.length} links · ${num(tot)} cliques</span></div>
-    <div class="card scroll"><table><tr><th>Link</th><th>Oferta</th><th>Loja</th>${admin() ? "<th>Pessoa</th>" : ""}<th class="n">Cliques</th><th></th></tr>${l.map(k => `<tr><td><code>/o/${esc(k.slug)}</code></td><td>${esc((k.o.nome || "").slice(0, 46))}</td><td>${logo(k.o.loja)}</td>${admin() ? `<td>${esc(nomeDe(k.pessoa || "dono"))}</td>` : ""}<td class="n">${k.cliques || 0}</td><td><button class="btn peq" data-a="copiar" data-s="${esc(k.slug)}">Copiar</button></td></tr>`).join("") || '<tr><td colspan="6" class="vazio">Nenhum link.</td></tr>'}</table></div>`;
+    <div class="card scroll"><table><tr><th>Link</th><th>Oferta</th><th>Loja</th>${admin() ? "<th>Pessoa</th>" : ""}<th class="n">Cliques</th><th></th></tr>${l.slice(pagOf * P, pagOf * P + P).map(k => `<tr><td><code>/o/${esc(k.slug)}</code></td><td>${esc((k.o.nome || "").slice(0, 46))}</td><td>${logo(k.o.loja)}</td>${admin() ? `<td>${esc(nomeDe(k.pessoa || "dono"))}</td>` : ""}<td class="n">${k.cliques || 0}</td><td><button class="btn peq" data-a="copiar" data-s="${esc(k.slug)}">Copiar</button></td></tr>`).join("") || '<tr><td colspan="6" class="vazio">Nenhum link.</td></tr>'}</table></div>
+    <div class="pag"><button class="btn" data-a="ant" ${pagOf === 0 ? "disabled" : ""}>Anterior</button><span>Página ${pagOf + 1} de ${np}</span><button class="btn" data-a="prox" ${pagOf >= np - 1 ? "disabled" : ""}>Próxima</button></div>`;
 }
 
 /* ---------- postar ---------- */
@@ -422,14 +451,11 @@ function listaGrupos() {
   (g.discord || []).forEach(s => (s.canais || []).forEach(c => out.push({ k: `d:${s.servidor}:${c.canal}`, rede: "d", nome: "#" + c.nome, sub: s.nome, d: c, ref: { rede: "d", servidor: s.servidor, canal: c.canal }, canal: String(c.canal) })));
   return out;
 }
-function htmlGrupos() {
-  const g = cfg.grupos; if (!g) return '<div class="card vazio">Ainda sem dados. Reinicie o bot no PC (console 3 + Enter) e atualize.</div>';
-  const L = listaGrupos(); if (!selG || !L.some(x => x.k === selG)) selG = L[0] && L[0].k; const s = L.find(x => x.k === selG);
-  const tiles = `<div class="tiles">${L.map(x => `<button class="tile ${x.k === selG ? "on" : ""}" data-a="selg" data-k="${esc(x.k)}"><span class="av ${x.rede === "t" ? "tg" : "dc"} ini">${esc((x.nome.replace("#", "")[0] || "?").toUpperCase())}</span><span>${esc(x.nome)}</span></button>`).join("")}</div>`;
-  if (!s) return tiles + '<div class="card vazio">Nenhum grupo.</div>';
+let gRede = "t", gServ = null;
+function perfilGrupo(s, g) {
   const of = ofertas.filter(o => (o.mensagens || []).some(m => String(m.canal) === s.canal)), d = s.d;
   const primeiro = of.length ? of[of.length - 1].criado_em : null, ultimo = of.length ? of[0].criado_em : null, nichos = g.nichos || {};
-  return `${tiles}<div class="perfil"><div class="card lado"><span class="av g ${s.rede === "t" ? "tg" : "dc"} ini" style="font-size:36px">${esc((s.nome.replace("#", "")[0] || "?").toUpperCase())}</span>
+  return `<div class="perfil"><div class="card lado"><span class="av g ${s.rede === "t" ? "tg" : "dc"} ini" style="font-size:36px">${esc((s.nome.replace("#", "")[0] || "?").toUpperCase())}</span>
     <b style="font-size:18px">${esc(s.nome)}</b><span class="meta">${s.rede === "t" ? "Grupo do Telegram" : "Canal do Discord" + (s.sub ? " · " + esc(s.sub) : "")}</span>
     <span class="pill ${d.pausado ? "off" : "on"}"><i></i>${d.pausado ? "Pausado" : "Postando"}</span>
     <div class="stat"><div><b>${of.length}</b><span class="meta">posts</span></div><div><b>${of.reduce((a, o) => a + cliquesDe(o), 0)}</b><span class="meta">cliques</span></div></div>
@@ -444,6 +470,23 @@ function htmlGrupos() {
     <div class="acoes"><button class="btn lima" data-a="salvargrupo">Salvar no bot</button></div><div id="gres"></div></div></div>`;
 }
 
+function htmlGrupos() {
+  const g = cfg.grupos; if (!g) return '<div class="card vazio">Ainda sem dados. Reinicie o bot no PC (console 3 + Enter) e atualize.</div>';
+  const L = listaGrupos(), redes = [["t", "Telegram", "tg"], ["d", "Discord", "dc"], ["w", "WhatsApp", "wa"]];
+  const topo = `<div class="redes">${redes.map(([k, n, c]) => `<button class="rede ${c} ${gRede === k ? "on" : ""}" data-a="rede" data-v="${k}"><span class="av ${c} ini">${n[0]}</span><b>${n}</b>${k === "w" ? '<span class="chip fim">em breve</span>' : `<span class="meta">${k === "t" ? (g.telegram || []).length + " grupo(s)" : (g.discord || []).length + " servidor(es)"}</span>`}</button>`).join("")}</div>`;
+  const tile = (k, nome, rede, on, acao, extra) => `<button class="tile ${on ? "on" : ""}" data-a="${acao}" data-k="${esc(k)}"><span class="av ${rede === "t" ? "tg" : "dc"} ini">${esc((nome.replace("#", "")[0] || "?").toUpperCase())}</span><span>${esc(nome)}</span>${extra ? `<span class="meta">${extra}</span>` : ""}</button>`;
+  if (gRede === "w") return topo + '<div class="card vazio">WhatsApp entra em breve. Quando existir, aparece aqui do mesmo jeito: escolher o canal e ajustar assunto e ritmo.</div>';
+  if (gRede === "t") {
+    const T = L.filter(x => x.rede === "t"); if (!selG || !T.some(x => x.k === selG)) selG = T[0] && T[0].k; const s = T.find(x => x.k === selG);
+    return topo + `<div class="tiles">${T.map(x => tile(x.k, x.nome, "t", x.k === selG, "selg")).join("")}</div>` + (s ? perfilGrupo(s, g) : '<div class="card vazio">Nenhum grupo do Telegram.</div>');
+  }
+  const sv = (g.discord || []).find(x => x.servidor === gServ);
+  if (!sv) return topo + `<h3 class="t">Escolha o servidor</h3><div class="tiles">${(g.discord || []).map(x => tile(x.servidor, x.nome, "d", false, "serv", (x.canais || []).length + " canais")).join("")}</div>
+    <p class="meta">Aqui aparecem os servidores onde o PingPromo Bot está com você como dono. Servidores de outras pessoas entram quando houver login com Discord: só quem for administrador do servidor poderá editar.</p>`;
+  const C = L.filter(x => x.rede === "d" && x.k.startsWith("d:" + sv.servidor + ":")); if (!selG || !C.some(x => x.k === selG)) selG = C[0] && C[0].k; const s = C.find(x => x.k === selG);
+  return topo + `<div class="barra"><button class="btn peq" data-a="voltaserv">← Servidores</button><b>${esc(sv.nome)}</b><span class="meta">${C.length} canais</span></div><div class="tiles">${C.map(x => tile(x.k, x.nome, "d", x.k === selG, "selg")).join("")}</div>` + (s ? perfilGrupo(s, g) : '<div class="card vazio">Nenhum canal configurado.</div>');
+}
+
 /* ---------- bot ---------- */
 function botOnline() { const t = cfg.heartbeat_em; return !!t && Date.now() - new Date(t).getTime() < 120000; }
 function htmlBotStat() {
@@ -451,11 +494,16 @@ function htmlBotStat() {
   return `<span class="pill ${on ? "on" : "off"}"><i></i>${on ? "Online" : "Sem sinal"}</span><div class="meta" style="text-align:left;width:100%">${cfg.heartbeat_em ? "Último sinal " + rel(cfg.heartbeat_em) : "Ainda sem sinal: reinicie o bot no PC."}<br>Telegram: ${h.telegram ? "conectado" : "desligado"}<br>${h.ocupado ? "Trabalhando num pedido agora" : "Livre"}</div>`;
 }
 function htmlAudit() {
-  if (!cmds.length) return '<div class="vazio">Nenhum pedido ainda.</div>';
-  const ROT = { postar: "Postar link", cupons: "Cupons", testar: "Teste do bot", reiniciar: "Reiniciar", pausar: "Pausar/voltar", bloquear: "Palavra bloqueada", config_grupo: "Ajuste de grupo" };
-  return cmds.map(c => { const p = equipe.find(x => x.pessoa_id === c.pessoa) || (c.pessoa === "dono" ? perfil : null); const prev = (c.payload || {}).prever === true;
-    return `<div class="l">${avatar(p)}<div style="min-width:0"><b>${esc(nomeDe(c.pessoa))}</b> <span class="meta">· ${ROT[c.tipo] || c.tipo}${prev ? " (prévia)" : ""}</span>${(c.payload || {}).link ? `<div class="meta" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(c.payload.link)}</div>` : ""}${c.resultado ? `<pre>${esc(c.resultado.slice(0, 400))}</pre>` : ""}</div>
-    <div style="text-align:right"><span class="chip ${c.status === "ok" ? "ok" : c.status === "erro" ? "golpe" : "fim"}">${c.status}</span><div class="meta">${rel(c.criado_em)}</div></div></div>`; }).join("");
+  const l = cmds.filter(c => c.tipo === "postar" && (c.payload || {}).prever !== true);
+  if (!l.length) return '<div class="vazio">Nenhum post feito pelo painel ainda.</div>';
+  return l.map(c => { const p = equipe.find(x => x.pessoa_id === c.pessoa) || (c.pessoa === "dono" ? perfil : null), d = c.dados || {}, enviado = (c.payload || {}).link || "";
+    const mesmo = d.link && enviado && d.link !== enviado;
+    return `<div class="post">${avatar(p)}<div class="pc"><div class="meta"><b>${esc(nomeDe(c.pessoa))}</b> · ${diaTxt(c.criado_em)} ${hora(c.criado_em)} · ${d.loja ? logo(d.loja) + " " + esc(d.loja) : ""}</div>
+      <div class="pnome">${esc(d.nome || "(produto não lido)")}</div>${d.preco ? `<div class="pr">${brl(d.preco)}${d.preco_antigo ? `<s>${brl(d.preco_antigo)}</s>` : ""}${d.desconto ? ` <span class="chip ok">-${d.desconto}%</span>` : ""}</div>` : ""}
+      <div class="lk"><span class="meta">Link enviado</span><a href="${esc(enviado)}" target="_blank" rel="noopener">${esc(enviado)}</a></div>
+      ${d.link ? `<div class="lk"><span class="meta">Link de afiliado usado</span><a href="${esc(d.link)}" target="_blank" rel="noopener">${esc(d.link)}</a></div>` : ""}
+      ${c.status === "erro" ? `<div class="faixa err">${esc((c.resultado || "").slice(0, 200))}</div>` : ""}</div>
+      ${foto(d, "width:72px;height:72px;flex:none")}<span class="chip ${c.status === "ok" ? "ok" : c.status === "erro" ? "golpe" : "fim"}">${c.status === "ok" ? "publicado" : c.status}</span></div>`; }).join("");
 }
 function htmlBot() {
   const bl = (cfg.grupos && cfg.grupos.bloqueadas) || [];
@@ -466,18 +514,23 @@ function htmlBot() {
     <div class="acoes" style="justify-content:center;width:100%">${B("Testar agora", "testar")}${B("Reiniciar bot", "reiniciar", "", "perigo")}</div>
     <div style="width:100%;text-align:left"><h3 class="t">Palavras bloqueadas</h3><div>${bl.map(w => `<span class="chip">${esc(w)} <a href="#" data-a="bloq" data-w="${esc(w)}" style="text-decoration:none" aria-label="Liberar ${esc(w)}">✕</a></span>`).join("") || '<span class="meta">Nenhuma.</span>'}</div>
     <div class="acoes" style="margin-top:8px"><input id="bw" maxlength="40" placeholder="nova palavra" style="flex:1"><button class="btn" data-a="bloq" data-w="">Bloquear</button></div></div></div>
-    <div class="card"><h3>Registro de pedidos · quem pediu o quê</h3><div class="audit" id="audit">${htmlAudit()}</div></div></div>`;
+    <div class="card"><h3>Posts feitos · quem postou o quê</h3><div class="audit" id="audit">${htmlAudit()}</div></div></div>`;
 }
 
 /* ---------- equipe ---------- */
 function htmlEquipe() {
-  return `<div class="barra"><button class="btn lima" data-a="novapessoa">+ Adicionar pessoa</button><span class="meta">Cada pessoa vê só as próprias ofertas e links, e pode postar com o link de afiliado dela.</span></div>
-  <div class="grade g3">${equipe.map(p => { const pid = p.pessoa_id || ""; const c30 = log.filter(c => dentro(c.em, 30) && (c.pessoa || "dono") === pid).length, o30 = ofertas.filter(o => dentro(o.criado_em, 30) && pessoasDe(o).includes(pid || "dono")).length;
-    return `<div class="card membro">${avatar(p, "m")}<b style="font-size:16px">${esc(p.nome || "—")}</b><span class="meta">${esc(p.email)}</span>
-    <div><span class="chip ${p.papel === "admin" ? "rx" : ""}">${p.papel === "admin" ? "Administrador" : "Equipe"}</span><span class="chip ${p.ativo ? "ok" : "golpe"}">${p.ativo ? "acesso liberado" : "bloqueado"}</span></div>
-    <div class="meta">ID do Telegram: <b>${esc(p.pessoa_id || "não ligado")}</b></div><div class="meta">Últimos 30 dias: ${o30} ofertas · ${c30} cliques</div>
-    <div class="acoes"><button class="btn peq" data-a="renomear" data-u="${esc(p.user_id)}">Editar nome</button><button class="btn peq" data-a="idtg" data-u="${esc(p.user_id)}">ID Telegram</button>
-    ${p.user_id === perfil.user_id ? "" : `<button class="btn peq ${p.ativo ? "perigo" : "lima"}" data-a="acesso" data-u="${esc(p.user_id)}" data-v="${p.ativo ? "0" : "1"}">${p.ativo ? "Bloquear" : "Liberar"}</button><button class="btn peq perigo" data-a="removerpessoa" data-u="${esc(p.user_id)}">Remover</button>`}</div></div>`; }).join("")}</div>`;
+  const G = ganhosDe(30), ult = pid => { const o = ofertas.find(x => pessoasDe(x).includes(pid || "dono")); return o ? rel(o.criado_em) : "nunca"; };
+  const linhas = equipe.map(p => { const pid = p.pessoa_id || "", c30 = log.filter(c => dentro(c.em, 30) && (c.pessoa || "dono") === (pid || "dono")).length, o30 = ofertas.filter(o => dentro(o.criado_em, 30) && pessoasDe(o).includes(pid || "dono")).length;
+    const com = G.ok ? G.soma("shopee", 30, 0, pid || "dono") : null, eu = p.user_id === perfil.user_id;
+    return `<div class="pessoa ${p.ativo ? "" : "off"}"><div class="quem">${avatar(p, "m")}<div class="pn"><b>${esc(p.nome || "—")}</b><span class="meta">${esc(p.email)}</span>
+      <div><span class="chip ${p.papel === "admin" ? "rx" : ""}">${p.papel === "admin" ? "Administrador" : "Equipe"}</span><span class="chip ${p.ativo ? "ok" : "golpe"}">${p.ativo ? "liberado" : "bloqueado"}</span></div></div></div>
+      <div class="num"><b>${o30}</b><span class="meta">posts em 30 dias</span></div><div class="num"><b>${c30}</b><span class="meta">cliques</span></div>
+      <div class="num"><b>${com && com.tem ? brl(com.v) : "–"}</b><span class="meta">comissão Shopee</span></div>
+      <div class="num"><b>${ult(pid)}</b><span class="meta">último post</span></div>
+      <div class="meta idtg">Telegram: <b>${esc(p.pessoa_id || "não ligado")}</b></div>
+      <div class="acoes"><button class="btn peq" data-a="renomear" data-u="${esc(p.user_id)}">Nome</button><button class="btn peq" data-a="idtg" data-u="${esc(p.user_id)}">ID Telegram</button>
+      ${eu ? "" : `<button class="btn peq ${p.ativo ? "amar" : "lima"}" data-a="acesso" data-u="${esc(p.user_id)}" data-v="${p.ativo ? "0" : "1"}">${p.ativo ? "Bloquear" : "Liberar"}</button><button class="btn peq perigo" data-a="removerpessoa" data-u="${esc(p.user_id)}">Remover</button>`}</div></div>`; }).join("");
+  return `<div class="barra"><button class="btn lima" data-a="novapessoa">+ Adicionar pessoa</button><span class="meta">${equipe.length} pessoa(s). Cada uma vê só as próprias ofertas e posta com o link de afiliado dela.</span></div><div class="card lista-eq">${linhas}</div>`;
 }
 
 /* ---------- modais ---------- */
@@ -527,6 +580,9 @@ async function clique(e) {
     case "publicar": return publicarPost();
     case "csv": return baixaCsv();
     case "selg": selG = d.k; return desenhar();
+    case "rede": gRede = d.v; selG = null; gServ = null; return desenhar();
+    case "serv": gServ = d.k; selG = null; return desenhar();
+    case "voltaserv": gServ = null; selG = null; return desenhar();
     case "rmtag": CP.tags.splice(Number(d.i), 1); return pintaCupons();
     case "cupprevia": return enviaCupons(true);
     case "cuppub": return enviaCupons(false);
