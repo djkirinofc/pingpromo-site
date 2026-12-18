@@ -58,7 +58,7 @@ function demo() {
     telegram: [{ id: "-100111222", titulo: "PingPromo Ofertas", ...r(["tech"], 6) }, { id: "-100333", titulo: "Promos Hardware", ...r(["tech", "games"], 3) }],
     discord: [{ servidor: "9", nome: "PingPromo", pausado: false, canais: [{ canal: "5", nome: "ofertas", ...r(["tech", "casa"], 0) }, { canal: "6", nome: "cupons", ...r(["moda"], 2) }] }] } };
   const gd = (f, m) => { const o = {}; for (let i = 0; i < 60; i++) { if ((i * 7 + f) % 3) continue; o[new Date(Date.now() - i * 864e5).toISOString().slice(0, 10)] = [1 + (i % 3), Math.round((8 + (i * 13) % 40) * m * 100) / 100]; } return o; };
-  cfg.ganhos = { em: new Date().toISOString(), pessoas: { dono: { shopee: gd(0, 1), aliexpress: gd(1, .2), moeda_ali: "USD" }, "6936": { shopee: gd(2, .8) } } };
+  cfg.ganhos = { em: new Date().toISOString(), pessoas: { dono: { shopee: gd(0, 1), aliexpress: gd(1, .2), kabum: gd(3, .4), moeda_ali: "USD" }, "6936": { shopee: gd(2, .8) } } };
   cmds = [{ id: 3, tipo: "postar", status: "ok", pessoa: "dono", criado_em: new Date().toISOString(), resultado: "Publicada em 2 servidor(es).", dados: null, payload: { link: "https://www.kabum.com.br/produto/1007404/robo" }, dados: { nome: "Robô Aspirador KABUM! smart K800", preco: 849.99, preco_antigo: 1277.77, desconto: 33, loja: "KaBuM", imagem: null, link: "https://tidd.ly/abc" } },
     { id: 2, tipo: "pausar", status: "ok", pessoa: "dono", criado_em: new Date(Date.now() - 36e5).toISOString(), resultado: "▶️ Voltou: tudo", payload: {} }];
 }
@@ -238,22 +238,23 @@ function ganhosDe(p) {
   const soma = (loja, dias, ini, pessoa) => { let n = 0, v = 0, tem = false;
     Object.entries(g.pessoas).forEach(([pe, it]) => { if (pessoa && pe !== pessoa) return; const d = it[loja]; if (!d) return; tem = true;
       Object.entries(d).forEach(([dia, [q, c]]) => { if (dentro(dia + "T12:00:00", dias, ini)) { n += q; v += c; } }); }); return { n, v: Math.round(v * 100) / 100, tem }; };
-  const pp = soma("shopee_pp", p, 0), ppA = soma("shopee_pp", p, p), sh = soma("shopee", p, 0), shA = soma("shopee", p, p), al = soma("aliexpress", p, 0), alA = soma("aliexpress", p, p);
+  const pp = soma("shopee_pp", p, 0), ppA = soma("shopee_pp", p, p), sh = soma("shopee", p, 0), shA = soma("shopee", p, p), al = soma("aliexpress", p, 0), alA = soma("aliexpress", p, p), kb = soma("kabum", p, 0), kbA = soma("kabum", p, p);
   const moeda = Object.values(g.pessoas).map(x => x.moeda_ali).find(Boolean) || "USD";
-  return { ok: true, em: g.em, g, soma, pp, ppA, sh, al, vendas: sh.n + al.n, vendasAnt: shA.n + alA.n, shopee: sh.v, shopeeAnt: shA.v, ali: al.v, aliAnt: alA.v, moeda };
+  return { ok: true, em: g.em, g, soma, pp, ppA, sh, al, kb, vendas: sh.n + al.n + kb.n, vendasAnt: shA.n + alA.n + kbA.n, shopee: sh.v, shopeeAnt: shA.v, ali: al.v, aliAnt: alA.v, moeda };
 }
 function htmlVendas(G) {
   if (!G.ok) { const m = '<div class="card"><h3>Vendas e comissão</h3><div class="faixa info">Ainda sem dados. Reinicie o bot: ele lê as vendas da Shopee e do AliExpress sozinho e atualiza a cada 15 minutos.</div></div>'; return { loja: m, graf: () => m }; }
   const p = filtro.per, g = G.g, sm = G.moeda === "USD" ? "US$" : G.moeda;
-  const pessoas = Object.keys(g.pessoas).map(pe => [pe === "dono" ? "Você" : (equipe.find(x => x.pessoa_id === pe) || {}).nome || "ID " + pe, G.soma("shopee", p, 0, pe), G.soma("aliexpress", p, 0, pe)]);
+  const pessoas = Object.keys(g.pessoas).map(pe => [pe === "dono" ? "Você" : (equipe.find(x => x.pessoa_id === pe) || {}).nome || "ID " + pe, G.soma("shopee", p, 0, pe), G.soma("aliexpress", p, 0, pe), G.soma("kabum", p, 0, pe)]);
   const loja = `<div class="card"><h3>Comissão por loja</h3><div class="scroll"><table><tr><th>Loja</th><th class="n">Vendas</th><th class="n">Comissão</th></tr>
     <tr><td>${logo("Shopee")} Shopee · links PingPromo</td><td class="n">${G.pp.n}</td><td class="n">${G.sh.tem ? brl(G.pp.v) : "–"}</td></tr>
     <tr><td>${logo("Shopee")} Shopee · conta toda</td><td class="n">${G.sh.n}</td><td class="n">${G.sh.tem ? brl(G.shopee) : "–"}</td></tr>
-    <tr><td>${logo("AliExpress")} AliExpress</td><td class="n">${G.al.n}</td><td class="n">${G.al.tem ? sm + " " + G.ali.toLocaleString("pt-BR", { minimumFractionDigits: 2 }) : "–"}</td></tr></table></div>
-    <h3 class="t" style="margin-top:14px">Por pessoa</h3>${pessoas.map(([n, sh, al]) => `<div class="hbar" style="grid-template-columns:1fr auto"><span>${esc(n)}</span><span>${sh.n + al.n} vendas · ${brl(sh.v)}${al.tem ? " + " + sm + " " + al.v.toFixed(2) : ""}</span></div>`).join("")}
-    <p class="meta">Mercado Livre, Amazon, KaBuM e Terabyte não têm relatório automático. Na Shopee, os links postados a partir de agora levam a marca do PingPromo e são somados à parte; "conta toda" inclui qualquer outro link da pessoa. Comissão estimada. Atualizado ${rel(G.em)}.</p></div>`;
+    <tr><td>${logo("AliExpress")} AliExpress</td><td class="n">${G.al.n}</td><td class="n">${G.al.tem ? sm + " " + G.ali.toLocaleString("pt-BR", { minimumFractionDigits: 2 }) : "–"}</td></tr>
+    <tr><td>${logo("KaBuM")} KaBuM · Awin</td><td class="n">${G.kb.n}</td><td class="n">${G.kb.tem ? brl(G.kb.v) : "–"}</td></tr></table></div>
+    <h3 class="t" style="margin-top:14px">Por pessoa</h3>${pessoas.map(([n, sh, al, kb]) => `<div class="hbar" style="grid-template-columns:1fr auto"><span>${esc(n)}</span><span>${sh.n + al.n + kb.n} vendas · ${brl(sh.v + kb.v)}${al.tem ? " + " + sm + " " + al.v.toFixed(2) : ""}</span></div>`).join("")}
+    <p class="meta">Mercado Livre, Amazon e Terabyte não têm relatório automático. A KaBuM vem da Awin (aparece "–" até o token da Awin ser ligado no bot). Na Shopee, os links postados a partir de agora levam a marca do PingPromo e são somados à parte; "conta toda" inclui qualquer outro link da pessoa. Comissão estimada. Atualizado ${rel(G.em)}.</p></div>`;
   const graf = (rot, dias) => { const dia = (loja, d) => { const k = new Date(d).toLocaleDateString("sv-SE"); let n = 0, v = 0; Object.values(g.pessoas).forEach(it => { const x = it[loja] && it[loja][k]; if (x) { n += x[0]; v += x[1]; } }); return [n, v]; };
-    const ds = dias.map(d => new Date(d)); return `<div class="card graf"><h3>Vendas (colunas) e comissão da Shopee em R$ (linha) por dia</h3>${colunas(rot, ds.map(d => dia("shopee", d)[0] + dia("aliexpress", d)[0]), ds.map(d => Math.round(dia("shopee", d)[1] * 100) / 100), "vendas", "R$")}</div>`; };
+    const ds = dias.map(d => new Date(d)); return `<div class="card graf"><h3>Vendas (colunas) e comissão em R$ (linha, Shopee + KaBuM) por dia</h3>${colunas(rot, ds.map(d => dia("shopee", d)[0] + dia("aliexpress", d)[0] + dia("kabum", d)[0]), ds.map(d => Math.round((dia("shopee", d)[1] + dia("kabum", d)[1]) * 100) / 100), "vendas", "R$")}</div>`; };
   return { loja, graf };
 }
 
