@@ -495,9 +495,9 @@ footer a:hover{color:var(--lima)}
     </section>
 
     <div class="numeros">
-      <div class="num"><b id="n-total">0</b><span>ofertas ativas</span></div>
-      <div class="num"><b id="n-max">0</b><span>maior desconto</span></div>
-      <div class="num"><b id="n-cupom">0</b><span>cupons liberados</span></div>
+      <div class="num"><b id="n-total">0</b><span>ofertas hoje</span></div>
+      <div class="num"><b id="n-max">0</b><span>maior desconto hoje</span></div>
+      <div class="num"><b id="n-cupom">0</b><span>cupons hoje</span></div>
     </div>
 
     <section class="sec rev">
@@ -928,9 +928,17 @@ function renderCuponsAlta() {
   $("r-cupons").innerHTML = cs.slice(0, 3).map(c => `<button class="cup-li" type="button" data-cupom="${esc(c.codigo)}"><span class="bolinha" style="--cor:${marca(c.loja).cor}">${esc(c.loja[0])}</span><span><code>${esc(c.codigo)}</code><small>${esc(c.loja)} · toque para copiar</small></span></button>`).join("") || `<p style="margin:0">Sem cupons no momento.</p>`;
 }
 function renderNumeros() {
-  contar($("n-total"), ofertas.length);
-  const max = Math.max(0, ...ofertas.map(o => o.desconto || 0)); contar($("n-max"), Math.round(max), "%");
-  contar($("n-cupom"), ofertas.filter(o => o.cupom).length);
+  // contagem do dia (horario de Brasilia): zera todo dia as 00:00. Se o banco nao responder, vale a vitrine atual.
+  const dePadrao = () => {
+    contar($("n-total"), ofertas.length);
+    const max = Math.max(0, ...ofertas.map(o => o.desconto || 0)); contar($("n-max"), Math.round(max), "%");
+    contar($("n-cupom"), ofertas.filter(o => o.cupom).length);
+  };
+  fetch(BANCO.split("/vitrine")[0] + "/resumo_dia?select=*", { headers: { apikey: CHAVE_PUBLICA }, cache: "no-store" })
+    .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+    .then(l => { const d = l && l[0]; if (!d) throw new Error("vazio");
+      contar($("n-total"), d.ofertas); contar($("n-max"), Math.round(d.max_desconto), "%"); contar($("n-cupom"), d.cupons); })
+    .catch(dePadrao);
 }
 
 /* ---------- cupons (tela) ---------- */
