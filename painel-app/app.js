@@ -216,7 +216,7 @@ function htmlResumo() {
   const G = ganhosDe(p), semLog = log.length === 0 ? '<p class="meta">O gráfico por dia começa a encher agora: o registro de cada clique foi ligado recentemente.</p>' : "";
   const K = (t, v, ico, extra) => `<div class="card kpi"><span class="ico">${ic(ico)}</span><b data-conta="${v}">0</b><span>${t}</span>${extra || ""}</div>`;
   const kp = [K("cliques", cL.length, "click", delta(cL.length, cA.length)), K("ofertas postadas", oP.length, "send", delta(oP.length, oA.length))];
-  if (admin() && G.ok) kp.push(K("vendas nas contas ligadas", G.vendas, "cart", delta(G.vendas, G.vendasAnt)), K("comissão Shopee (R$)", G.shopee, "cash", delta(G.shopee, G.shopeeAnt)));
+  if (admin() && G.ok) kp.push(K("vendas Shopee dos links PingPromo", G.pp.n, "cart", delta(G.pp.n, G.ppA.n) + `<span class="meta">conta toda: ${G.sh.n}</span>`), K("comissão Shopee dos links PingPromo (R$)", G.pp.v, "cash", delta(G.pp.v, G.ppA.v) + `<span class="meta">conta toda: ${brl(G.shopee)}</span>`));
   else kp.push(K("ofertas no ar agora", ativas, "check", `<span class="meta">${esg} esgotadas</span>`));
   kp.push(K("marcadas como golpe", golpes, "warn"));
   const V = admin() ? htmlVendas(G) : null, linha = (n, h) => `<div class="gn" style="--n:${n}">${h}</div>`;
@@ -238,19 +238,20 @@ function ganhosDe(p) {
   const soma = (loja, dias, ini, pessoa) => { let n = 0, v = 0, tem = false;
     Object.entries(g.pessoas).forEach(([pe, it]) => { if (pessoa && pe !== pessoa) return; const d = it[loja]; if (!d) return; tem = true;
       Object.entries(d).forEach(([dia, [q, c]]) => { if (dentro(dia + "T12:00:00", dias, ini)) { n += q; v += c; } }); }); return { n, v: Math.round(v * 100) / 100, tem }; };
-  const sh = soma("shopee", p, 0), shA = soma("shopee", p, p), al = soma("aliexpress", p, 0), alA = soma("aliexpress", p, p);
+  const pp = soma("shopee_pp", p, 0), ppA = soma("shopee_pp", p, p), sh = soma("shopee", p, 0), shA = soma("shopee", p, p), al = soma("aliexpress", p, 0), alA = soma("aliexpress", p, p);
   const moeda = Object.values(g.pessoas).map(x => x.moeda_ali).find(Boolean) || "USD";
-  return { ok: true, em: g.em, g, soma, sh, al, vendas: sh.n + al.n, vendasAnt: shA.n + alA.n, shopee: sh.v, shopeeAnt: shA.v, ali: al.v, aliAnt: alA.v, moeda };
+  return { ok: true, em: g.em, g, soma, pp, ppA, sh, al, vendas: sh.n + al.n, vendasAnt: shA.n + alA.n, shopee: sh.v, shopeeAnt: shA.v, ali: al.v, aliAnt: alA.v, moeda };
 }
 function htmlVendas(G) {
   if (!G.ok) { const m = '<div class="card"><h3>Vendas e comissão</h3><div class="faixa info">Ainda sem dados. Reinicie o bot: ele lê as vendas da Shopee e do AliExpress sozinho e atualiza a cada 15 minutos.</div></div>'; return { loja: m, graf: () => m }; }
   const p = filtro.per, g = G.g, sm = G.moeda === "USD" ? "US$" : G.moeda;
   const pessoas = Object.keys(g.pessoas).map(pe => [pe === "dono" ? "Você" : (equipe.find(x => x.pessoa_id === pe) || {}).nome || "ID " + pe, G.soma("shopee", p, 0, pe), G.soma("aliexpress", p, 0, pe)]);
   const loja = `<div class="card"><h3>Comissão por loja</h3><div class="scroll"><table><tr><th>Loja</th><th class="n">Vendas</th><th class="n">Comissão</th></tr>
-    <tr><td>${logo("Shopee")} Shopee</td><td class="n">${G.sh.n}</td><td class="n">${G.sh.tem ? brl(G.shopee) : "–"}</td></tr>
+    <tr><td>${logo("Shopee")} Shopee · links PingPromo</td><td class="n">${G.pp.n}</td><td class="n">${G.sh.tem ? brl(G.pp.v) : "–"}</td></tr>
+    <tr><td>${logo("Shopee")} Shopee · conta toda</td><td class="n">${G.sh.n}</td><td class="n">${G.sh.tem ? brl(G.shopee) : "–"}</td></tr>
     <tr><td>${logo("AliExpress")} AliExpress</td><td class="n">${G.al.n}</td><td class="n">${G.al.tem ? sm + " " + G.ali.toLocaleString("pt-BR", { minimumFractionDigits: 2 }) : "–"}</td></tr></table></div>
     <h3 class="t" style="margin-top:14px">Por pessoa</h3>${pessoas.map(([n, sh, al]) => `<div class="hbar" style="grid-template-columns:1fr auto"><span>${esc(n)}</span><span>${sh.n + al.n} vendas · ${brl(sh.v)}${al.tem ? " + " + sm + " " + al.v.toFixed(2) : ""}</span></div>`).join("")}
-    <p class="meta">Mercado Livre, Amazon, KaBuM e Terabyte não têm relatório automático. Os valores são da conta de afiliado de cada pessoa, com todas as vendas dela, não só as dos links do PingPromo. Comissão estimada. Atualizado ${rel(G.em)}.</p></div>`;
+    <p class="meta">Mercado Livre, Amazon, KaBuM e Terabyte não têm relatório automático. Na Shopee, os links postados a partir de agora levam a marca do PingPromo e são somados à parte; "conta toda" inclui qualquer outro link da pessoa. Comissão estimada. Atualizado ${rel(G.em)}.</p></div>`;
   const graf = (rot, dias) => { const dia = (loja, d) => { const k = new Date(d).toLocaleDateString("sv-SE"); let n = 0, v = 0; Object.values(g.pessoas).forEach(it => { const x = it[loja] && it[loja][k]; if (x) { n += x[0]; v += x[1]; } }); return [n, v]; };
     const ds = dias.map(d => new Date(d)); return `<div class="card graf"><h3>Vendas (colunas) e comissão da Shopee em R$ (linha) por dia</h3>${colunas(rot, ds.map(d => dia("shopee", d)[0] + dia("aliexpress", d)[0]), ds.map(d => Math.round(dia("shopee", d)[1] * 100) / 100), "vendas", "R$")}</div>`; };
   return { loja, graf };
