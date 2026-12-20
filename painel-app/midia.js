@@ -339,7 +339,7 @@ async function abrir(o, ext = {}) {
   const fundoEl = h("div", { class: "mk-fundo", role: "presentation" }, h("div", { class: "mk card", role: "dialog", "aria-modal": "true", "aria-label": "Mídia kit", tabindex: "-1" },
     h("div", { class: "mk-topo" }, h("div", {}, h("h3", {}, "Mídia kit"), h("span", { class: "meta" }, o.nome)), h("button", { class: "btn peq", onclick: () => fechar() }, "Fechar")),
     o.status === "esgotada" ? h("div", { class: "mk-aviso" }, "Essa oferta está marcada como esgotada. Confira antes de postar.") : "",
-    grade, h("h4", {}, "Legendas prontas"), legBox, h("h4", {}, "Vídeo Reels, TikTok e Shorts (historinha com voz e música) · versão 22"), histBox, h("div", { class: "mk-rod" }, btnZip, status)));
+    grade, h("h4", {}, "Legendas prontas"), legBox, h("h4", {}, "Vídeo Reels, TikTok e Shorts (historinha com voz e música) · versão 23"), histBox, h("div", { class: "mk-rod" }, btnZip, status)));
   const tecla = e => { if (e.key === "Escape") fechar(); };
   function fechar() { fechou = true; document.removeEventListener("keydown", tecla); fundoEl.remove(); document.body.style.overflow = ""; }
   document.addEventListener("keydown", tecla); document.body.style.overflow = "hidden"; document.body.appendChild(fundoEl); fundoEl.querySelector(".mk")?.focus();
@@ -426,7 +426,7 @@ async function abrir(o, ext = {}) {
       if (textos.length !== base0.length) return toast(`Mantenha ${base0.length} falas, uma por linha.`);
       const linhas = base0.map((l, i) => ({ ...l, fala: textos[i] }));
       if (pack.historinha.modelo === "versus" && B) M.fotoB = await carregarFoto(B.imagem);
-      if (remoto) { try { const ok = await fetch(MOTOR + "/saude", LNA); if (!ok.ok) throw 0; } catch { return toast("Não consegui falar com o motor do PC. Se o navegador pediu permissão para acessar dispositivos na rede local, toque em Permitir e tente de novo."); } }
+      if (remoto) { try { const ok = await fetch(MOTOR + "/saude", LNA); if (!ok.ok) throw new Error("HTTP " + ok.status); } catch (e) { console.warn("motor", e); return toast("Não consegui falar com o motor do PC. Se o navegador pediu permissão para acessar dispositivos na rede local, toque em Permitir e tente de novo. [" + location.origin + " · " + (e && e.message || e) + "]"); } }
       FILA.ocupado = true; btn.disabled = btnR.disabled = sel.disabled = selB.disabled = true; caixa.hidden = false; saida.hidden = true; saida.textContent = ""; const ini = performance.now(), cancel = () => fechou || (performance.now() - ini) / 1000 > TEMPO_MAX_S;
       const prog = (de, ate) => p => { barra.style.width = Math.round((de + (ate - de) * p) * 100) + "%"; };
       let bufs = null, durs = null, avisoVoz = "";
