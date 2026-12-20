@@ -9,6 +9,24 @@ const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const brl = n => n == null || n === "" ? "" : Number(n).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+const VERSAO = "9"; // sobe junto com painel-app/versao.json a cada publicação
+/* aviso de atualização: avisa quando o site já publicou uma versão mais nova que a que está aberta */
+(function avisoVersao() {
+  if (DEMO) return; let aberto = false;
+  async function checar() {
+    try {
+      const r = await fetch("https://pingpromobr.com.br/painel-app/versao.json?t=" + Date.now(), { cache: "no-store" }); if (!r.ok) return;
+      const v = String((await r.json()).versao || ""); if (!v || v === VERSAO || aberto) return; aberto = true;
+      const d = document.createElement("div"); d.setAttribute("role", "status");
+      d.style.cssText = "position:fixed;left:12px;right:12px;bottom:14px;z-index:99999;background:#1b1030;color:#fff;border:2px solid #7CFF6B;border-radius:16px;padding:12px 14px;display:flex;gap:10px;align-items:center;font:600 15px system-ui,sans-serif;box-shadow:0 8px 30px rgba(0,0,0,.45)";
+      const t = document.createElement("span"); t.style.flex = "1"; t.textContent = "Atualização nova já está no ar (versão " + v + "). Você está na " + VERSAO + ".";
+      const b = document.createElement("button"); b.textContent = "Atualizar agora"; b.style.cssText = "background:#7CFF6B;color:#1b1030;border:0;border-radius:12px;padding:10px 14px;font:800 15px system-ui,sans-serif;cursor:pointer";
+      b.onclick = async () => { b.disabled = true; b.textContent = "Atualizando…"; try { const s = document.querySelector('script[src*="app.js"]'); if (s) await fetch(s.src, { cache: "reload" }); await fetch(location.href, { cache: "reload" }); } catch { /* segue */ } location.reload(); };
+      d.append(t, b); document.body.appendChild(d);
+    } catch { /* sem internet: tenta de novo depois */ }
+  }
+  checar(); setInterval(checar, 45000); document.addEventListener("visibilitychange", () => { if (!document.hidden) checar(); });
+})();
 const hora = s => new Date(s).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
 const dataCurta = s => new Date(s).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
 const rel = s => { const m = Math.round((Date.now() - new Date(s)) / 6e4); if (m < 1) return "agora"; if (m < 60) return `há ${m} min`; const h = Math.round(m / 60); if (h < 24) return `há ${h} h`; return `há ${Math.round(h / 24)} d`; };
