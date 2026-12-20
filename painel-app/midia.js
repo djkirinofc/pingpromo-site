@@ -315,7 +315,7 @@ async function abrir(o, ext = {}) {
   const fundoEl = h("div", { class: "mk-fundo", role: "presentation" }, h("div", { class: "mk card", role: "dialog", "aria-modal": "true", "aria-label": "Mídia kit", tabindex: "-1" },
     h("div", { class: "mk-topo" }, h("div", {}, h("h3", {}, "Mídia kit"), h("span", { class: "meta" }, o.nome)), h("button", { class: "btn peq", onclick: () => fechar() }, "Fechar")),
     o.status === "esgotada" ? h("div", { class: "mk-aviso" }, "Essa oferta está marcada como esgotada. Confira antes de postar.") : "",
-    grade, h("h4", {}, "Legendas prontas"), legBox, h("h4", {}, "Vídeo Reels, TikTok e Shorts (historinha com voz e música) · versão 11"), histBox, h("div", { class: "mk-rod" }, btnZip, status)));
+    grade, h("h4", {}, "Legendas prontas"), legBox, h("h4", {}, "Vídeo Reels, TikTok e Shorts (historinha com voz e música) · versão 12"), histBox, h("div", { class: "mk-rod" }, btnZip, status)));
   const tecla = e => { if (e.key === "Escape") fechar(); };
   function fechar() { fechou = true; document.removeEventListener("keydown", tecla); fundoEl.remove(); document.body.style.overflow = ""; }
   document.addEventListener("keydown", tecla); document.body.style.overflow = "hidden"; document.body.appendChild(fundoEl); fundoEl.querySelector(".mk")?.focus();
