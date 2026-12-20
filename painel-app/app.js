@@ -81,6 +81,11 @@ async function carregar() {
     await carregaCmds(); ultimaAtu = Date.now();
   } catch (e) { toast("Não consegui atualizar: " + (e.message || e)); }
 }
+async function carregaAchados() {
+  if (DEMO || !admin()) return;
+  const r = await sb.from("radar_achados").select("*").order("criado_em", { ascending: false }).limit(60);
+  if (!r.error) achados = r.data || [];
+}
 async function carregaCmds() {
   if (DEMO) return;
   const r = await sb.from("comandos").select("id,tipo,payload,status,resultado,dados,pessoa,criado_em,concluido_em").order("id", { ascending: false }).limit(40);
@@ -118,7 +123,7 @@ async function entrar(uid) {
   if (error || !data) { await sb.auth.signOut(); return telaLogin("Não achei o seu perfil. Fale com o administrador."); }
   if (!data.ativo) { await sb.auth.signOut(); return telaLogin("Sua conta ainda não foi liberada pelo administrador."); }
   perfil = data; await carregar(); abrir();
-  timer = setInterval(tick, 15000);
+  timer = setInterval(tick, 5000);
 }
 async function sair() { if (sb) await sb.auth.signOut(); perfil = null; if (DEMO) location.href = "./"; else telaLogin(); }
 function avatar(p, c = "") { const cl = "av " + c; return p && p.foto ? `<img class="${cl}" src="${esc(p.foto)}" alt="">` : `<span class="${cl} ini">${esc(((p && (p.nome || p.email)) || "?").trim()[0] || "?").toUpperCase()}</span>`; }
@@ -156,6 +161,8 @@ function desenhar() {
 }
 async function tick() {
   if (document.visibilityState !== "visible" || !perfil) return;
+  if (aba === "radar" && Date.now() - ultimaAtu < 45000) { await carregaAchados(); if (!document.activeElement || !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) desenhar(); return; }
+  if (aba !== "radar" && Date.now() - ultimaAtu < 14000) return; // o carregamento completo é pesado: não a cada 5 s
   const antes = new Set(ofertas.map(o => o.id));
   await carregar(); cabecalho();
   if (aba === "timeline") { pintaFeed(antes); }
@@ -420,7 +427,7 @@ function cardAchado(a) {
       ${!manual && !a.imagem ? "" : ""}<button class="btn" data-a="radign" data-k="${k}">Ignorar</button></div></div>`;
 }
 function htmlRadar() {
-  const pend = achados.filter(a => a.status === "pendente"), fim = achados.filter(a => a.status !== "pendente").slice(0, 8);
+  const pend = achados.filter(a => a.status === "pendente" && Date.now() - new Date(a.criado_em) < 60 * 60000), fim = achados.filter(a => a.status !== "pendente").slice(0, 8);
   const rot = { publicada: "Publicado", ignorada: "Ignorado", vencida: "Venceu" };
   return `<div class="faixa info" style="margin:0 0 14px">Quando o radar acha algo nos canais, aparece aqui e no Telegram. Aprovar em um lugar resolve nos dois.
     Achados "na mão" (ex.: Mercado Livre) pedem o seu link de afiliado ao lado.</div>
@@ -431,10 +438,15 @@ async function acaoRadar(chave, tipo) {
   const manual = chave.startsWith("m"), payload = { chave };
   if (tipo === "radar_publicar" && manual) { const l = ($("#rl-" + CSS.escape(chave)) || {}).value || ""; payload.link = l.trim(); if (!payload.link) return toast("Cole o seu link antes"); }
   if (tipo === "radar_publicar" && !confirm("Publicar agora nos grupos e servidores?")) return;
-  const id = await pedido(tipo, payload); if (!id) return;
-  toast("Enviado ao bot…"); const r = await esperaCmd(id, 300);
-  toast(r && r.status === "ok" ? (tipo === "radar_publicar" ? "Publicado" : "Ignorado") : ((r && r.resultado) || "O bot não respondeu").split("\n").pop().slice(0, 120));
-  await carregar(); desenhar();
+  const a = achados.find(x => x.chave === chave), antes = a ? a.status : null;
+  if (a) { a.status = tipo === "radar_publicar" ? "publicada" : "ignorada"; a.resolvido_em = new Date().toISOString(); desenhar(); } // some na hora
+  toast(tipo === "radar_publicar" ? "Publicando…" : "Ignorado");
+  const id = await pedido(tipo, payload);
+  if (!id) { if (a) { a.status = antes; desenhar(); } return; }
+  const r = await esperaCmd(id, 300);
+  if (r && r.status === "ok") toast(tipo === "radar_publicar" ? "Publicado ✔" : "Ignorado");
+  else { if (a) a.status = antes === "pendente" && /venceu/i.test((r && r.resultado) || "") ? "vencida" : antes; toast(((r && r.resultado) || "O bot não respondeu a tempo").split("\n").pop().slice(0, 140)); }
+  await carregaAchados(); desenhar();
 }
 
 /* ---------- cupons ---------- */
