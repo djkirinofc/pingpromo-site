@@ -27,12 +27,12 @@ let PRON_EXTRA = [];
 function registrarPronuncias(o) {
   PRON_EXTRA = []; const lista = Array.isArray(o) ? o.map(x => [x.de, x.para]) : Object.entries(o || {});
   for (const [de, para] of lista) { if (typeof de === "string" && typeof para === "string" && de.trim()) PRON_EXTRA.push([de.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), para]); }
-  return PRON_EXTRA.length;
+  PRON_EXTRA.sort((a, b) => b[0].length - a[0].length); return PRON_EXTRA.length;
 }
 const pronunciar = s => { let r = String(s); for (const [de, para] of [...PRON_EXTRA, ...PRON]) { try { r = r.replace(new RegExp("(?<![\\p{L}\\d])(?:" + de + ")(?![\\p{L}\\d])", "giu"), para); } catch { /* padrão inválido */ } } return r; };
 function falar(t) {
   return pronunciar(String(t).replace(/R\$\s?(\d+)[,.](\d{2})/g, (_, a, b) => falado(`${a}.${b}`)).replace(/(\d)\s?mAh/gi, "$1 miliamperes-hora").replace(/(\d)\s?GB\b/gi, "$1 gigas").replace(/(\d)\s?TB\b/gi, "$1 teras")
-    .replace(/(\d)\s?W\b/g, "$1 watts").replace(/(\d)\s?Hz\b/gi, "$1 hertz").replace(/(\d)\s?V\b/g, "$1 volts").replace(/\bUSB-?C\b/gi, "USB C").replace(/\bRGB\b/g, "érre gê bê").replace(/\s+/g, " ").trim());
+    .replace(/(\d)\s?W\b/g, "$1 watts").replace(/(\d)\s?Hz\b/gi, "$1 hertz").replace(/(\d)\s?V\b/g, "$1 volts").replace(/(\d)\s?MHz\b/gi, "$1 megahertz").replace(/(\d)\s?GHz\b/gi, "$1 gigahertz").replace(/(\d)\s?mm\b/g, "$1 milímetros").replace(/(\d)\s?cm\b/gi, "$1 centímetros").replace(/(\d)\s?kg\b/gi, "$1 quilos").replace(/(\d)\s?ml\b/gi, "$1 mililitros").replace(/(\d)\s?ms\b/g, "$1 milissegundos").replace(/\bUSB-?C\b/gi, "USB-C").replace(/\bRGB\b/g, "érre gê bê").replace(/\s+/g, " ").trim());
 }
 function nomeCurto(nome) {
   let t = String(nome || "este produto").split(/\s[-–|]\s|,/)[0].replace(/\s+/g, " ").trim();
