@@ -7,6 +7,7 @@ const FONTE = '"Arial Black","Segoe UI Black",system-ui,-apple-system,"Helvetica
 const EMOJI = '"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
 const PAL = { quente: ["#ff5a36", "#ff9a3d", "#b3261e"], azul: ["#2f8cff", "#69bcff", "#1747b8"], verde: ["#0fb9a1", "#46dcc6", "#087467"], roxo: ["#5b2bff", "#9d6bff", "#240d70"], escuro: ["#171d3a", "#26346a", "#0a0e1f"] };
 const SKIN = "#f2b88c", SKIN2 = "#e29d70", INK = "#27151a", ORANGE = "#ff7a2f", BLUE = "#2f56c9", YEL = "#ffd23f", LIME = "#b6f23d", RED = "#ff3b4e", GREEN = "#1fcf6a";
+const ST = { estilo: "historia", claro: false, limpo: false };
 const lim = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const ease = x => 1 - Math.pow(1 - lim(x), 3);
 const back = x => { x = lim(x); const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); };
@@ -27,28 +28,49 @@ function ajusta(c, t, w, fsMax, peso = "900") { let fs = fsMax; c.font = `${peso
 function emoji(c, e, x, y, fs) { c.font = `${fs}px ${EMOJI}`; c.textAlign = "center"; c.fillStyle = "#fff"; c.fillText(e, x, y); }
 
 /* ---------- fundo ---------- */
-function fundo(c, pal, t, chao) {
+const rgba = (rgb, a) => rgb.replace("rgb(", "rgba(").replace(")", "," + a + ")");
+function vinheta(c, f) { const v = c.createRadialGradient(W / 2, H / 2, 520, W / 2, H / 2, 1250); v.addColorStop(0, "rgba(0,0,0,0)"); v.addColorStop(1, `rgba(2,0,12,${f})`); c.fillStyle = v; c.fillRect(0, 0, W, H); }
+function fundo(c, pal, t, chao, estilo = "historia") {
   const p = PAL[pal] || PAL.quente, K = "#07041a";
-  const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, mixc(p[2], K, 0.55)); g.addColorStop(0.55, mixc(p[0], K, 0.5)); g.addColorStop(1, mixc(p[2], K, 0.7)); c.fillStyle = g; c.fillRect(0, 0, W, H);
-  const gl = c.createRadialGradient(W / 2, 780 + Math.sin(t * 0.6) * 40, 40, W / 2, 780, 980); gl.addColorStop(0, mixc(p[1], K, 0.15).replace("rgb", "rgba").replace(")", ",.55)")); gl.addColorStop(1, "rgba(0,0,0,0)"); c.fillStyle = gl; c.fillRect(0, 0, W, H);
-  // grid geométrico em movimento lento
-  c.save(); c.strokeStyle = "rgba(255,255,255,.075)"; c.lineWidth = 2; const sp = 96, ox = (t * 14) % sp, oy = (t * 22) % sp; c.beginPath();
-  for (let x = -sp + ox; x < W + sp; x += sp) { c.moveTo(x, 0); c.lineTo(x, H); } for (let y = -sp + oy; y < H + sp; y += sp) { c.moveTo(0, y); c.lineTo(W, y); } c.stroke();
-  c.fillStyle = "rgba(255,255,255,.16)"; for (let x = -sp + ox; x < W + sp; x += sp * 2) for (let y = -sp + oy; y < H + sp; y += sp * 2) c.fillRect(x - 3, y - 3, 6, 6); c.restore();
-  if (chao) { // piso escuro com linhas em perspectiva
-    const f = c.createLinearGradient(0, 1370, 0, H); f.addColorStop(0, "rgba(8,4,28,.55)"); f.addColorStop(1, "rgba(8,4,28,.85)"); c.fillStyle = f; c.fillRect(0, 1370, W, H - 1370);
-    c.save(); c.strokeStyle = mixc(p[1], "#ffffff", 0.25).replace("rgb", "rgba").replace(")", ",.8)"); c.lineWidth = 4; c.shadowColor = mixc(p[1], "#ffffff", 0.2); c.shadowBlur = 18; c.beginPath(); c.moveTo(0, 1370); c.lineTo(W, 1370); c.stroke(); c.restore();
-    c.strokeStyle = "rgba(255,255,255,.10)"; c.lineWidth = 2; c.beginPath(); for (let i = -6; i <= 6; i++) { c.moveTo(W / 2 + i * 70, 1370); c.lineTo(W / 2 + i * 300, H); } for (let n = 1; n < 6; n++) { const y = 1370 + (n * n) * 20; c.moveTo(0, y); c.lineTo(W, y); } c.stroke();
+  if (estilo === "pode") { // claro com dot grid
+    const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "#f7f8fd"); g.addColorStop(1, "#e9ecf6"); c.fillStyle = g; c.fillRect(0, 0, W, H);
+    const gl = c.createRadialGradient(W / 2, 800, 40, W / 2, 800, 900); gl.addColorStop(0, "rgba(255,255,255,.95)"); gl.addColorStop(1, "rgba(255,255,255,0)"); c.fillStyle = gl; c.fillRect(0, 0, W, H);
+    c.fillStyle = "rgba(40,44,110,.13)"; const sp = 46, ox = (t * 6) % sp, oy = (t * 9) % sp; for (let x = -sp + ox; x < W + sp; x += sp) for (let y = -sp + oy; y < H + sp; y += sp) { c.beginPath(); c.arc(x, y, 3.2, 0, 7); c.fill(); }
+    const a = c.createLinearGradient(0, 0, W, 0); a.addColorStop(0, mixc(p[0], "#ffffff", 0.1)); a.addColorStop(1, mixc(p[1], "#ffffff", 0.1)); c.fillStyle = a; c.fillRect(0, 0, W, 14);
+    return;
   }
-  const v = c.createRadialGradient(W / 2, H / 2, 520, W / 2, H / 2, 1250); v.addColorStop(0, "rgba(0,0,0,0)"); v.addColorStop(1, "rgba(2,0,12,.62)"); c.fillStyle = v; c.fillRect(0, 0, W, H);
+  if (estilo === "versus") { // grafite com grid
+    c.fillStyle = "#0d1117"; c.fillRect(0, 0, W, H); const gl = c.createRadialGradient(W / 2, 820, 60, W / 2, 820, 900); gl.addColorStop(0, "rgba(60,90,200,.28)"); gl.addColorStop(1, "rgba(0,0,0,0)"); c.fillStyle = gl; c.fillRect(0, 0, W, H);
+    c.strokeStyle = "rgba(255,255,255,.055)"; c.lineWidth = 2; const sp = 80, ox = (t * 10) % sp, oy = (t * 10) % sp; c.beginPath(); for (let x = -sp + ox; x < W + sp; x += sp) { c.moveTo(x, 0); c.lineTo(x, H); } for (let y = -sp + oy; y < H + sp; y += sp) { c.moveTo(0, y); c.lineTo(W, y); } c.stroke();
+    vinheta(c, 0.55); return;
+  }
+  if (estilo === "tech") { // roxo com grid em perspectiva
+    const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "#0e0426"); g.addColorStop(0.5, "#1b0a47"); g.addColorStop(1, "#0b0320"); c.fillStyle = g; c.fillRect(0, 0, W, H);
+    const hz = 860, gl = c.createRadialGradient(W / 2, hz, 30, W / 2, hz, 800); gl.addColorStop(0, "rgba(190,80,255,.42)"); gl.addColorStop(1, "rgba(0,0,0,0)"); c.fillStyle = gl; c.fillRect(0, 0, W, H);
+    for (let i = 0; i < 40; i++) { const x = hash(i) * W, y = hash(i + 50) * hz * 0.9, a = 0.25 + 0.45 * Math.abs(Math.sin(t * 1.5 + i)); c.fillStyle = `rgba(255,255,255,${a})`; c.fillRect(x, y, 4, 4); }
+    c.save(); c.beginPath(); c.rect(0, hz, W, H - hz); c.clip(); c.lineWidth = 3;
+    for (let i = -14; i <= 14; i++) { c.strokeStyle = "rgba(170,110,255,.38)"; c.beginPath(); c.moveTo(W / 2 + i * 55, hz); c.lineTo(W / 2 + i * 420, H); c.stroke(); }
+    for (let n = 0; n < 16; n++) { const u = (n + (t * 0.4) % 1) / 16, y = hz + u * u * (H - hz); c.strokeStyle = `rgba(190,130,255,${0.08 + 0.5 * u})`; c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke(); } c.restore();
+    c.save(); c.strokeStyle = "rgba(230,160,255,.9)"; c.shadowColor = "#d27bff"; c.shadowBlur = 24; c.lineWidth = 4; c.beginPath(); c.moveTo(0, hz); c.lineTo(W, hz); c.stroke(); c.restore();
+    vinheta(c, 0.55); return;
+  }
+  // historia: 2D vivo, cores da cena, sem raios nem grid
+  const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, mixc(p[1], "#ffffff", 0.05)); g.addColorStop(0.6, p[0]); g.addColorStop(1, mixc(p[2], K, 0.25)); c.fillStyle = g; c.fillRect(0, 0, W, H);
+  const bl = [[200, 480, 420, 0.5], [900, 1000, 520, 0.9], [300, 1500, 380, 1.3]]; bl.forEach(([x, y, r, ph]) => { const gg = c.createRadialGradient(x + Math.sin(t * 0.5 + ph) * 40, y, 10, x, y, r); gg.addColorStop(0, "rgba(255,255,255,.22)"); gg.addColorStop(1, "rgba(255,255,255,0)"); c.fillStyle = gg; c.fillRect(0, 0, W, H); });
+  c.fillStyle = "rgba(255,255,255,.07)"; const sp = 54; for (let x = 0; x < W + sp; x += sp) for (let y = 0; y < H + sp; y += sp) { const r2 = 5 * (0.4 + 0.6 * Math.abs(Math.sin((x + y) * 0.004 + t * 0.4))); c.beginPath(); c.arc(x + ((y / sp) % 2 ? sp / 2 : 0), y, r2, 0, 7); c.fill(); }
+  if (chao) { const f = c.createLinearGradient(0, 1370, 0, H); f.addColorStop(0, mixc(p[2], K, 0.35)); f.addColorStop(1, mixc(p[2], K, 0.7)); c.fillStyle = f; c.fillRect(0, 1370, W, H - 1370); c.fillStyle = "rgba(255,255,255,.35)"; c.fillRect(0, 1370, W, 8); }
+  vinheta(c, 0.4);
 }
 
 /* ---------- títulos e legenda ---------- */
 function titulo(c, t, sub, k) {
-  if (!t) return; c.save(); const a = back(k); c.translate(W / 2, 150); c.scale(a, a); c.translate(-W / 2, -150);
+  if (!t) return; c.save(); const a = back(k); c.translate(W / 2, 150); c.scale(a, a);
+  const hist = ST.estilo === "historia"; if (hist) c.rotate(-2 * Math.PI / 180); c.translate(-W / 2, -150);
   c.font = `900 66px ${FONTE}`; const ls = linhas(c, String(t).toUpperCase(), 740).slice(0, 2), h = ls.length * 78 + 40, cx = 490;
-  cartao(c, 60, 90, 860, h, "#fff", "#1b1030", 34); ls.forEach((l, i) => texto(c, l, cx, 90 + 20 + 62 + i * 78, ajusta(c, l, 780, 66), "#1b1030"));
-  if (sub) { c.font = `900 54px ${FONTE}`; const sl = linhas(c, String(sub).toUpperCase(), 700).slice(0, 2), sh = sl.length * 66 + 34, y = 90 + h + 18; cartao(c, 110, y, 760, sh, YEL, "#1b1030", 30); sl.forEach((l, i) => texto(c, l, cx, y + 16 + 52 + i * 66, ajusta(c, l, 720, 54), "#1b1030")); }
+  if (hist) { rr(c, 60 + 14, 90 + 14, 860, h, 30); c.fillStyle = "#1b1030"; c.fill(); rr(c, 60, 90, 860, h, 30); c.fillStyle = "#fff"; c.fill(); c.lineWidth = 6; c.strokeStyle = "#1b1030"; c.stroke(); c.fillStyle = YEL; c.save(); rr(c, 60, 90, 860, h, 30); c.clip(); c.fillRect(60, 90, 22, h); c.restore(); }
+  else cartao(c, 60, 90, 860, h, "#fff", "#1b1030", 34);
+  ls.forEach((l, i) => texto(c, l, cx, 90 + 20 + 62 + i * 78, ajusta(c, l, 780, 66), "#1b1030"));
+  if (sub) { c.font = `900 54px ${FONTE}`; const sl = linhas(c, String(sub).toUpperCase(), 700).slice(0, 2), sh = sl.length * 66 + 34, y = 90 + h + 24; if (hist) { rr(c, 110 + 10, y + 10, 760, sh, 26); c.fillStyle = "#1b1030"; c.fill(); rr(c, 110, y, 760, sh, 26); c.fillStyle = YEL; c.fill(); c.lineWidth = 6; c.strokeStyle = "#1b1030"; c.stroke(); } else cartao(c, 110, y, 760, sh, YEL, "#1b1030", 30); sl.forEach((l, i) => texto(c, l, cx, y + 16 + 52 + i * 66, ajusta(c, l, 720, 54), "#1b1030")); }
   c.restore();
 }
 const STOP = /^(de|do|da|dos|das|e|o|a|os|as|no|na|nos|nas|com|que|pra|para|em|um|uma|por|ou|se|ao|aos|à|é)$/i;
@@ -104,7 +126,7 @@ function personagem(c, x, y, s, pose, t, fala, opc = {}) {
   c.save(); c.translate(hx, hy); if (tri) c.rotate(-0.06);
   linhaGrossa(c, [[0, 90], [0, 130]], 40, SKIN);
   for (const sx of [-1, 1]) { c.fillStyle = SKIN2; c.strokeStyle = INK; c.lineWidth = 6; c.beginPath(); c.arc(sx * 122, 6, 26, 0, 7); c.fill(); c.stroke(); }
-  c.fillStyle = SKIN; c.beginPath(); c.arc(0, 0, 122, 0, 7); c.fill(); c.lineWidth = 7; c.stroke();
+  c.fillStyle = SKIN; c.beginPath(); c.arc(0, 0, 122, 0, 7); c.fill(); if (opc.tremer) { c.fillStyle = `rgba(255,45,35,${0.3 + 0.12 * Math.sin(t * 9)})`; c.beginPath(); c.arc(0, 0, 122, 0, 7); c.fill(); } c.lineWidth = 7; c.strokeStyle = INK; c.stroke();
   // cabelo
   c.fillStyle = "#4a2b1a"; c.beginPath(); c.arc(0, 0, 126, Math.PI * 1.02, Math.PI * 1.98); c.quadraticCurveTo(70, -70, 20, -76); c.quadraticCurveTo(-60, -60, -126, 0); c.closePath(); c.fill(); c.stroke();
   c.beginPath(); c.arc(26, -134, 34, 0, 7); c.fill(); c.stroke();
@@ -128,7 +150,8 @@ function personagem(c, x, y, s, pose, t, fala, opc = {}) {
   else if (tri) { c.beginPath(); c.arc(0, 98, 30, Math.PI * 1.15, Math.PI * 1.85); c.stroke(); }
   else if (cho) { c.fillStyle = "#6b1f2a"; c.beginPath(); c.ellipse(0, 80, 20, 28, 0, 0, 7); c.fill(); c.stroke(); }
   else { c.beginPath(); c.arc(0, 66, 36, 0.15 * Math.PI, 0.85 * Math.PI); c.stroke(); }
-  if (tri) { const q = (t * 1.4) % 1; c.fillStyle = "#5dc4ff"; c.strokeStyle = INK; c.lineWidth = 4; c.beginPath(); c.ellipse(-70, 44 + q * 90, 11, 17, 0, 0, 7); c.fill(); c.stroke(); }
+  if (opc.tremer) for (let i = 0; i < 3; i++) { const q = (t * 1.3 + i / 3) % 1, sx2 = i === 1 ? 118 : -108 - i * 6; c.fillStyle = "#5dc4ff"; c.strokeStyle = INK; c.lineWidth = 4; c.globalAlpha = 1 - q * 0.6; c.beginPath(); c.ellipse(sx2, -70 + q * 150, 12, 18, 0, 0, 7); c.fill(); c.stroke(); c.globalAlpha = 1; }
+  if (tri && !opc.tremer) { const q = (t * 1.4) % 1; c.fillStyle = "#5dc4ff"; c.strokeStyle = INK; c.lineWidth = 4; c.beginPath(); c.ellipse(-70, 44 + q * 90, 11, 17, 0, 0, 7); c.fill(); c.stroke(); }
   c.restore(); c.restore();
 }
 function fotoCaixa(c, img, x, y, w, h) {
@@ -138,7 +161,7 @@ function fotoCaixa(c, img, x, y, w, h) {
 
 /* ---------- cenas de metáfora (ok=false: o problema; ok=true: resolvido) ---------- */
 function barra(c, x, y, w, h, p, cor, fundo = "rgba(0,0,0,.35)") { rr(c, x, y, w, h, h / 2); c.fillStyle = fundo; c.fill(); if (p > 0.01) { c.save(); rr(c, x, y, w, h, h / 2); c.clip(); c.fillStyle = cor; c.fillRect(x, y, w * lim(p), h); c.restore(); } rr(c, x, y, w, h, h / 2); c.lineWidth = 5; c.strokeStyle = "#fff"; c.stroke(); }
-function selo(c, txt, x, y, rot, cor, k) { if (k <= 0) return; c.save(); c.translate(x, y); c.rotate(rot); const a = back(k); c.scale(a, a); c.font = `900 78px ${FONTE}`; const w = c.measureText(txt).width + 70; cartao(c, -w / 2, -60, w, 120, cor === RED ? "#fff" : "#fff", "#1b1030", 22); texto(c, txt, 0, 26, 78, cor === GREEN ? "#0c8f48" : "#c4202f"); c.restore(); }
+function selo(c, txt, x, y, rot, cor, k) { if (k <= 0 || ST.limpo) return; c.save(); c.translate(x, y); c.rotate(rot); const a = back(k); c.scale(a, a); c.font = `900 78px ${FONTE}`; const w = c.measureText(txt).width + 70; cartao(c, -w / 2, -60, w, 120, cor === RED ? "#fff" : "#fff", "#1b1030", 22); texto(c, txt, 0, 26, 78, cor === GREEN ? "#0c8f48" : "#c4202f"); c.restore(); }
 
 const META = {
   placa(c, k, t, ok, o, M) {
@@ -256,10 +279,21 @@ function puff(c, x, y, k, esc = 1) {
 /* reação do personagem: raiva/suor quando é problema, brilho quando resolveu */
 function reacao(c, x, y, ok, t) {
   if (ok) { emoji(c, "✨", x + 110, y - 60 + Math.sin(t * 5) * 8, 70); emoji(c, "✨", x - 100, y + 10 + Math.cos(t * 5) * 8, 54); }
-  else { const p = Math.sin(t * 8) > 0 ? 12 : 0; emoji(c, "💢", x + 90, y - 40, 80 + p); emoji(c, "💦", x - 100, y + 20 + Math.sin(t * 6) * 8, 60); }
+  else { const p = Math.sin(t * 8) > 0 ? 14 : 0; emoji(c, "💢", x + 120, y - 30, 96 + p); }
 }
 /* ---------- cenas ---------- */
+function produtoSolto(c, o, pack, M, k, t, escala, cx, cy, semPreco) {
+  const amazon = pack.flags.amazon_sem_foto_preco, preco = pack.oferta.preco, pct = pack.oferta.desconto_pct, fl = Math.sin(t * 1.8), sh = 1 - fl * 0.06;
+  c.save(); c.translate(cx, cy); const sc = escala * back(k); c.save(); c.scale(sc, sc); c.fillStyle = "rgba(25,28,80,.20)"; c.beginPath(); c.ellipse(0, 300, 250 * sh, 32 * sh, 0, 0, 7); c.fill(); c.restore();
+  c.scale(sc, sc); c.translate(0, fl * 14); c.rotate(Math.sin(t * 1.25) * 0.02);
+  c.save(); c.shadowColor = "rgba(25,28,80,.30)"; c.shadowBlur = 46; c.shadowOffsetY = 32; fotoCaixa(c, amazon ? null : M.foto, -340, -330, 680, 600); c.restore();
+  c.font = `900 46px ${FONTE}`; linhas(c, pack.oferta.nome_curto, 760).slice(0, 2).forEach((l, i) => texto(c, l, 0, 372 + i * 54, 46, "#1b1030"));
+  if (!semPreco) texto(c, preco != null ? brl(preco) : "VEJA O PREÇO NA LOJA", 0, 500, preco != null ? 104 : 54, "#6a2cff");
+  if (pct && preco != null && !semPreco) { c.save(); c.translate(320, -300); const pu = 1 + Math.sin(t * 6) * 0.05; c.scale(pu, pu); c.rotate(-0.2); c.fillStyle = RED; c.beginPath(); c.arc(0, 0, 92, 0, 7); c.fill(); c.strokeStyle = "#fff"; c.lineWidth = 6; c.stroke(); texto(c, `-${pct}%`, 0, 24, 62, "#fff"); c.restore(); }
+  c.restore();
+}
 function cenaProduto(c, o, pack, M, k, t, escala = 1, cx = W / 2, cy = 820, semPreco = false) {
+  if (ST.claro) return produtoSolto(c, o, pack, M, k, t, escala, cx, cy, semPreco);
   const amazon = pack.flags.amazon_sem_foto_preco, preco = pack.oferta.preco, pct = pack.oferta.desconto_pct;
   c.save(); c.translate(cx, cy + Math.sin(t * 1.8) * 16 * escala); const sc = escala * back(k); c.scale(sc, sc);
   c.transform(1, Math.sin(t * 1.4) * 0.012, Math.sin(t * 1.1) * 0.028, 1, 0, 0); c.rotate(Math.sin(t * 1.25) * 0.03); // tilt flutuante
@@ -277,14 +311,14 @@ function cenaSolucao(c, o, pack, M, k, t) {
   cenaProduto(c, o, pack, M, k, t, 0.92, W / 2, 850); selo(c, "ACHADO!", 250, 390, 0.12, GREEN, lim((k - 0.2) * 4));
 }
 function cenaLista(c, cena, k, t, tema) {
-  const it = cena.itens || [], n = Math.max(1, it.length), passo = Math.min(300, 1130 / n), alto = passo - 34, base = 350 + (1130 - n * passo) / 2;
+  const it = cena.itens || [], n = Math.max(1, it.length), passo = Math.min(300, 1130 / n), alto = passo - 34, base = ST.estilo === "tech" ? 340 + (1130 - n * passo) / 3 : 350 + (1130 - n * passo) / 2;
   const fx = cena.fixos || 0;
   it.forEach((x, i) => {
     const pr = i < fx ? 1 : lim(k * 2.4 * (n - fx) - (i - fx) * 0.9), e = ease(pr); if (e <= 0.01) return;
     const y = base + i * passo, dir = i % 2 ? 1 : -1, dx = (1 - e) * 1100 * dir, cor = x.cor || LIME;
     c.save(); c.globalAlpha = Math.min(1, e * 1.6); c.translate(dx, 0);
-    c.save(); c.shadowColor = "rgba(3,1,18,.55)"; c.shadowBlur = 50; c.shadowOffsetY = 24; rr(c, 80, y, 920, alto, 44); c.fillStyle = "rgba(16,13,46,.94)"; c.fill(); c.restore();
-    c.save(); rr(c, 80, y, 920, alto, 44); c.clip(); c.fillStyle = cor; c.fillRect(80, y, 18, alto); const gg = c.createLinearGradient(80, y, 1000, y); gg.addColorStop(0, "rgba(255,255,255,.10)"); gg.addColorStop(1, "rgba(255,255,255,0)"); c.fillStyle = gg; c.fillRect(80, y, 920, alto); c.restore();
+    const neon = ST.estilo === "tech"; c.save(); c.shadowColor = neon ? "rgba(57,255,136,.55)" : "rgba(3,1,18,.55)"; c.shadowBlur = neon ? 44 : 50; c.shadowOffsetY = neon ? 0 : 24; rr(c, 80, y, 920, alto, 44); c.fillStyle = "rgba(14,8,40,.94)"; c.fill(); c.restore(); if (neon) { rr(c, 80, y, 920, alto, 44); c.lineWidth = 5; c.strokeStyle = "#39ff88"; c.stroke(); }
+    c.save(); rr(c, 80, y, 920, alto, 44); c.clip(); c.fillStyle = neon ? "#39ff88" : cor; c.fillRect(80, y, 18, alto); const gg = c.createLinearGradient(80, y, 1000, y); gg.addColorStop(0, "rgba(255,255,255,.10)"); gg.addColorStop(1, "rgba(255,255,255,0)"); c.fillStyle = gg; c.fillRect(80, y, 920, alto); c.restore();
     emoji(c, x.ic || "✅", 185, y + alto / 2 + 32, 96);
     let fs = 60; c.font = `900 ${fs}px ${FONTE}`; let ls = linhas(c, x.t, 640); if (ls.length > 2) { fs = 48; c.font = `900 ${fs}px ${FONTE}`; ls = linhas(c, x.t, 640); } ls = ls.slice(0, 2);
     ls.forEach((l, j) => texto(c, l, 280, y + alto / 2 + fs * 0.34 + (j - (ls.length - 1) / 2) * (fs + 8), fs, "#fff", "left")); c.restore();
@@ -296,31 +330,43 @@ function cenaPreco(c, o, pack, M, k, t) {
   const ka = lim((k - 0.2) / 0.8), pk = lim((k - 0.3) / 0.7);
   if (ant && p.preco != null) { // preço antigo pequeno e riscado
     const a = ease(ka); c.save(); c.globalAlpha = a; const tx = "DE " + brl(ant); c.font = `900 56px ${FONTE}`; const w = c.measureText(tx).width;
-    texto(c, (o.loja || "").toUpperCase(), W / 2, 1070, 30, "rgba(255,255,255,.7)"); texto(c, tx, W / 2, 1132, 56, "rgba(255,255,255,.85)");
+    const mu = ST.claro ? "rgba(27,16,48,.6)" : "rgba(255,255,255,.7)"; texto(c, (o.loja || "").toUpperCase(), W / 2, 1070, 30, mu); texto(c, tx, W / 2, 1132, 56, ST.claro ? "rgba(27,16,48,.8)" : "rgba(255,255,255,.85)");
     c.strokeStyle = RED; c.lineWidth = 8; c.lineCap = "round"; c.beginPath(); c.moveTo(W / 2 - w / 2 - 10, 1114); c.lineTo(W / 2 - w / 2 - 10 + (w + 20) * ease(lim((ka - 0.3) * 2.5)), 1114 - 8 * ease(lim((ka - 0.3) * 2.5))); c.stroke(); c.restore();
-  } else if (o.loja) texto(c, (o.loja || "").toUpperCase(), W / 2, 1130, 34, "rgba(255,255,255,.75)");
+  } else if (o.loja) texto(c, (o.loja || "").toUpperCase(), W / 2, 1130, 34, ST.claro ? "rgba(27,16,48,.65)" : "rgba(255,255,255,.75)");
   // preço novo gigante com pop
   const ptxt = p.preco != null ? brl(p.preco) : "VEJA NA LOJA", fsz = ajusta(c, ptxt, 900, p.preco != null ? 210 : 110), sp = back(pk), pul = 1 + Math.sin(t * 4.2) * 0.015 * (pk >= 1 ? 1 : 0);
-  if (sp > 0.01) { c.save(); c.translate(W / 2, 1330); c.scale(sp * pul, sp * pul); c.font = `900 ${fsz}px ${FONTE}`; c.textAlign = "center"; c.lineJoin = "round"; c.lineWidth = Math.round(fsz * 0.14); c.strokeStyle = "#0a0615";
-    c.shadowColor = "rgba(182,242,61,.6)"; c.shadowBlur = 50; c.strokeText(ptxt, 0, 0); c.shadowColor = "transparent"; c.fillStyle = "#fff"; c.fillText(ptxt, 0, 0); c.restore(); }
+  if (sp > 0.01) { c.save(); c.translate(W / 2, 1330); c.scale(sp * pul, sp * pul); c.font = `900 ${fsz}px ${FONTE}`; c.textAlign = "center"; c.lineJoin = "round"; c.lineWidth = Math.round(fsz * 0.14); c.strokeStyle = ST.claro ? "#ffffff" : "#0a0615";
+    c.shadowColor = ST.claro ? "rgba(25,28,80,.35)" : "rgba(182,242,61,.6)"; c.shadowBlur = 50; c.strokeText(ptxt, 0, 0); c.shadowColor = "transparent"; c.fillStyle = ST.claro ? "#17a34a" : "#fff"; c.fillText(ptxt, 0, 0); c.restore(); }
   if (pct && p.preco != null) { const kk = lim((k - 0.45) * 3); if (kk > 0) { c.save(); c.translate(W / 2 + 300, 470); const pu = back(kk) * (1 + Math.sin(t * 6) * 0.07); c.scale(pu, pu); c.rotate(-0.16); c.shadowColor = "rgba(255,59,78,.7)"; c.shadowBlur = 40; c.fillStyle = RED; c.beginPath(); c.arc(0, 0, 112, 0, 7); c.fill(); c.shadowColor = "transparent"; c.lineWidth = 8; c.strokeStyle = "#fff"; c.stroke(); texto(c, `-${pct}%`, 0, 28, 78, "#fff"); c.restore(); } }
   if (p.cupom) { const kc = back(lim((k - 0.55) * 3)); if (kc > 0) { c.save(); c.translate(W / 2, 1430); c.scale(kc, kc); c.font = `900 48px ${FONTE}`; const tx = "CUPOM  " + p.cupom, w = c.measureText(tx).width + 90; cartao(c, -w / 2, -50, w, 100, YEL, "#1b1030", 50); texto(c, tx, 0, 17, 48, "#1b1030"); c.restore(); } }
 }
 function cenaVeredito(c, o, pack, M, k, t, cena) {
-  const v = cena.veredito || { t: "PODE", cor: GREEN, ic: "✓" }, a = back(lim(k * 2));
-  c.save(); c.translate(W / 2, 360); c.scale(a, a); c.font = `900 150px ${FONTE}`; c.lineWidth = 24; c.strokeStyle = "#0a0615"; c.lineJoin = "round"; c.textAlign = "center"; c.strokeText(v.t, 0, 0); c.fillStyle = v.cor; c.fillText(v.t, 0, 0); c.restore();
-  cenaProduto(c, o, pack, M, 1, t, 0.5, W / 2, 740); const y0 = 1000, rows = cena.linhas || [];
-  rows.forEach((r, i) => { const aa = back(lim(k * 3 - i * 0.4)); if (aa <= 0) return; c.save(); c.translate(W / 2, y0 + i * 108 + 45); c.scale(aa, aa); c.translate(-W / 2, -y0 - i * 108 - 45); cartao(c, 120, y0 + i * 108, 840, 92, "#fff", null, 24); emoji(c, r[0], 190, y0 + i * 108 + 64, 52); texto(c, r[1], 250, y0 + i * 108 + 60, 36, "#44476b", "left", "800"); texto(c, r[2], 930, y0 + i * 108 + 62, 44, "#1b1030", "right"); c.restore(); });
-  c.save(); c.translate(W / 2 + 230, 560); const s2 = back(lim((k - 0.3) * 3)); c.scale(s2, s2); c.fillStyle = v.cor; c.beginPath(); c.arc(0, 0, 66, 0, 7); c.fill(); c.strokeStyle = "#fff"; c.lineWidth = 9; c.stroke(); texto(c, v.ic, 0, 34, 96, "#fff"); c.restore();
+  const v = cena.veredito || { t: "PODE", cor: GREEN, ic: "✓" }, a = back(lim(k * 2.2)), rows = (cena.linhas || []).slice(0, 3), ok = v.ic === "✓", no = v.ic === "✗", cor = no ? "#e5283c" : ok ? "#17b862" : v.cor;
+  c.save(); c.translate(W / 2, 450); const pul = 1 + Math.sin(t * 4) * 0.02; c.scale(a * pul, a * pul);
+  c.shadowColor = rgba(mixc(cor.length === 7 ? cor : "#17b862", "#000000", 0), 0.55); c.shadowBlur = 60; c.shadowOffsetY = 26; c.fillStyle = cor; c.beginPath(); c.arc(0, 0, 175, 0, 7); c.fill(); c.shadowColor = "transparent"; c.lineWidth = 14; c.strokeStyle = "#fff"; c.stroke();
+  c.strokeStyle = "#fff"; c.lineWidth = 38; c.lineCap = "round"; c.lineJoin = "round";
+  if (ok) { c.beginPath(); c.moveTo(-72, 6); c.lineTo(-18, 62); c.lineTo(78, -58); c.stroke(); } else if (no) { c.beginPath(); c.moveTo(-60, -60); c.lineTo(60, 60); c.moveTo(60, -60); c.lineTo(-60, 60); c.stroke(); } else texto(c, v.ic, 0, 52, 170, "#fff");
+  c.restore();
+  const ta = back(lim(k * 2 - 0.3)); if (ta > 0.01) { c.save(); c.translate(W / 2, 740); c.scale(ta, ta); c.font = `900 118px ${FONTE}`; c.textAlign = "center"; c.lineJoin = "round"; c.lineWidth = 22; c.strokeStyle = "#fff"; c.strokeText(v.t, 0, 0); c.fillStyle = cor; c.fillText(v.t, 0, 0); c.restore(); }
+  cenaProduto(c, o, pack, M, lim((k - 0.15) * 3), t, 0.4, W / 2, 1030, true);
+  const y0 = 1230; rows.forEach((r, i) => { const aa = back(lim(k * 3 - 0.5 - i * 0.35)); if (aa <= 0) return; const y = y0 + i * 98; c.save(); c.translate(W / 2, y + 40); c.scale(aa, aa); c.translate(-W / 2, -y - 40);
+    c.save(); c.shadowColor = "rgba(25,28,80,.22)"; c.shadowBlur = 30; c.shadowOffsetY = 12; rr(c, 150, y, 780, 82, 41); c.fillStyle = "#fff"; c.fill(); c.restore();
+    emoji(c, r[0], 215, y + 57, 46); texto(c, r[1], 275, y + 55, 34, "#6b6f94", "left", "800"); texto(c, r[2], 890, y + 57, 40, "#1b1030", "right"); c.restore(); });
 }
 function cenaVersus(c, o, pack, M, k, t, cena) {
   const B = pack.versus, A = pack.oferta; if (!B) return;
-  cartao(c, 70, 330, 940, 130, "rgba(14,12,40,.92)", LIME, 32); texto(c, cena.rotulo || "PREÇO", 110, 410, 38, LIME, "left");
-  const bx = 440, bw = 520, pa = A.preco || 0, pb = B.preco || 0, mx = Math.max(pa, pb, 1); barra(c, bx, 360, bw, 28, ease(k) * pa / mx, pa <= pb ? GREEN : RED); barra(c, bx, 405, bw, 28, ease(k) * pb / mx, pb < pa ? GREEN : RED);
-  const lados = [[A, M.foto, 70], [B, M.fotoB, 560]];
-  lados.forEach(([x, img, px], i) => { const a = back(lim(k * 2.4 - i * 0.3)); c.save(); c.translate(px + 225, 850); c.scale(a, a); cartao(c, -225, -330, 450, 700, "#fff", (i === 0 ? pa <= pb : pb < pa) && k > 0.6 ? GREEN : "#1b1030", 40); fotoCaixa(c, img, -200, -300, 400, 330); c.font = `900 36px ${FONTE}`; linhas(c, x.nome_curto, 400).slice(0, 3).forEach((l, j) => texto(c, l, 0, 80 + j * 42, 36, "#1b1030")); texto(c, x.preco != null ? brl(x.preco) : "—", 0, 300, 68, "#6a2cff"); texto(c, (x.loja || "").toUpperCase(), 0, 350, 30, "#8a8db0"); c.restore(); });
-  const sv = back(lim(k * 2 - 0.3)); c.save(); c.translate(W / 2, 830); c.scale(sv, sv); c.fillStyle = YEL; c.strokeStyle = "#1b1030"; c.lineWidth = 8; c.beginPath(); c.arc(0, 0, 68, 0, 7); c.fill(); c.stroke(); texto(c, "VS", 0, 24, 66, "#1b1030"); c.restore();
-  if (k > 0.65 && pa && pb && pa !== pb) { const venceA = pa < pb; selo(c, "MAIS BARATO", venceA ? 295 : 785, 1240, venceA ? -0.05 : 0.05, GREEN, lim((k - 0.65) * 4)); texto(c, "DIFERENÇA: " + brl(Math.abs(pa - pb)), W / 2, 1345, 58, YEL); }
+  const pa = A.preco || 0, pb = B.preco || 0, venceA = pa <= pb, dif = Math.abs(pa - pb);
+  [[A, M.foto, 250, venceA], [B, M.fotoB, 830, !venceA]].forEach(([x, img, cx, vence], i) => {
+    const a = back(lim(k * 2.4 - i * 0.3)); if (a <= 0.01) return; const fl = Math.sin(t * 1.8 + i) * 10; c.save(); c.translate(cx, 800 + fl); c.scale(a, a);
+    c.save(); c.shadowColor = vence && k > 0.6 ? "rgba(57,255,136,.45)" : "rgba(0,0,0,.6)"; c.shadowBlur = 50; c.shadowOffsetY = 24; rr(c, -215, -330, 430, 470, 50); c.fillStyle = "#1a2030"; c.fill(); c.restore();
+    c.save(); rr(c, -215, -330, 430, 470, 50); c.clip(); c.fillStyle = "#f1f2fc"; c.fillRect(-215, -330, 430, 470); fotoCaixa(c, img, -205, -320, 410, 450); c.restore();
+    if (vence && k > 0.6) { rr(c, -215, -330, 430, 470, 50); c.lineWidth = 6; c.strokeStyle = "#39ff88"; c.stroke(); }
+    c.font = `900 38px ${FONTE}`; linhas(c, x.nome_curto, 420).slice(0, 2).forEach((l, j) => texto(c, l, 0, 200 + j * 44, 38, "#fff"));
+    const pt = x.preco != null ? brl(x.preco) : "—"; texto(c, pt, 0, 322, ajusta(c, pt, 420, 70), vence && k > 0.6 ? "#39ff88" : "#c9d1e6");
+    if (vence && k > 0.6) { const q = back(lim((k - 0.6) * 4)); c.save(); c.translate(0, -352); c.scale(q, q); rr(c, -110, -34, 220, 68, 34); c.fillStyle = "#39ff88"; c.fill(); texto(c, "MAIS BARATO", 0, 12, 27, "#0d1117"); c.restore(); }
+    c.restore(); });
+  const sv = back(lim(k * 2 - 0.2)); if (sv > 0.01) { c.save(); c.translate(W / 2, 800); const pu = 1 + Math.sin(t * 5) * 0.05; c.rotate(-0.08); c.scale(sv * pu, sv * pu); c.font = `900 150px ${FONTE}`; c.textAlign = "center"; c.lineJoin = "round"; const g = c.createLinearGradient(0, -150, 0, 40); g.addColorStop(0, "#ffe14a"); g.addColorStop(1, "#ff2d87"); c.shadowColor = "rgba(255,45,135,.8)"; c.shadowBlur = 50; c.lineWidth = 26; c.strokeStyle = "#0d1117"; c.strokeText("VS", 0, 44); c.shadowColor = "transparent"; c.fillStyle = g; c.fillText("VS", 0, 44); c.restore(); }
+  const bq = back(lim(k * 2.2 - 0.4)); if (bq > 0.01) { const tx = cena.rotulo === "DIFERENÇA" && dif >= 0.5 ? "DIFERENÇA: " + brl(dif) : "QUAL COMPENSA?"; c.save(); c.translate(W / 2, 1335); c.rotate(-0.04); c.scale(bq, bq); c.save(); c.shadowColor = "rgba(229,40,60,.5)"; c.shadowBlur = 40; rr(c, -460, -62, 920, 124, 20); c.fillStyle = "#e5283c"; c.fill(); c.restore(); texto(c, tx, 0, 22, ajusta(c, tx, 840, 70), "#fff"); c.restore(); }
 }
 function cenaCTA(c, o, pack, t, k, tema) {
   const a = back(lim(k * 2)); c.save(); c.translate(W / 2, 520); c.scale(a, a);
@@ -337,23 +383,25 @@ function desenho(pack, o, M) {
     const cenas = h.cenas; t = Math.min(Math.max(0, t || 0), h.duracao_s - 0.01);
     let i = cenas.findIndex(x => t >= x.inicio_s && t < x.fim_s); if (i < 0) i = cenas.length - 1;
     const cena = cenas[i], dt = t - cena.inicio_s, k = lim(dt / Math.max(0.3, cena.fim_s - cena.inicio_s)), fala = dt > 0.1 && dt < (cena.voz_s || 9) + 0.15, tp = cena.tipo;
-    fundo(c, cena.pal || "quente", t, tp === "gancho" || tp === "cta" || tp === "dialogo");
+    const mod = h.modelo, estilo = mod === "pode" ? "pode" : mod === "versus" ? "versus" : (mod === "regras" || mod === "pecas" || tp === "lista" || tp === "regra") ? "tech" : "historia";
+    ST.estilo = estilo; ST.claro = estilo === "pode"; ST.limpo = false;
+    fundo(c, cena.pal || "quente", t, (tp === "gancho" || tp === "cta" || tp === "dialogo") && estilo !== "pode", estilo);
     if (M.marca) { c.globalAlpha = .9; c.drawImage(M.marca, W - 150, 60, 88, 88); c.globalAlpha = 1; }
     if (tp === "gancho") {
       const mf = cena.meta && META[cena.meta];
       if (mf && cena.meta === "raiva") { c.save(); c.translate(W / 2, 560); c.scale(1.18, 1.18); mf(c, lim(dt / 0.6), t, false, o, M, cena); c.restore(); }
-      else if (mf) { c.save(); c.translate(740, 700); c.scale(0.8, 0.8); mf(c, lim(dt / 0.6), t, false, o, M, cena); c.restore(); personagem(c, 270, 1430, 0.85, cena.pose || "triste", t, fala, { tremer: true }); reacao(c, 270, 700, false, t); }
-      else personagem(c, W / 2, 1420, 0.9, cena.pose || "triste", t, fala, { tremer: true });
+      else if (mf) { c.save(); c.translate(735, 820); c.scale(1.0, 1.0); ST.limpo = true; mf(c, lim(dt / 0.6), t, false, o, M, cena); ST.limpo = false; c.restore(); personagem(c, 270, 1490, 1.02, cena.pose || "triste", t, fala, { tremer: true }); reacao(c, 270, 640, false, t); }
+      else personagem(c, W / 2, 1510, 1.12, cena.pose || "triste", t, fala, { tremer: true });
       titulo(c, cena.titulo, cena.sub, lim(dt / 0.45));
     }
     else if (tp === "meta") {
       titulo(c, cena.titulo, cena.sub, lim(dt / 0.45)); const f = META[cena.meta] || META.pergunta, rv = cena.meta === "raiva";
-      c.save(); if (rv) { c.translate(W / 2, 560); c.scale(1.18, 1.18); } else { c.translate(690, 700); c.scale(0.98, 0.98); } f(c, k, t, !!cena.ok, o, M, cena); c.restore();
-      if (!rv) { personagem(c, 245, 1500, 0.78, cena.ok ? "feliz" : (cena.alt ? "triste" : "choque"), t, fala, { tremer: !cena.ok }); reacao(c, 245, 880, !!cena.ok, t); }
+      c.save(); if (rv) { c.translate(W / 2, 560); c.scale(1.18, 1.18); } else { c.translate(735, 800); c.scale(1.12, 1.12); } ST.limpo = true; f(c, k, t, !!cena.ok, o, M, cena); ST.limpo = false; c.restore();
+      if (!rv) { personagem(c, 270, 1490, 1.02, cena.ok ? "feliz" : (cena.alt ? "triste" : "choque"), t, fala, { tremer: !cena.ok }); reacao(c, 270, 640, !!cena.ok, t); }
     }
     else if (tp === "solucao") {
       titulo(c, cena.titulo || "A SOLUÇÃO", cena.sub, lim(dt / 0.45)); const mf = cena.meta && META[cena.meta], T1 = Math.min(1.0, 0.3 * (cena.fim_s - cena.inicio_s));
-      if (mf && dt < T1 + 0.15) { const rv = cena.meta === "raiva"; c.save(); if (rv) { c.translate(W / 2, 560); c.scale(1.18, 1.18); } else { c.translate(690, 700); c.scale(0.98, 0.98); } mf(c, 1, t, false, o, M, cena); c.restore(); if (!rv) { personagem(c, 245, 1500, 0.78, "triste", t, fala, { tremer: true }); reacao(c, 245, 880, false, t); } }
+      if (mf && dt < T1 + 0.15) { const rv = cena.meta === "raiva"; c.save(); if (rv) { c.translate(W / 2, 560); c.scale(1.18, 1.18); } else { c.translate(735, 800); c.scale(1.12, 1.12); } ST.limpo = true; mf(c, 1, t, false, o, M, cena); ST.limpo = false; c.restore(); if (!rv) { personagem(c, 270, 1490, 1.02, "triste", t, fala, { tremer: true }); reacao(c, 270, 640, false, t); } }
       if (!mf || dt >= T1 + 0.1) cenaSolucao(c, o, pack, M, lim((dt - (mf ? T1 + 0.1 : 0)) / 0.5), t);
       if (mf && dt >= T1 && dt < T1 + 0.7) puff(c, W / 2, 800, (dt - T1) / 0.7, 1.5);
     }

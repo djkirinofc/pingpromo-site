@@ -230,8 +230,8 @@ function linhasDoModelo(modelo, x) {
     if (amazon || !temPreco) { ver = { t: "CONFIRA", cor: "#ff9a3d", ic: "?" }; fv = "Vale a pena? Depende. Confere o preço direto na página antes de decidir."; }
     else if (pct >= 20) { ver = { t: "PODE", cor: "#1fcf6a", ic: "✓" }; fv = `Vale a pena? Pode. Tá bem abaixo do que costuma custar. ${fecha}`; }
     else if (pct >= 8) { ver = { t: "VALE VER", cor: "#ffd23f", ic: "!" }; fv = `Vale a pena? Dá pra olhar. O desconto é pequeno, então compara antes. Se o preço servir, ${F ? "a ficha ajuda" : `ele ${b[0]} e ${b[1]}`}.`; }
-    else { ver = { t: "COMPARE", cor: "#ff9a3d", ic: "?" }; fv = `Vale a pena? Não pode. Pelo menos não agora. Não tem desconto que chame atenção, então olha outras opções de ${A.objeto}.`; }
-    const rows = [["💰", "Preço hoje", temPreco ? brl(o.preco) : "ver na loja"]]; if (pct) rows.push(["🏷️", "Desconto", `-${pct}%`]); if (loja) rows.push(["🏬", "Loja", loja]); if (cupom) rows.push(["🎟️", "Cupom", cupom]);
+    else { ver = { t: "NÃO PODE", cor: "#e5283c", ic: "✗" }; fv = `Vale a pena? Não pode. Pelo menos não agora. Não tem desconto que chame atenção, então olha outras opções de ${A.objeto}.`; }
+    const rows = [["💰", "Preço", temPreco ? brl(o.preco) : "ver na loja"], ["🏷️", "Desconto", pct ? `-${pct}%` : "sem desconto"], ["✅", "Condição", cupom ? "com cupom" : /sem juros/i.test(String(o.parcelamento || "")) ? "parcela sem juros" : (loja || "na loja")]];
     return [
       { q: "narrador", fala: [`Vale a pena? ${nome}. Presta atenção.`, `${nome}. Vale a pena? Bora ver.`, `Agora pensa comigo. ${nome}. Vale a pena?`][v % 3], tipo: "gancho", titulo: "VALE A PENA?", sub: A.objeto, pose: "choque", pal: "roxo" },
       { q: "narrador", fala: preco, tipo: "preco", titulo: "O PREÇO", pal: "roxo" },
