@@ -34,9 +34,9 @@ function fundo(c, pal, t, chao) {
 /* ---------- títulos e legenda ---------- */
 function titulo(c, t, sub, k) {
   if (!t) return; c.save(); const a = back(k); c.translate(W / 2, 150); c.scale(a, a); c.translate(-W / 2, -150);
-  c.font = `900 66px ${FONTE}`; const ls = linhas(c, String(t).toUpperCase(), 820).slice(0, 2), h = ls.length * 78 + 40;
-  cartao(c, 90, 90, 900, h, "#fff", "#1b1030", 34); ls.forEach((l, i) => texto(c, l, W / 2, 90 + 20 + 62 + i * 78, 66, "#1b1030"));
-  if (sub) { c.font = `900 54px ${FONTE}`; const sl = linhas(c, String(sub).toUpperCase(), 760).slice(0, 2), sh = sl.length * 66 + 34, y = 90 + h + 18; cartao(c, 150, y, 780, sh, YEL, "#1b1030", 30); sl.forEach((l, i) => texto(c, l, W / 2, y + 16 + 52 + i * 66, 54, "#1b1030")); }
+  c.font = `900 66px ${FONTE}`; const ls = linhas(c, String(t).toUpperCase(), 740).slice(0, 2), h = ls.length * 78 + 40, cx = 490;
+  cartao(c, 60, 90, 860, h, "#fff", "#1b1030", 34); ls.forEach((l, i) => texto(c, l, cx, 90 + 20 + 62 + i * 78, ajusta(c, l, 780, 66), "#1b1030"));
+  if (sub) { c.font = `900 54px ${FONTE}`; const sl = linhas(c, String(sub).toUpperCase(), 700).slice(0, 2), sh = sl.length * 66 + 34, y = 90 + h + 18; cartao(c, 110, y, 760, sh, YEL, "#1b1030", 30); sl.forEach((l, i) => texto(c, l, cx, y + 16 + 52 + i * 66, ajusta(c, l, 720, 54), "#1b1030")); }
   c.restore();
 }
 function legenda(c, cena, t) {
@@ -44,10 +44,10 @@ function legenda(c, cena, t) {
   const dur = Math.max(0.6, cena.voz_s || (cena.fim_s - cena.inicio_s - 0.3)), p = lim((t - cena.inicio_s - 0.12) / dur), peso = pal.map(x => 1 + x.length * 0.45), tot = peso.reduce((a, b) => a + b, 0);
   let acc = 0, ativo = pal.length - 1; for (let i = 0; i < pal.length; i++) { acc += peso[i] / tot; if (p <= acc) { ativo = i; break; } }
   // grupos de até 4 palavras, quebrando em pontuação
-  const grupos = []; let g = []; pal.forEach((w, i) => { g.push(i); if (g.length >= 4 || /[.,?!:;]$/.test(w) && g.length >= 2) { grupos.push(g); g = []; } }); if (g.length) { if (g.length === 1 && grupos.length) grupos[grupos.length - 1].push(g[0]); else grupos.push(g); }
+  const grupos = []; let g = []; pal.forEach((w, i) => { g.push(i); const n = g.reduce((s, j) => s + pal[j].length, 0); if (g.length >= 4 || n >= 20 || /[.,?!:;]$/.test(w) && g.length >= 2) { grupos.push(g); g = []; } }); if (g.length) { if (g.length === 1 && grupos.length && grupos[grupos.length - 1].length < 3) grupos[grupos.length - 1].push(g[0]); else grupos.push(g); }
   const gr = grupos.find(x => x.includes(ativo)) || grupos[0], txt = gr.map(i => pal[i].toUpperCase().replace(/[.,;]$/, ""));
-  let fs = 84; c.font = `900 ${fs}px ${FONTE}`; const esp = 24, larg = () => txt.reduce((s, w) => s + c.measureText(w).width, 0) + esp * (txt.length - 1);
-  while (fs > 36 && larg() > 960) { fs -= 4; c.font = `900 ${fs}px ${FONTE}`; }
+  let fs = 84; c.font = `900 ${fs}px ${FONTE}`; const esp = 22, larg = () => txt.reduce((s, w) => s + c.measureText(w).width, 0) + esp * (txt.length - 1);
+  while (fs > 28 && larg() > 940) { fs -= 4; c.font = `900 ${fs}px ${FONTE}`; }
   let x = W / 2 - larg() / 2; const y = 1600; c.save(); c.textAlign = "left"; c.lineJoin = "round"; c.lineWidth = Math.round(fs * 0.2); c.strokeStyle = "#0a0615";
   gr.forEach((idx, j) => { const w = txt[j]; c.strokeText(w, x, y); c.fillStyle = idx === ativo ? YEL : "#fff"; c.fillText(w, x, y); x += c.measureText(w).width + esp; }); c.restore();
 }
@@ -198,6 +198,28 @@ META.sinal = (c, k, t, ok) => {
   selo(c, ok ? "✓ SINAL FORTE" : "SINAL FRACO", 0, 600, ok ? 0.03 : -0.05, ok ? GREEN : RED, lim((k - 0.3) * 3));
 };
 META.escudo = (c, k, t, ok, o) => { emoji(c, "🛡️", 0, 330, 300 * back(k)); selo(c, "SEGURO BARATO", 0, 560, -0.04, GREEN, lim((k - 0.3) * 3)); };
+META.raiva = (c, k, t, ok, o, M) => {
+  const tr = !ok && Math.sin(t * 13) > 0.2, sh = ok ? 0 : (tr ? 1 : 0) * (Math.sin(t * 60) * 7);
+  c.save(); c.translate(0, 120);
+  // personagem sentado atrás da mesa
+  personagem(c, -250, 760, 0.82, ok ? "feliz" : "choque", t, false);
+  // mesa
+  c.save(); c.translate(0, sh * 0.6); cartao(c, -470, 470, 940, 60, "#9a6a3a", INK, 16); c.fillStyle = "#7d5329"; c.fillRect(-440, 530, 60, 230); c.fillRect(380, 530, 60, 230);
+  // monitor
+  cartao(c, -60 + sh, 40, 460, 330, "#14122e", INK, 26); c.fillStyle = ok ? "#103d2a" : "#1e2a6b"; rr(c, -40 + sh, 60, 420, 290, 14); c.fill();
+  if (ok) { texto(c, "PRONTO!", 170 + sh, 190, 64, GREEN); texto(c, "✓", 170 + sh, 300, 110, GREEN); }
+  else { emoji(c, "⏳", 170 + sh, 170, 90); barra(c, -10 + sh, 215, 360, 34, 0.22 + 0.04 * Math.sin(t * 2), YEL); texto(c, "NÃO RESPONDE", 170 + sh, 320, 40, tr ? RED : "#ffd0d6"); }
+  c.fillStyle = "#2a2750"; c.fillRect(150 + sh, 370, 40, 100); c.fillRect(100 + sh, 455, 140, 18);
+  c.restore();
+  if (!ok) {
+    // punho batendo na mesa
+    const b = Math.abs(Math.sin(t * 6.5)), py = 330 + b * 120; emoji(c, "👊", -70, py, 120);
+    if (b > 0.8) { emoji(c, "💥", -70, 480, 100); }
+    emoji(c, "💢", -330, 330 + Math.sin(t * 8) * 8, 90 + (tr ? 14 : 0));
+    for (let i = 0; i < 3; i++) emoji(c, "💨", -430 + i * 60, 520 - ((t * 120 + i * 70) % 220), 50);
+  } else { emoji(c, "✨", -380, 340 + Math.sin(t * 5) * 10, 90); emoji(c, "✨", 400, 300 + Math.cos(t * 5) * 10, 70); }
+  c.restore();
+};
 META.pergunta = (c, k, t) => { texto(c, "?", 0, 400 + Math.sin(t * 5) * 14, 420, YEL); };
 
 /* ---------- cenas ---------- */
@@ -220,8 +242,8 @@ function cenaLista(c, cena, k, t, tema) {
 }
 function cenaPreco(c, o, pack, M, k, t) {
   const p = pack.oferta, ant = p.preco_antigo; cartao(c, 70, 330, 940, 190, "rgba(14,12,40,.9)", LIME, 36);
-  texto(c, (o.loja || "OFERTA").toUpperCase(), 130, 395, 40, LIME, "left"); texto(c, p.preco != null ? brl(p.preco) : "VEJA NA LOJA", 130, 480, 96, "#fff", "left");
-  barra(c, 560, 430, 390, 40, p.preco != null && ant ? ease(k) * (p.preco / ant) : ease(k) * 0.9, p.desconto_pct ? GREEN : YEL); if (ant) texto(c, brl(ant), 950, 400, 36, "#ffd0d6", "right");
+  texto(c, (o.loja || "OFERTA").toUpperCase(), 130, 395, 40, LIME, "left"); { const ptxt = p.preco != null ? brl(p.preco) : "VEJA NA LOJA"; texto(c, ptxt, 130, 480, ajusta(c, ptxt, 480, 96), "#fff", "left"); }
+  barra(c, 660, 430, 290, 40, p.preco != null && ant ? ease(k) * (p.preco / ant) : ease(k) * 0.9, p.desconto_pct ? GREEN : YEL); if (ant) texto(c, brl(ant), 950, 400, 36, "#ffd0d6", "right");
   cenaProduto(c, o, pack, M, back(k) > 0 ? 1 : 0, t, 0.72, W / 2, 950);
   if (p.cupom) { cartao(c, 270, 1290, 540, 96, YEL, "#1b1030", 28); texto(c, "CUPOM: " + p.cupom, W / 2, 1356, 50, "#1b1030"); }
 }
@@ -243,10 +265,10 @@ function cenaVersus(c, o, pack, M, k, t, cena) {
 }
 function cenaCTA(c, o, pack, t, k, tema) {
   const a = back(lim(k * 2)); c.save(); c.translate(W / 2, 520); c.scale(a, a);
-  cartao(c, -420, -160, 840, 320, "#fff", "#1b1030", 44); texto(c, "ACHE NA", 0, -60, 62, "#1b1030"); texto(c, "PINGPROMO BR", 0, 50, 104, ORANGE); texto(c, "pingpromobr.com.br", 0, 120, 44, "#6a2cff"); c.restore();
+  cartao(c, -420, -160, 840, 320, "#fff", "#1b1030", 44); texto(c, "ACHE NA", 0, -60, 62, "#1b1030"); texto(c, "PINGPROMO BR", 0, 50, ajusta(c, "PINGPROMO BR", 760, 104), ORANGE); texto(c, "pingpromobr.com.br", 0, 120, 44, "#6a2cff"); c.restore();
   ["Telegram", "WhatsApp", "Discord"].forEach((n, i) => { const q = back(lim(k * 3 - 0.6 - i * 0.25)); if (q <= 0) return; c.save(); c.translate(190 + i * 350, 800); c.scale(q, q); cartao(c, -150, -50, 300, 100, "#fff", "#1b1030", 50); texto(c, n, 0, 14, 40, "#1b1030"); c.restore(); });
   const pb = 1 + Math.sin(t * 6) * 0.04; c.save(); c.translate(W / 2, 1000); c.scale(pb, pb); cartao(c, -380, -70, 760, 140, RED, "#fff", 70); texto(c, "ENTRA E CONFERE", 0, 26, 64, "#fff"); c.restore();
-  c.fillStyle = "rgba(255,255,255,.85)"; c.font = `700 28px ${FONTE}`; c.textAlign = "center"; c.fillText("Preço e estoque podem mudar. Posso receber comissão pelas compras.", W / 2, 1800); c.fillText("PingPromo • por Tacet", W / 2, 1850);
+  c.fillStyle = "rgba(255,255,255,.85)"; c.font = `700 28px ${FONTE}`; c.textAlign = "center"; const l1 = "Preço e estoque podem mudar. Posso receber comissão pelas compras."; c.font = `700 ${ajusta(c, l1, 980, 28, "700")}px ${FONTE}`; c.fillText(l1, W / 2, 1800); c.font = `700 28px ${FONTE}`; c.fillText("PingPromo • por Tacet", W / 2, 1850);
 }
 
 /* ---------- desenho principal ---------- */
@@ -259,7 +281,7 @@ function desenho(pack, o, M) {
     fundo(c, cena.pal || "quente", t, tp === "gancho" || tp === "cta" || tp === "dialogo");
     if (M.marca) { c.globalAlpha = .9; c.drawImage(M.marca, W - 150, 60, 88, 88); c.globalAlpha = 1; }
     if (tp === "gancho") { personagem(c, W / 2, 1420, 0.9, cena.pose || "triste", t, fala); titulo(c, cena.titulo, cena.sub, lim(dt / 0.45)); }
-    else if (tp === "meta") { titulo(c, cena.titulo, cena.sub, lim(dt / 0.45)); c.save(); c.translate(W / 2, 560); c.scale(1.18, 1.18); const f = META[cena.meta] || META.pergunta; f(c, k, t, !!cena.ok, o, M); c.restore(); personagem(c, 900, 1560, 0.42, cena.ok ? "feliz" : "choque", t, fala); }
+    else if (tp === "meta") { titulo(c, cena.titulo, cena.sub, lim(dt / 0.45)); c.save(); c.translate(W / 2, 560); c.scale(1.18, 1.18); const f = META[cena.meta] || META.pergunta; f(c, k, t, !!cena.ok, o, M); c.restore(); if (cena.meta !== "raiva") personagem(c, 900, 1560, 0.42, cena.ok ? "feliz" : "choque", t, fala); }
     else if (tp === "solucao") { titulo(c, cena.titulo || "A SOLUÇÃO", cena.sub, lim(dt / 0.45)); cenaSolucao(c, o, pack, M, lim(dt / 0.5), t); }
     else if (tp === "lista" || tp === "regra") { titulo(c, cena.titulo, cena.sub, lim(dt / 0.45)); cenaLista(c, cena, k, t); }
     else if (tp === "preco") { titulo(c, cena.titulo || "O PREÇO", null, lim(dt / 0.45)); c.save(); c.translate(0, 120); cenaPreco(c, o, pack, M, lim(dt / 0.6), t); c.restore(); }

@@ -1,5 +1,437 @@
 [
  {
+  "padrao": "^(?!.*(\\btv\\b|smartphone|celular|smartwatch|tablet|limpeza|lente|kindle)).*(camera.*(seguranca|wi.?fi|\\bip\\b)|tomada inteligente|lampada inteligente|interruptor.*(wi.?fi|inteligente)|\\btuya\\b|casa inteligente)",
+  "objeto": "dispositivo inteligente",
+  "art": "um",
+  "meta": "sinal",
+  "gancho": "E foi assim que eu saí de casa e fiquei na dúvida se deixei tudo ligado.",
+  "cartao": "E foi assim que saí na dúvida",
+  "conflito": [
+   "Sair de casa sem saber o que tá acontecendo ou se esqueceu a luz acesa dá uma agonia.",
+   "Ter que voltar correndo ou ficar ligando pra vizinho ninguém merece."
+  ],
+  "virada": "A solução é esse carinha aqui:",
+  "uso": "Você controla e acompanha tudo direto pelo aplicativo no celular, de onde estiver.",
+  "pecas": [
+   "um sensor ou comando conectado",
+   "uma conexão Wi-Fi integrada",
+   "um aplicativo para controlar no celular"
+  ],
+  "ben": [
+   "controla pelo celular",
+   "automatiza a rotina",
+   "traz mais tranquilidade"
+  ],
+  "abertura": "Apaguei a luz do quarto hoje sem nem levantar da cama.",
+  "pergunta": "Como assim? Você colocou interruptor na cabeceira?",
+  "regras": [
+   {
+    "ic": "📶",
+    "t": "Confira se usa Wi-Fi 2.4 GHz",
+    "f": "Confira se o aparelho usa rede Wi-Fi dois ponto quatro gigahertz"
+   },
+   {
+    "ic": "📱",
+    "t": "Veja qual aplicativo controla",
+    "f": "Veja qual aplicativo ele usa, como Tuya ou Smart Life"
+   },
+   {
+    "ic": "⚡",
+    "t": "Cheque a voltagem ou fonte",
+    "f": "Cheque se é bivolt e se a fonte já vem na caixa"
+   },
+   {
+    "ic": "🗣️",
+    "t": "Compatível com Alexa ou Google",
+    "f": "Veja se funciona com assistente de voz se você já usa"
+   }
+  ]
+ },
+ {
+  "padrao": "^(?!.*(controle|controlador|joystick|headset|fone|caneca|cadeira|mesa|tapete|jogo de|jogo \\d|pecas|volante|vidro|pelicula|suporte|capa|carregamento|gabinete)).*(- (playstation|xbox|nintendo)|jogo para|midia fisica|ofertas do jogo)",
+  "objeto": "jogo",
+  "art": "um",
+  "meta": "disco",
+  "gancho": "E foi assim que o fim de semana chegou e eu não tinha nada novo pra jogar.",
+  "cartao": "E foi assim que fiquei sem jogo",
+  "conflito": [
+   "Você tira um tempo livre pra relaxar, abre a tela e já zerou tudo que tinha.",
+   "Comprar lançamento no preço cheio pesa no bolso, mas ficar sem novidade também não dá."
+  ],
+  "virada": "A solução é esse título aqui:",
+  "uso": "Você instala no seu aparelho e já garante horas de diversão sem pagar o preço cheio.",
+  "pecas": [
+   "uma história ou modo de disputa",
+   "um código digital ou mídia física",
+   "uma compatibilidade com sua plataforma"
+  ],
+  "ben": [
+   "garante horas de lazer",
+   "aproveita preço de oferta",
+   "roda direto no seu aparelho"
+  ],
+  "abertura": "Finalmente peguei aquele título que eu tava namorando faz meses.",
+  "pergunta": "Sério? Pagou preço cheio ou achou promoção boa?",
+  "regras": [
+   {
+    "ic": "🎮",
+    "t": "Confere a plataforma exata",
+    "f": "Confere se é para PlayStation, Xbox, Switch ou computador"
+   },
+   {
+    "ic": "💿",
+    "t": "Mídia física ou código digital",
+    "f": "Veja se vem o disco na caixinha ou um código para resgatar"
+   },
+   {
+    "ic": "💾",
+    "t": "Checa o espaço livre",
+    "f": "Checa se tem espaço livre suficiente para instalar"
+   },
+   {
+    "ic": "🗣️",
+    "t": "Veja o idioma e a edição",
+    "f": "Veja se tem dublagem ou legenda em português e qual é a edição"
+   }
+  ]
+ },
+ {
+  "padrao": "^(?!.*(limpeza|camera|lente|cama|mesa|banho|toalha|lencol|edredom|ferramenta|panela|potes?|talher|caneca|xicara|tenis|sapato|chinelo|sandalia)).*(\\bcamiseta\\b|\\bcamisa\\b|\\bshorts?\\b|\\bbermudas?\\b|\\bjaqueta\\b|\\bmoletom\\b|\\bcalca\\b|\\bregata\\b|\\bblusa\\b|conjunto (feminino|masculino|esportivo|moletom|linho|fitness))",
+  "objeto": "peça de roupa",
+  "art": "uma",
+  "meta": "pergunta",
+  "gancho": "E foi assim que eu abri o guarda-roupa e não tinha uma peça decente pra sair.",
+  "cartao": "E foi assim que fiquei sem roupa",
+  "conflito": [
+   "A gente vai usando as mesmas peças todo dia até que elas desbotam ou perdem o caimento.",
+   "Na hora de sair de casa, você prova três coisas e nada fica bom."
+  ],
+  "virada": "A solução é essa peça aqui:",
+  "uso": "Você renova o visual do dia a dia com conforto e um caimento que funciona.",
+  "pecas": [
+   "um tecido pensado pro uso",
+   "um corte com bom caimento",
+   "uma costura reforçada"
+  ],
+  "ben": [
+   "renova o guarda-roupa",
+   "veste bem no dia a dia",
+   "combina fácil com outras peças"
+  ],
+  "abertura": "Achei uma peça básica que virou meu uniforme de sair.",
+  "pergunta": "Boa! Mas o tecido é confortável mesmo ou esquenta?",
+  "regras": [
+   {
+    "ic": "📏",
+    "t": "Olhe a tabela de medidas",
+    "f": "Meça uma peça sua e compare com a tabela do anúncio"
+   },
+   {
+    "ic": "🧵",
+    "t": "Confira a composição do tecido",
+    "f": "Confira se é algodão, poliéster ou outro tecido que você gosta"
+   },
+   {
+    "ic": "🔄",
+    "t": "Veja a política de troca",
+    "f": "Veja se a loja facilita a troca caso o tamanho não sirva"
+   },
+   {
+    "ic": "💬",
+    "t": "Leia fotos de quem comprou",
+    "f": "Olhe as avaliações para saber se a forma é pequena ou grande"
+   }
+  ]
+ },
+ {
+  "padrao": "^(?!.*(suporte|carregador|cabo|fone|pelicula|capa para|caneta|teclado para|vidro|limpador|microfibra)).*(\\btablet\\b|\\bipad\\b|galaxy tab|redmi pad|vision tab)",
+  "objeto": "tablet",
+  "art": "um",
+  "meta": "tela",
+  "gancho": "E foi assim que eu tentei estudar na tela pequena do celular e desisti.",
+  "cartao": "E foi assim que desisti da telinha",
+  "conflito": [
+   "Ler PDF, assistir aula ou anotar coisa na tela do celular cansa a vista rápido.",
+   "Mas carregar um notebook pesado na mochila pra todo lado também atrapalha."
+  ],
+  "virada": "A solução é esse aparelho aqui:",
+  "uso": "Você ganha uma tela grande e leve para ler, estudar e assistir onde quiser.",
+  "pecas": [
+   "uma tela ampla e nítida",
+   "uma bateria para várias horas",
+   "um corpo fino e fácil de levar"
+  ],
+  "ben": [
+   "facilita leitura e estudo",
+   "cabe fácil na mochila",
+   "substitui o celular em casa"
+  ],
+  "abertura": "Parei de sofrer tentando ler apostila na tela do celular.",
+  "pergunta": "Pegou um tablet? E a bateria aguenta o dia todo?",
+  "regras": [
+   {
+    "ic": "💾",
+    "t": "Prefira 64 GB ou mais",
+    "f": "Prefira pelo menos sessenta e quatro gigas de armazenamento"
+   },
+   {
+    "ic": "🧠",
+    "t": "Olhe a memória RAM",
+    "f": "Veja se tem quatro gigas de memória RAM ou mais para não travar"
+   },
+   {
+    "ic": "✏️",
+    "t": "Caneta e capa na caixa?",
+    "f": "Confira se a caneta e a capa já vêm inclusas ou são à parte"
+   },
+   {
+    "ic": "📶",
+    "t": "Só Wi-Fi ou pega chip",
+    "f": "Veja se o modelo usa apenas Wi-Fi ou se aceita chip de operadora"
+   }
+  ]
+ },
+ {
+  "padrao": "lava e seca|lava.?roupas|maquina de lavar|tanquinho",
+  "objeto": "lava-roupas",
+  "art": "uma",
+  "meta": "relogio",
+  "gancho": "E foi assim que o cesto de roupa suja ficou maior que eu.",
+  "cartao": "E foi assim que o cesto transbordou",
+  "conflito": [
+   "Lavar roupa na mão ou depender de lavanderia consome o seu tempo livre todo.",
+   "Quando você vê, acabou a roupa limpa e o fim de semana virou dia de faxina."
+  ],
+  "virada": "A solução é essa máquina aqui:",
+  "uso": "Você coloca as roupas, escolhe o ciclo e deixa ela fazer o trabalho pesado.",
+  "pecas": [
+   "um cesto de boa capacidade",
+   "um painel com programas de lavagem",
+   "um motor econômico"
+  ],
+  "ben": [
+   "economiza horas da semana",
+   "lava vários tipos de tecido",
+   "facilita a rotina da casa"
+  ],
+  "abertura": "Meu fim de semana rendeu muito mais depois que troquei a máquina.",
+  "pergunta": "Sério? Você pegou uma com capacidade maior?",
+  "regras": [
+   {
+    "ic": "⚖️",
+    "t": "Escolha os quilos pelo uso",
+    "f": "Escolha a capacidade em quilos conforme o tamanho da sua casa"
+   },
+   {
+    "ic": "⚡",
+    "t": "Atenção na voltagem",
+    "f": "Confirme se a tomada é cento e vinte sete ou duzentos e vinte volts"
+   },
+   {
+    "ic": "📐",
+    "t": "Meça portas e área de serviço",
+    "f": "Meça a largura das portas para a máquina passar na entrega"
+   },
+   {
+    "ic": "🚰",
+    "t": "Cheque saída de água",
+    "f": "Veja se o local já tem ponto de água e esgoto prontos"
+   }
+  ]
+ },
+ {
+  "padrao": "^(?!.*(perfume|colonia|parfum|toilette)).*(\\bshampoo\\b|\\bxampu\\b|condicionador|mascara capilar|creme (facial|hidratante|corporal|dental)|\\bhidratante\\b|sabonete|protetor solar|gel de limpeza)",
+  "objeto": "produto de cuidado diário",
+  "art": "um",
+  "meta": "dinheiro",
+  "gancho": "E foi assim que eu fui na farmácia comprar um item básico e quase caí pra trás no caixa.",
+  "cartao": "E foi assim que sustei no caixa",
+  "conflito": [
+   "Itens de uso diário acabam rápido e no balcão da farmácia o preço costuma ser salgado.",
+   "Quando você deixa pra comprar na última hora, acaba pagando caro sem pesquisar."
+  ],
+  "virada": "A solução é garantir esse item aqui:",
+  "uso": "Você mantém sua rotina de higiene e cuidado em dia pagando bem menos na oferta.",
+  "pecas": [
+   "uma fórmula para uso diário",
+   "uma embalagem prática",
+   "um rendimento para várias aplicações"
+  ],
+  "ben": [
+   "mantém a rotina em dia",
+   "rende várias aplicações",
+   "economiza frente à farmácia"
+  ],
+  "abertura": "Comecei a comprar meus itens de banheiro na internet e sobrou dinheiro.",
+  "pergunta": "Faz tanta diferença assim no preço?",
+  "regras": [
+   {
+    "ic": "🧴",
+    "t": "Calcule o preço por ml",
+    "f": "Divida o valor pelo volume para ver se o frasco maior compensa"
+   },
+   {
+    "ic": "🔍",
+    "t": "Veja o tipo de pele ou cabelo",
+    "f": "Confira no rótulo se é indicado para pele seca, oleosa ou mista"
+   },
+   {
+    "ic": "📋",
+    "t": "Leia o modo de uso",
+    "f": "Siga o modo de uso do rótulo e teste em uma pequena área antes"
+   },
+   {
+    "ic": "📦",
+    "t": "Kits costumam sair mais baratos",
+    "f": "Compare o kit com duas unidades antes de levar só uma"
+   }
+  ]
+ },
+ {
+  "padrao": "^(?!.*(cafeteira|caneca|xicara|garrafa|copo|bule|moedor)).*(\\bcafe\\b.*(torrado|moido|graos|capsula|especial|soluvel)|capsulas? .*(dolce|nespresso|tres coracoes|cafe)|barra de proteina|\\bsnack|biscoito|chocolate)",
+  "objeto": "item de despensa",
+  "art": "um",
+  "meta": "relogio",
+  "gancho": "E foi assim que eu acordei cedo, fui na cozinha e o pote estava vazio.",
+  "cartao": "E foi assim que o pote tava vazio",
+  "conflito": [
+   "Começar o dia sem seu café ou ficar sem um lanche rápido na correria quebra o ritmo.",
+   "Comprar na padaria ou no mercado da esquina toda hora pesa muito no fim do mês."
+  ],
+  "virada": "A solução é abastecer com esse item aqui:",
+  "uso": "Você deixa a despensa pronta para o dia a dia com praticidade e custo menor.",
+  "pecas": [
+   "uma embalagem bem vedada",
+   "uma porção prática para o dia",
+   "um sabor para sua rotina"
+  ],
+  "ben": [
+   "resolve o lanche rápido",
+   "sai mais barato por porção",
+   "evita correria no mercado"
+  ],
+  "abertura": "Deixei uma caixa fechada na gaveta do trabalho e parei de gastar na rua.",
+  "pergunta": "Boa ideia! E sai bem mais em conta comprar em caixa?",
+  "regras": [
+   {
+    "ic": "☕",
+    "t": "Capsula: veja a maquina",
+    "f": "Se for cápsula, confira se serve na sua máquina antes de fechar"
+   },
+   {
+    "ic": "💰",
+    "t": "Conte o preço por unidade",
+    "f": "Divida o preço total pelo número de cápsulas, barras ou gramas"
+   },
+   {
+    "ic": "📅",
+    "t": "Atenção à validade em kits",
+    "f": "Em pacotes grandes, veja se você vai consumir tudo antes de vencer"
+   },
+   {
+    "ic": "🥜",
+    "t": "Confira ingredientes e alergias",
+    "f": "Leia a tabela nutricional e os alergênicos se tiver restrição"
+   }
+  ]
+ },
+ {
+  "padrao": "^(?!.*(\\btablet\\b|\\bipad\\b|edredom|clipes|gabinete|monitor|painel|placa)).*(pelicula|vidro temperado|protetor de tela|capa (para|de|protetora|silicone|anti)|pulseira)",
+  "objeto": "acessório de proteção",
+  "art": "um",
+  "meta": "escudo",
+  "gancho": "E foi assim que meu aparelho escorregou da mão em câmera lenta.",
+  "cartao": "E foi assim que escorregou da mão",
+  "conflito": [
+   "Uma queda boba ou um esbarrão na mesa já risca a tela ou marca a carcaça toda.",
+   "Consertar tela quebrada custa quase o preço de um aparelho novo."
+  ],
+  "virada": "A solução é colocar esse acessório aqui:",
+  "uso": "Você protege o aparelho contra riscos e impactos leves sem atrapalhar o uso.",
+  "pecas": [
+   "um encaixe feito sob medida",
+   "um material resistente",
+   "um acabamento confortável"
+  ],
+  "ben": [
+   "evita riscos no dia a dia",
+   "absorve impactos leves",
+   "renova o visual do aparelho"
+  ],
+  "abertura": "Troquei a película e a capa hoje e parece que comprei aparelho novo.",
+  "pergunta": "Sério? E não atrapalhou o toque na tela?",
+  "regras": [
+   {
+    "ic": "📱",
+    "t": "Confira o modelo exato",
+    "f": "Confira o nome e o tamanho exato do seu aparelho antes de comprar"
+   },
+   {
+    "ic": "⌚",
+    "t": "Pulseira: veja a largura",
+    "f": "Em pulseiras, veja os milímetros do encaixe do seu relógio"
+   },
+   {
+    "ic": "🛡️",
+    "t": "Recorte de câmera e botões",
+    "f": "Olhe nas fotos se os recortes da câmera e dos botões batem certo"
+   },
+   {
+    "ic": "📦",
+    "t": "Kits com 2 ou 3 valem a pena",
+    "f": "Kits com mais unidades salvam quando precisar trocar de novo"
+   }
+  ]
+ },
+ {
+  "padrao": "^(?!.*(capsulas? |po de cafe|\\bcafe (torrado|moido))).*(cafeteira|chaleira eletrica|prensa francesa|moka)",
+  "objeto": "cafeteira",
+  "art": "uma",
+  "meta": "relogio",
+  "gancho": "E foi assim que eu quase queimei o café tentando coar com pressa antes de sair.",
+  "cartao": "E foi assim que quase queimei o café",
+  "conflito": [
+   "Ferver água, segurar coador e limpar sujeira logo cedo faz você perder minutos preciosos.",
+   "No fim, você sai atrasado ou toma um café frio."
+  ],
+  "virada": "A solução é essa cafeteira aqui:",
+  "uso": "Você coloca água e café, aperta um botão e deixa ela preparar tudo sozinha.",
+  "pecas": [
+   "um reservatório de água",
+   "um sistema de preparo rápido",
+   "uma jarra ou apoio para xícara"
+  ],
+  "ben": [
+   "prepara café sem bagunça",
+   "economiza tempo de manhã",
+   "mantém a rotina prática"
+  ],
+  "abertura": "Meu café fica pronto enquanto eu ainda tô escovando os dentes.",
+  "pergunta": "Que prático! Mas dá muito trabalho pra limpar depois?",
+  "regras": [
+   {
+    "ic": "⚡",
+    "t": "Confira a voltagem antes",
+    "f": "Veja se o modelo é cento e vinte sete ou duzentos e vinte volts"
+   },
+   {
+    "ic": "☕",
+    "t": "Capacidade em xícaras ou ml",
+    "f": "Escolha o tamanho conforme quantas pessoas tomam café na casa"
+   },
+   {
+    "ic": "🔄",
+    "t": "Filtro permanente ou cápsula",
+    "f": "Veja se usa filtro lavável, filtro de papel ou cápsula específica"
+   },
+   {
+    "ic": "🧽",
+    "t": "Peças removíveis facilitam",
+    "f": "Prefira modelos com porta-filtro removível para lavar na pia"
+   }
+  ]
+ },
+ {
   "padrao": "placa.?mae|motherboard|b550|a520|h510|b650|x670",
   "objeto": "placa-mãe",
   "art": "uma",
@@ -576,50 +1008,50 @@
   ]
  },
  {
-  "padrao": "roteador|repetidor|mesh|access point",
+  "padrao": "^(?!.*(camera|tomada|lampada|interruptor|controle|celular|smartphone|notebook|tablet|\\btv\\b)).*(\\broteador\\b|repetidor.*wi.?fi|\\bmesh\\b|access point)",
   "objeto": "roteador",
   "art": "um",
   "meta": "sinal",
-  "gancho": "E foi assim que o sinal caiu bem na hora importante.",
-  "cartao": "E foi assim que o sinal caiu",
+  "gancho": "E foi assim que eu fui pro quarto e o Wi-Fi simplesmente sumiu.",
+  "cartao": "E foi assim que o Wi-Fi sumiu",
   "conflito": [
-   "Cobertura fraca ou aparelho antigo deixam pontos cegos pela casa toda.",
-   "Quedas de conexão travam chamada, vídeo e automação."
+   "Basta fechar a porta do quarto ou ir pra sala que o vídeo trava e a chamada cai.",
+   "Você paga internet rápida, mas o sinal não chega onde você realmente usa."
   ],
   "virada": "A solução é esse roteador aqui:",
-  "uso": "Ele distribui o sinal de rede para os aparelhos conectados no ambiente.",
+  "uso": "Você melhora o alcance e a estabilidade do sinal sem fio pelos cômodos da casa.",
   "pecas": [
-   "a base com antenas",
-   "as portas de rede",
-   "a fonte de energia"
+   "um transmissor de sinal estável",
+   "uma porta de rede para o modem",
+   "uma configuração rápida pelo celular"
   ],
   "ben": [
-   "melhora o alcance do sinal",
-   "conecta vários aparelhos",
-   "organiza a rede local"
+   "leva sinal aos outros cômodos",
+   "reduz quedas em chamadas",
+   "conecta vários aparelhos juntos"
   ],
-  "abertura": "Achei que o aparelho da operadora dava conta da casa toda.",
-  "pergunta": "E o quarto dos fundos pega sinal?",
+  "abertura": "Finalmente o sinal do Wi-Fi pegou no fundo da casa sem ficar caindo.",
+  "pergunta": "Você trocou de operadora ou mexeu no aparelho?",
   "regras": [
    {
-    "ic": "📡",
-    "t": "Compatível com seu plano",
-    "f": "Confere se atende a velocidade do plano"
+    "ic": "🚀",
+    "t": "Porta Gigabit para +100 Mega",
+    "f": "Se sua internet passa de cem mega, confira se a porta é Gigabit"
+   },
+   {
+    "ic": "📶",
+    "t": "Dual Band (2.4 e 5 GHz)",
+    "f": "Prefira modelos Dual Band com redes dois ponto quatro e cinco gigahertz"
    },
    {
     "ic": "🏠",
-    "t": "Tamanho e paredes do local",
-    "f": "Considera o tamanho e paredes da casa"
+    "t": "Casa grande → sistema Mesh",
+    "f": "Para casas grandes ou com muitas paredes, considere sistema Mesh"
    },
    {
     "ic": "🔌",
-    "t": "Portas cabeadas necessárias",
-    "f": "Veja se tem portas físicas suficientes"
-   },
-   {
-    "ic": "🔋",
-    "t": "Fonte na tensão correta",
-    "f": "Confere a tensão da fonte de energia"
+    "t": "Ligue no modem com cabo",
+    "f": "Use um cabo de rede de qualidade entre o modem e o roteador"
    }
   ]
  },
@@ -672,50 +1104,50 @@
   ]
  },
  {
-  "padrao": "tenis|sapatenis|chinelo|sandalia|\\bbotas?\\b",
+  "padrao": "^(?!.*(camiseta|camisa|short|bermuda|jaqueta|calca|meia|palmilha|cadarco)).*(\\btenis\\b|\\bsapato\\b|\\bsapatenis\\b|\\bchinelo\\b|\\bsandalia\\b|\\bbota\\b|\\bchuteira\\b)",
   "objeto": "tênis",
   "art": "um",
   "meta": "costas",
-  "gancho": "E foi assim que eu saí de casa e o pé pediu socorro.",
-  "cartao": "E foi assim que o pé cansou",
+  "gancho": "E foi assim que eu andei dois quarteirões e meu pé pediu socorro.",
+  "cartao": "E foi assim que meu pé pediu socorro",
   "conflito": [
-   "Numeração apertada ou solado duro transformam qualquer caminhada em sofrimento.",
-   "Tecido ruim também esquenta ou deforma rápido."
+   "Sair com calçado duro ou gasto acaba com o seu passeio antes mesmo de chegar.",
+   "No fim do dia, o cansaço nos pés estraga qualquer plano."
   ],
-  "virada": "A solução é esse tênis aqui:",
-  "uso": "Ele veste o pé para caminhar, treinar ou compor o visual do dia.",
+  "virada": "A solução é esse calçado aqui:",
+  "uso": "Você caminha e passa o dia com muito mais conforto e estabilidade nos pés.",
   "pecas": [
-   "o cabedal",
-   "a palmilha interna",
-   "o solado"
+   "um solado com boa aderência",
+   "uma palmilha macia",
+   "um cabedal respirável"
   ],
   "ben": [
-   "acompanha a rotina",
-   "combina com várias peças",
-   "oferece apoio ao caminhar"
+   "dá conforto pra andar muito",
+   "aguenta a rotina diária",
+   "combina com vários looks"
   ],
-  "abertura": "Peguei o número de sempre sem olhar a forma.",
-  "pergunta": "A forma desse modelo é justa?",
+  "abertura": "Andei o dia inteiro hoje e nem lembrei que tava de tênis.",
+  "pergunta": "Caramba, qual modelo é esse que não cansa o pé?",
   "regras": [
    {
     "ic": "📏",
-    "t": "Tabela em centímetros",
-    "f": "Confere a medida em centímetros"
+    "t": "Meça o pé em centímetros",
+    "f": "Meça seu pé em centímetros e compare com a tabela da marca"
    },
    {
-    "ic": "🧵",
-    "t": "Material do cabedal e solado",
-    "f": "Veja o material do cabedal e solado"
+    "ic": "👟",
+    "t": "Corrida pede 1 número maior",
+    "f": "Para corrida ou caminhada longa, um número acima evita aperto"
+   },
+   {
+    "ic": "💬",
+    "t": "Veja se a forma é justa",
+    "f": "Leia as avaliações para saber se a forma é larga ou estreita"
    },
    {
     "ic": "🔄",
-    "t": "Política de troca fácil",
-    "f": "Confere as regras de troca da loja"
-   },
-   {
-    "ic": "🏷️",
-    "t": "Uso indicado no anúncio",
-    "f": "Confere se é pra casual ou treino"
+    "t": "Confira a troca grátis",
+    "f": "Garanta que a loja oferece troca fácil caso precise mudar o número"
    }
   ]
  },
