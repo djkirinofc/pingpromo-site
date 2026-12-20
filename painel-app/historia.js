@@ -5,7 +5,7 @@
 "use strict";
 const ASSINATURA = "PingPromo • por Tacet";
 const SITE = "pingpromobr.com.br";
-const PALAVRAS_POR_SEG = 2.9, GAP = 0.28, CAUDA = 0.9;
+const PALAVRAS_POR_SEG = 2.9, GAP = 0.5, CAUDA = 0.9;
 const MODELOS = { historia: "Historinha (o personagem conta)", pode: "Pode ou não pode?", versus: "Qual compensa? (A contra B)", regras: "Regras e lista", dialogo: "Diálogo com o primo", pecas: "Peça por peça" };
 
 const semAcento = s => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
@@ -14,7 +14,15 @@ const contar = t => (String(t).match(/\S+/g) || []).length;
 const maiusc = s => s ? s[0].toUpperCase() + s.slice(1) : s;
 const descontoDe = o => o.desconto ? Math.round(o.desconto) : (o.preco_antigo && o.preco && o.preco_antigo > o.preco ? Math.round((1 - o.preco / o.preco_antigo) * 100) : 0);
 
-function falado(n) { const v = Math.round(Number(n) * 100), r = Math.floor(v / 100), c = v % 100; return `${r} ${r === 1 ? "real" : "reais"}${c ? ` e ${c} centavos` : ""}`; }
+const UN = ["zero","um","dois","três","quatro","cinco","seis","sete","oito","nove","dez","onze","doze","treze","quatorze","quinze","dezesseis","dezessete","dezoito","dezenove"], DZ = ["","","vinte","trinta","quarenta","cinquenta","sessenta","setenta","oitenta","noventa"], CT = ["","cento","duzentos","trezentos","quatrocentos","quinhentos","seiscentos","setecentos","oitocentos","novecentos"];
+function extenso(n) {
+  n = Math.floor(Number(n)); if (!isFinite(n) || n < 0 || n > 999999) return String(n);
+  if (n < 20) return UN[n]; if (n < 100) return DZ[Math.floor(n / 10)] + (n % 10 ? " e " + UN[n % 10] : "");
+  if (n === 100) return "cem"; if (n < 1000) return CT[Math.floor(n / 100)] + (n % 100 ? " e " + extenso(n % 100) : "");
+  const m = Math.floor(n / 1000), r = n % 1000, mil = m === 1 ? "mil" : extenso(m) + " mil";
+  return mil + (r ? (r < 100 || r % 100 === 0 ? " e " : " ") + extenso(r) : "");
+}
+function falado(n) { const v = Math.round(Number(n) * 100), r = Math.floor(v / 100), c = v % 100; return `${extenso(r)} ${r === 1 ? "real" : "reais"}${c ? ` e ${extenso(c)} centavos` : ""}`; }
 /* o que vai para a voz: siglas e unidades que o sintetizador lê mal */
 /* pronúncia abrasileirada: só vai para a voz, a legenda continua escrita normal. Pode ser ampliada pelo pronuncias.json */
 const PRON = [
@@ -31,8 +39,8 @@ function registrarPronuncias(o) {
 }
 const pronunciar = s => { let r = String(s); for (const [de, para] of [...PRON_EXTRA, ...PRON]) { try { r = r.replace(new RegExp("(?<![\\p{L}\\d])(?:" + de + ")(?![\\p{L}\\d])", "giu"), para); } catch { /* padrão inválido */ } } return r; };
 function falar(t) {
-  return pronunciar(String(t).replace(/R\$\s?(\d+)[,.](\d{2})/g, (_, a, b) => falado(`${a}.${b}`)).replace(/(\d)\s?mAh/gi, "$1 miliamperes-hora").replace(/(\d)\s?GB\b/gi, "$1 gigas").replace(/(\d)\s?TB\b/gi, "$1 teras")
-    .replace(/(\d)\s?W\b/g, "$1 watts").replace(/(\d)\s?Hz\b/gi, "$1 hertz").replace(/(\d)\s?V\b/g, "$1 volts").replace(/(\d)\s?MHz\b/gi, "$1 megahertz").replace(/(\d)\s?GHz\b/gi, "$1 gigahertz").replace(/(\d)\s?mm\b/g, "$1 milímetros").replace(/(\d)\s?cm\b/gi, "$1 centímetros").replace(/(\d)\s?kg\b/gi, "$1 quilos").replace(/(\d)\s?ml\b/gi, "$1 mililitros").replace(/(\d)\s?ms\b/g, "$1 milissegundos").replace(/\bUSB-?C\b/gi, "USB-C").replace(/\bRGB\b/g, "érre gê bê").replace(/\s+/g, " ").trim());
+  return pronunciar(String(t).replace(/R\$\s?(\d{1,3}(?:\.\d{3})*|\d+)(?:,(\d{2}))?(?!\d)/g, (_, a, b) => falado(`${a.replace(/\./g, "")}.${b || "00"}`)).replace(/(\d)\s?mAh/gi, "$1 miliamperes-hora").replace(/(\d)\s?GB\b/gi, "$1 gigas").replace(/(\d)\s?TB\b/gi, "$1 teras")
+    .replace(/(\d)\s?W\b/g, "$1 watts").replace(/(\d)\s?Hz\b/gi, "$1 hertz").replace(/(\d)\s?V\b/g, "$1 volts").replace(/(\d)\s?MHz\b/gi, "$1 megahertz").replace(/\b2[.,]4\s?GHz\b/gi, "dois ponto quatro gigahertz").replace(/(\d)\s?GHz\b/gi, "$1 gigahertz").replace(/(\d)\s?mm\b/g, "$1 milímetros").replace(/(\d)\s?cm\b/gi, "$1 centímetros").replace(/(\d)\s?kg\b/gi, "$1 quilos").replace(/(\d)\s?ml\b/gi, "$1 mililitros").replace(/(\d)\s?ms\b/g, "$1 milissegundos").replace(/\bUSB-?C\b/gi, "USB-C").replace(/\bRGB\b/g, "érre gê bê").replace(/\s+/g, " ").trim());
 }
 function nomeCurto(nome) {
   let t = String(nome || "este produto").split(/\s[-–|]\s|,/)[0].replace(/\s+/g, " ").trim();
@@ -43,20 +51,40 @@ function nomeCurto(nome) {
 function specs(o) {
   const t = String(o.nome || ""), s = [];
   const add = x => { if (x && !s.includes(x)) s.push(x); };
-  let m;
-  if ((m = t.match(/(\d[\d.,]*)\s?mah/i))) add(`${m[1]} mAh`);
-  if (/tri[\s-]?mode|tri[\s-]?modo/i.test(t)) add("três modos de conexão");
-  if (/bluetooth/i.test(t)) add("Bluetooth");
-  if (/sem fio|wireless/i.test(t)) add("sem fio");
-  if (/mec[aâ]nic/i.test(t)) add("mecânico");
-  if (/magn[eé]tic/i.test(t)) add("magnético");
-  if (/\brgb\b/i.test(t)) add("RGB");
-  if ((m = t.match(/\b(\d{2,4})\s?w\b/i))) add(`${m[1]} W`);
+  let m; const tri = /tri[\s-]?mode|tri[\s-]?modo/i.test(t);
+  if ((m = t.match(/(\d{3,5})\s?hz[^,]{0,25}polling|polling[^,\d]{0,15}(\d{3,5})/i))) add(`${m[1] || m[2]} de polling rate`);
+  if (/hall[\s-]?effect|efeito hall/i.test(t)) add("Hall Effect");
+  if (tri) add("conexão em três modos");
+  else if (/bluetooth/i.test(t)) add("Bluetooth");
+  if (!tri && /sem fio|wireless/i.test(t) && !/bluetooth/i.test(t)) add("conexão sem fio");
+  if (/\b2[.,]4\s?g(hz)?\b/i.test(t) && !tri) add("2.4 GHz");
+  if (/mec[aâ]nic/i.test(t)) add("switch mecânico");
+  if (/magn[eé]tic/i.test(t)) add("switch magnético");
+  if (/hot[\s-]?swap/i.test(t)) add("hot swap");
+  if ((m = t.match(/(\d)\s?cores\b/i))) add(`${m[1]} opções de cor`);
+  if (/\brgb\b/i.test(t)) add("iluminação RGB");
+  if ((m = t.match(/(\d[\d.,]*)\s?mah/i))) add(`${m[1]} mAh de bateria`);
+  if ((m = t.match(/\b(\d{2,4})\s?w\b/i))) add(`${m[1]} W de potência`);
+  if (/\banc\b|cancelamento de ru[ií]do/i.test(t)) add("cancelamento de ruído");
+  if (/\bip[x]?\d{1,2}\b|[aà] prova d/i.test(t)) add("resistência à água");
+  if (/\boled\b|amoled/i.test(t)) add(/amoled/i.test(t) ? "tela AMOLED" : "tela OLED"); else if (/\bips\b/i.test(t)) add("tela IPS");
+  if (/\b(4k|qhd|2k)\b/i.test(t)) add(`resolução ${t.match(/\b(4k|qhd|2k)\b/i)[1].toUpperCase()}`);
+  if ((m = t.match(/\b(\d{2,3})\s?hz\b/i)) && !/polling/i.test(t)) add(`${m[1]} Hz`);
+  if (/ddr[45]/i.test(t)) add(`memória ${t.match(/ddr[45]/i)[0].toUpperCase()}`);
+  if (/nvme/i.test(t)) add("NVMe");
   if ((m = t.match(/\b(\d{1,4})\s?(gb|tb)\b/i))) add(`${m[1]} ${m[2].toUpperCase()}`);
-  if ((m = t.match(/\b(\d{2,3})\s?hz\b/i))) add(`${m[1]} Hz`);
-  if (/usb-?c|type-?c/i.test(t)) add("USB C");
-  const nm = semAcento(nomeCurto(o.nome)).toLowerCase().replace(/\s+/g, "");
-  return s.filter(x => !nm.includes(semAcento(x).toLowerCase().replace(/\s+/g, ""))).slice(0, 3);
+  if (/usb-?c|type-?c/i.test(t)) add("entrada USB C");
+  if (/bivolt/i.test(t)) add("bivolt");
+  const nm = semAcento(falaNome(o.nome)).toLowerCase().replace(/\s+/g, "");
+  return s.filter(x => !nm.includes(semAcento(x).toLowerCase().replace(/\s+/g, ""))).slice(0, 4);
+}
+const listaE = a => a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " e " + a[a.length - 1];
+const ficha = (esp, v) => [`Olha só a ficha: ${listaE(esp)}.`, `Na ficha ele tem ${listaE(esp)}.`, `Ele vem com ${listaE(esp)}.`][v % 3];
+function parcelaFala(p) {
+  const t = String(p || ""), m = t.match(/(\d+)\s*x\b.*sem juros/i);
+  if (m) return `Dá pra parcelar em ${extenso(m[1])} vezes sem juros.`;
+  if (/pix/i.test(t)) return "Esse preço é à vista no Pix.";
+  return "";
 }
 
 
@@ -181,9 +209,10 @@ const ICB = ["✅", "✅", "✅"];
 const ITENS = (arr, ic = "✅") => arr.map(t => ({ ic, t: maiusc(t) }));
 function linhasDoModelo(modelo, x) {
   const { A, nome, nomeB, loja, precoFala: preco, esp, v, pct, temPreco, cupom, amazon, o, B } = x;
-  const com = esp.length ? `, com ${esp.join(", ")}` : "", b = A.ben;
-  const cta = ["Entre no nosso site, no nosso Telegram e no nosso canal do WhatsApp. Tem oferta conferida todo dia na PingPromo.", "Achou interessante? Entre no site da PingPromo e siga a gente no Telegram e no canal do WhatsApp. Tem oferta nova todo dia."][v % 2];
-  const aviso = "Mas corre, porque preço e estoque podem mudar.";
+  const com0 = esp.length ? `, com ${listaE(esp)}` : "", b = A.ben, F = esp.length >= 2 ? { fala: ficha(esp, v), itens: esp.map(t => ({ ic: "✅", t: maiusc(t) })) } : null;
+  const com = F ? "" : com0;
+  const cta = ["Quer mais achado assim? Entra no nosso site, no Telegram e no canal do WhatsApp. Tem oferta conferida todo dia na PingPromo.", "Gostou? Então entra no site da PingPromo e segue a gente no Telegram e no canal do WhatsApp. Tem oferta nova todo dia.", "Todo dia tem oferta conferida no nosso site, no Telegram e no canal do WhatsApp. É só entrar na PingPromo."][v % 3];
+  const aviso = ["Mas corre, que esse preço pode mudar a qualquer hora.", "Vai rápido, porque preço e estoque mudam fácil.", "Só não vacila, que oferta assim não dura."][v % 3];
   const ganchoAlt = [A.gancho, `Sabe quando você cansa de ${A.objeto} que não resolve? Pois é.`, `Você não vai acreditar no que aconteceu com ${A.art} ${A.objeto}.`][v % 3];
   if (modelo === "dialogo") return [
     { q: "eu", fala: A.abertura, tipo: "dialogo", titulo: "ONDE ACHOU?" },
@@ -196,16 +225,16 @@ function linhasDoModelo(modelo, x) {
   ];
   if (modelo === "pode") {
     let ver, fv;
-    const sp = esp.length ? ` Ele ainda tem ${esp.join(", ")}.` : "", fecha = `Por esse preço, é uma boa chance de levar ${A.art} ${A.objeto} que ${b[0]} e ${b[2]}.`;
-    if (amazon || !temPreco) { ver = { t: "CONFIRA", cor: "#ff9a3d", ic: "?" }; fv = `Meu veredito: confira o preço direto na página da loja antes de decidir. Se o valor estiver bom, ele ${b[0]} e ${b[1]}.`; }
-    else if (pct >= 20) { ver = { t: "PODE", cor: "#1fcf6a", ic: "✓" }; fv = `Meu veredito: pode comprar. São ${pct} por cento de desconto. ${fecha}`; }
-    else if (pct >= 8) { ver = { t: "VALE VER", cor: "#ffd23f", ic: "!" }; fv = `Meu veredito: vale ver. O desconto é de ${pct} por cento, então compare com outras lojas antes de comprar. Se o preço servir pra você, ele ${b[0]} e ${b[1]}.`; }
-    else { ver = { t: "COMPARE", cor: "#ff9a3d", ic: "?" }; fv = `Meu veredito: compare antes de comprar. O desconto é pequeno ou não aparece, então vale olhar outras opções de ${A.objeto}.`; }
+    const fecha = F ? "Pelo que ele entrega nesse preço, vale a chance." : `Por esse preço, é uma boa chance de levar ${A.art} ${A.objeto} que ${b[0]} e ${b[2]}.`;
+    if (amazon || !temPreco) { ver = { t: "CONFIRA", cor: "#ff9a3d", ic: "?" }; fv = F ? "Meu veredito: confere o preço direto na página da loja antes de decidir. Se estiver bom, a ficha é boa." : `Meu veredito: confira o preço direto na página da loja antes de decidir. Se o valor estiver bom, ele ${b[0]} e ${b[1]}.`; }
+    else if (pct >= 20) { ver = { t: "PODE", cor: "#1fcf6a", ic: "✓" }; fv = `Meu veredito: pode comprar, tá bem abaixo do preço normal. ${fecha}`; }
+    else if (pct >= 8) { ver = { t: "VALE VER", cor: "#ffd23f", ic: "!" }; fv = `Meu veredito: vale dar uma olhada. O desconto é pequeno, então compara com outras lojas antes. Se o preço servir pra você, ${F ? "a ficha ajuda" : `ele ${b[0]} e ${b[1]}`}.`; }
+    else { ver = { t: "COMPARE", cor: "#ff9a3d", ic: "?" }; fv = `Meu veredito: compara antes de comprar. Não tem desconto que chame atenção, então vale olhar outras opções de ${A.objeto}.`; }
     const rows = [["💰", "Preço hoje", temPreco ? brl(o.preco) : "ver na loja"]]; if (pct) rows.push(["🏷️", "Desconto", `-${pct}%`]); if (loja) rows.push(["🏬", "Loja", loja]); if (cupom) rows.push(["🎟️", "Cupom", cupom]);
     return [
       { q: "narrador", fala: `Será que ${nome} vale a pena? Vamos ver os números.`, tipo: "gancho", titulo: "VALE A PENA?", sub: A.objeto, pose: "choque", pal: "roxo" },
       { q: "narrador", fala: preco, tipo: "preco", titulo: "O PREÇO", pal: "roxo" },
-      { q: "narrador", fala: `O que ele entrega? ${maiusc(b[0])}, ${b[1]} e ${b[2]}.${sp}`, tipo: "lista", titulo: "O QUE ENTREGA", itens: ITENS(b), pal: "azul" },
+      { q: "narrador", fala: F ? `O que ele entrega? ${F.fala}` : `O que ele entrega? ${maiusc(b[0])}, ${b[1]} e ${b[2]}.`, tipo: "lista", titulo: "O QUE ENTREGA", itens: F ? F.itens : ITENS(b), pal: "azul" },
       { q: "narrador", fala: fv, tipo: "veredito", veredito: ver, linhas: rows.slice(0, 4), pal: ver.t === "PODE" ? "verde" : ver.t === "VALE VER" ? "azul" : "quente" },
       { q: "narrador", fala: `${aviso} ${cta}`, tipo: "cta", pal: "verde" },
     ];
@@ -231,10 +260,10 @@ function linhasDoModelo(modelo, x) {
     return [
       { q: "narrador", fala: `Sabe como nasce ${A.art} ${A.objeto}? Vou te explicar peça por peça.`, tipo: "gancho", titulo: "COMO NASCE?", sub: A.objeto, pose: "feliz", pal: "azul" },
       { q: "narrador", fala: `Primeiro, você pega ${p1}.`, tipo: "lista", titulo: "PEÇA POR PEÇA", itens: its.slice(0, 1), pal: "azul" },
-      { q: "narrador", fala: `Só que isso sozinho não resolve. Precisa também de ${p2}.`, tipo: "lista", titulo: "PEÇA POR PEÇA", itens: its.slice(0, 2), fixos: 1, pal: "azul" },
-      { q: "narrador", fala: `Aí alguém teve a ideia de juntar tudo com ${p3}, para ${A.uso.replace(/^Você /, "").replace(/\.$/, "")}.`, tipo: "lista", titulo: "PEÇA POR PEÇA", itens: its, fixos: 2, pal: "azul" },
-      { q: "narrador", fala: `Juntando tudo isso, a gente tem ${nome}${com}.`, tipo: "solucao", titulo: "TUDO JUNTO", pal: "roxo" },
-      { q: "narrador", fala: `${maiusc(b[0])}, ${b[1]} e ${b[2]}.`, tipo: "lista", titulo: "POR QUE É BOM", itens: ITENS(b), pal: "verde" },
+      { q: "narrador", fala: `Só que isso sozinho não resolve. Precisa também d${/^(o|a|os|as)\s/i.test(p2) ? p2.replace(/^(o|a|os|as)\s/i, m => m.trim().toLowerCase() + " ") : "e " + p2}.`, tipo: "lista", titulo: "PEÇA POR PEÇA", itens: its.slice(0, 2), fixos: 1, pal: "azul" },
+      { q: "narrador", fala: `Aí alguém teve a ideia de juntar tudo com ${p3}. ${maiusc(A.uso.replace(/^Você /, ""))}`, tipo: "lista", titulo: "PEÇA POR PEÇA", itens: its, fixos: 2, pal: "azul" },
+      { q: "narrador", fala: `Juntando tudo isso, a gente tem o ${nome}${com}.`, tipo: "solucao", titulo: "TUDO JUNTO", pal: "roxo" },
+      { q: "narrador", fala: F ? F.fala : `${maiusc(b[0])}, ${b[1]} e ${b[2]}.`, tipo: "lista", titulo: F ? "A FICHA" : "POR QUE É BOM", itens: F ? F.itens : ITENS(b), pal: "verde" },
       { q: "narrador", fala: preco, tipo: "preco", titulo: "O PREÇO", pal: "roxo" },
       { q: "narrador", fala: `${aviso} ${cta}`, tipo: "cta", pal: "verde" },
     ];
@@ -246,14 +275,27 @@ function linhasDoModelo(modelo, x) {
     { q: "narrador", fala: A.conflito[1], tipo: "meta", meta: visual(A) === "obj" ? "obj" : meta2(A, A.conflito[1]), ilu: A.ilu, emo: emo2(A.conflito[1]), ok: false, alt: true, titulo: "O PROBLEMA", pal: "roxo" },
     { q: "narrador", fala: `${A.virada} ${nome}${com}.`, tipo: "solucao", meta: visual(A) || mp(A.meta1 || A.meta), ilu: A.ilu, titulo: "A SOLUÇÃO", pal: "azul" },
     { q: "narrador", fala: A.uso, tipo: "meta", meta: visual(A) || mp(A.meta), ilu: A.ilu, ok: true, titulo: "COMO RESOLVE", pal: "verde" },
-    { q: "narrador", fala: `${maiusc(b[0])}, ${b[1]} e ${b[2]}.`, tipo: "lista", titulo: "POR QUE É BOM", itens: ITENS(b), pal: "azul" },
+    { q: "narrador", fala: F ? F.fala : `${maiusc(b[0])}, ${b[1]} e ${b[2]}.`, tipo: "lista", titulo: F ? "A FICHA" : "POR QUE É BOM", itens: F ? F.itens : ITENS(b), pal: "azul" },
     { q: "narrador", fala: preco, tipo: "preco", titulo: "O PREÇO", pal: "roxo" },
     { q: "narrador", fala: `${aviso} ${cta}`, tipo: "cta", pal: "verde" },
   ];
 }
 
 /* nome mais curto para a voz */
-function falaNome(n) { let p = nomeCurto(n).split(" ").slice(0, 5); while (p.length > 2 && /^(sem|com|c\/|s\/|de|do|da|para|pra|e|ou|em|\+|-|\/)$/i.test(p[p.length - 1].replace(/[,.:;]+$/, ""))) p.pop(); return p.join(" ").replace(/[,.:;\-\/+]+$/, ""); }
+const CATEG = /^(controle|teclado|mouse|fone|fones|headset|headphone|caixa|monitor|smartphone|celular|notebook|cabo|carregador|ssd|hd|webcam|microfone|mousepad|gabinete|cooler|fonte|roteador|tablet|smartwatch|relógio|relogio|ventilador|liquidificador|cafeteira|lâmpada|lampada|kit|jogo)$/i;
+const CORTA = /^(compat[ií]vel|compat[ií]veis|para|pra|com|sem|c\/|s\/|\+|-|–|\||\/|original|novo|nova|premium|gamer|gaming|wireless|bluetooth|mec[aâ]nico|mec[aâ]nica|rgb|hall|tri[\w-]*|\d+\s?(hz|mah|w|gb|tb|g|cores)|\d+[.,]?\d*(hz|mah|w|gb|tb)|usb|usb-c|type-c|led|fio|1000hz|8000hz|e|de)$/i;
+function falaNome(n) {
+  let p = nomeCurto(n).split(" ").filter(Boolean);
+  if (p.length > 2 && CATEG.test(p[0])) p = p.slice(1);
+  const FILL = /^(de|do|da|ouvido|ouvidos|gamer|gaming|mec[aâ]nico|mec[aâ]nica|sem|fio|fios|bluetooth|wireless|rgb|profissional|port[aá]til|externo|interno|inteligente|smart|ultra|super|pro-?)$/i;
+  let g = 0; while (p.length > 2 && FILL.test(p[0].replace(/[,.:;]+$/, "")) && g++ < 4) p = p.slice(1);
+  if (p.length > 2 && /^(de|do|da)$/i.test(p[0])) p = p.slice(1);
+  const cut = p.findIndex((w, i) => i >= 2 && CORTA.test(w.replace(/[,.:;]+$/, "")));
+  if (cut > 1) p = p.slice(0, cut);
+  p = p.slice(0, 3);
+  while (p.length > 1 && /^(sem|com|c\/|s\/|de|do|da|para|pra|e|ou|em|\+|-|\/)$/i.test(p[p.length - 1].replace(/[,.:;]+$/, ""))) p.pop();
+  return p.join(" ").replace(/[,.:;\-\/+]+$/, "");
+}
 function modelosDisponiveis(temB) { const m = { ...MODELOS }; if (!temB) delete m.versus; return m; }
 
 function montar(o, ext = {}) {
@@ -262,10 +304,15 @@ function montar(o, ext = {}) {
   const temPreco = !amazon && o.preco != null && o.preco !== "" && Number(o.preco) > 0;
   const pct = descontoDe(o), ant = temPreco && o.preco_antigo && Number(o.preco_antigo) > Number(o.preco) ? Number(o.preco_antigo) : null;
   const cupom = o.cupom ? String(o.cupom).toUpperCase() : "", nome = nomeCurto(o.nome), esgotada = o.status === "esgotada", A = variar(arquetipo(o), ext.variante, o);
-  const na = loja ? (loja === "Mercado Livre" ? "No " : "Na ") + loja : "";
-  const precoFala = temPreco
-    ? `${na ? na + ", " : ""}por ${falado(o.preco)}${ant ? `, de ${falado(ant)}${pct ? `, ${pct} por cento a menos` : ""}` : ""}.${cupom ? ` Use o cupom ${cupom}.` : ""}`
-    : `${na ? na + ". " : ""}Confira o preço de hoje direto na página da loja.${cupom ? ` Use o cupom ${cupom}.` : ""}`;
+  const lj = !loja ? "" : (loja === "Mercado Livre" ? "no " : "na ") + loja, Lj = maiusc(lj), parc = parcelaFala(o.parcelamento);
+  const cp = cupom ? " com cupom" : "";
+  let precoFala;
+  if (temPreco) {
+    const pa = falado(o.preco), pn = ant ? falado(Math.round(ant)) : "";
+    const ops = ant ? [`${lj ? Lj + ", o" : "O"} bagulho tava ${pn} e eu paguei ${pa}${cp}.`, `Tava ${pn} e saiu por ${pa}${cp}${lj ? ", " + lj : ""}.`, `${lj ? Lj + " tá" : "Tá"} ${pa}${cp}. O preço normal era ${pn}.`]
+      : [`${lj ? Lj + " ele" : "Ele"} tá saindo por ${pa}${cp}.`, `Tá ${pa}${cp}${lj ? " " + lj : ""}.`, `Achei ${lj ? lj + " " : ""}por ${pa}${cp}.`];
+    precoFala = ops[v % 3] + (parc ? " " + parc : "");
+  } else precoFala = `${lj ? Lj + ". " : ""}Confira o preço de hoje direto na página da loja.${cupom ? " Tem cupom também." : ""}`;
   const nomeB = B ? falaNome(B.nome) : "";
   const linhas = linhasDoModelo(modelo, { A, nome: falaNome(o.nome), nomeB, loja, precoFala, esp: specs(o), v, pct, temPreco, cupom, amazon, o, B }).map(l => ({ ...l, fala: l.fala.replace(/\s+/g, " ").trim() }));
   const pk = montarPacote(o, { link, amazon, temPreco, pct, ant, cupom, nome, esgotada, loja, modelo, A, cenas: agendar(linhas, null), linhas, v });
@@ -310,7 +357,7 @@ function montarPacote(o, x) {
     avisos,
     reels_preco: { duracao_s: 15, roteiro: [
       { de_s: 0, ate_s: 3, fala: temPreco ? `${nome} por ${falado(o.preco)}.` : `Achamos ${nome}${loja ? " na " + loja : ""}.`, tela: temPreco ? brl(o.preco) : "Oferta nova" },
-      { de_s: 3, ate_s: 10, fala: `${ant && pct ? `São ${pct} por cento a menos que antes. ` : ""}${cupom ? `Use o cupom ${cupom}. ` : ""}${loja ? (loja === "Mercado Livre" ? "No " : "Na ") + loja + "." : ""}`.trim(), tela: pct ? `${pct}% OFF` : loja },
+      { de_s: 3, ate_s: 10, fala: `${ant ? `Antes tava ${falado(Math.round(ant))}. ` : ""}${cupom ? "Com cupom. " : ""}${loja ? (loja === "Mercado Livre" ? "No " : "Na ") + loja + "." : ""}`.trim(), tela: pct ? `${pct}% OFF` : loja },
       { de_s: 10, ate_s: 15, fala: "Mais ofertas na PingPromo. Link na bio.", tela: SITE }] },
     historinha: {
       modelo, modelos: MODELOS, variante: x.v, duracao_s: dur, palavras, ritmo_palavras_por_s: PALAVRAS_POR_SEG, formato: "1080x1920 (9:16), 30 fps, MP4 com voz, música e efeitos",
