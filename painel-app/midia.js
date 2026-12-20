@@ -4,6 +4,9 @@
 (() => {
 "use strict";
 const SITE = "https://pingpromobr.com.br";
+const BASE_JS = (document.currentScript && document.currentScript.src ? document.currentScript.src : SITE + "/painel-app/midia.js").replace(/midia\.js.*$/, "");
+const FILA = { ocupado: false }; // uma historinha por vez, em qualquer janela
+const TEMPO_MAX_S = 150; // passou disso, desiste e fica com os cards estáticos
 const LOJAS = SITE + "/lojas/";
 const IMG_PROXY = "https://painel.pingpromobr.com.br/img?u=";
 const MUXER = "https://cdn.jsdelivr.net/npm/mp4-muxer@5.1.3/build/mp4-muxer.js";
@@ -232,8 +235,9 @@ function fazerZip(arquivos) {
 }
 
 /* ---------- vídeo ---------- */
-async function gerarVideo(o, M, progresso, cancelado) {
-  const F = { w: VIDEO.w, h: VIDEO.h, L: FORMATOS[0].L }, N = VIDEO.fps * VIDEO.dur;
+async function gerarVideo(o, M, progresso, cancelado, opc = {}) {
+  const desenhoV = opc.desenho || desenhar, durV = opc.dur || VIDEO.dur;
+  const F = { w: VIDEO.w, h: VIDEO.h, L: FORMATOS[0].L }, N = VIDEO.fps * durV;
   const cv = document.createElement("canvas"); cv.width = F.w; cv.height = F.h; const ctx = cv.getContext("2d");
   // 1) MP4 direto pelo navegador (WebCodecs): mais rápido que o tempo real
   if (window.VideoEncoder && window.VideoFrame) {
@@ -250,7 +254,7 @@ async function gerarVideo(o, M, progresso, cancelado) {
       for (let i = 0; i < N; i++) {
         if (cancelado()) { try { enc.close(); } catch { /* ok */ } return null; }
         if (erro) throw erro;
-        desenhar(ctx, F, o, M, i / VIDEO.fps);
+        desenhoV(ctx, F, o, M, i / VIDEO.fps);
         const fr = new VideoFrame(cv, { timestamp: Math.round(i * 1e6 / VIDEO.fps), duration: Math.round(1e6 / VIDEO.fps) }); enc.encode(fr, { keyFrame: i % VIDEO.fps === 0 }); fr.close();
         while (enc.encodeQueueSize > 6) await dorme(4);
         if (i % 6 === 0) { progresso(i / N); await dorme(0); }
@@ -266,8 +270,8 @@ async function gerarVideo(o, M, progresso, cancelado) {
       const rec = new MediaRecorder(cv.captureStream(VIDEO.fps), { mimeType: tipo, videoBitsPerSecond: 5_000_000 }), blocos = []; rec.ondataavailable = e => { if (e.data.size) blocos.push(e.data); };
       const fim = new Promise(r => { rec.onstop = r; }); rec.start(500); const ini = performance.now();
       while (true) {
-        const t = (performance.now() - ini) / 1000; if (t >= VIDEO.dur || cancelado()) break;
-        desenhar(ctx, F, o, M, t); progresso(t / VIDEO.dur); await new Promise(r => requestAnimationFrame(r));
+        const t = (performance.now() - ini) / 1000; if (t >= durV || cancelado()) break;
+        desenhoV(ctx, F, o, M, t); progresso(t / durV); await new Promise(r => requestAnimationFrame(r));
       }
       rec.stop(); await fim; if (cancelado()) return null;
       const mp4 = /mp4/.test(tipo); return { blob: new Blob(blocos, { type: mp4 ? "video/mp4" : "video/webm" }), ext: mp4 ? "mp4" : "webm", aviso: mp4 ? "" : "Este navegador só gera WebM: o Instagram pode recusar. Abra o painel no Chrome mais recente ou no Safari para sair em MP4." };
@@ -300,10 +304,12 @@ async function abrir(o, ext = {}) {
     const ta = h("textarea", { readonly: "readonly", rows: "6" }); ta.value = texto;
     legBox.append(h("div", { class: "mk-leg-i" }, h("div", { class: "mk-leg-t" }, h("b", {}, titulo), h("button", { class: "btn peq", onclick: async () => { try { await navigator.clipboard.writeText(ta.value); toast("Legenda copiada"); } catch { ta.select(); toast("Copie com o menu do celular"); } } }, "Copiar")), ta));
   });
+  const histBox = h("div", { class: "mk-hist" }, h("span", { class: "meta" }, "Carregando o roteiro…"));
+  let pack = null;
   const fundoEl = h("div", { class: "mk-fundo", role: "presentation" }, h("div", { class: "mk card", role: "dialog", "aria-modal": "true", "aria-label": "Mídia kit", tabindex: "-1" },
     h("div", { class: "mk-topo" }, h("div", {}, h("h3", {}, "Mídia kit"), h("span", { class: "meta" }, o.nome)), h("button", { class: "btn peq", onclick: () => fechar() }, "Fechar")),
     o.status === "esgotada" ? h("div", { class: "mk-aviso" }, "Essa oferta está marcada como esgotada. Confira antes de postar.") : "",
-    grade, h("h4", {}, "Legendas prontas"), legBox, h("div", { class: "mk-rod" }, btnZip, status)));
+    grade, h("h4", {}, "Legendas prontas"), legBox, h("h4", {}, "Historinha animada (20 a 30 s)"), histBox, h("div", { class: "mk-rod" }, btnZip, status)));
   const tecla = e => { if (e.key === "Escape") fechar(); };
   function fechar() { fechou = true; document.removeEventListener("keydown", tecla); fundoEl.remove(); document.body.style.overflow = ""; }
   document.addEventListener("keydown", tecla); document.body.style.overflow = "hidden"; document.body.appendChild(fundoEl); fundoEl.querySelector(".mk")?.focus();
@@ -324,9 +330,48 @@ async function abrir(o, ext = {}) {
   btnZip.addEventListener("click", async () => {
     const lista = []; for (const [nome, blob] of Object.entries(arquivos)) lista.push({ nome, dados: new Uint8Array(await blob.arrayBuffer()) });
     const txt = legendas(o, link).map(([t, x]) => `=== ${t} ===\n${x}`).join("\n\n\n") + "\n"; lista.push({ nome: `${base}-legendas.txt`, dados: new TextEncoder().encode("\ufeff" + txt) });
+    if (pack) lista.push({ nome: `${base}-media-kit.json`, dados: new TextEncoder().encode(JSON.stringify(pack, null, 2)) });
     baixar(fazerZip(lista), `pingpromo-${base}-midia-kit.zip`); toast("Zip baixado");
   });
 
+
+  async function montarHistoria() {
+    try {
+      if (!window.PPHistoria) await carregarScript(BASE_JS + "historia.js?v=1");
+      pack = window.PPHistoria.montar(o, { link });
+    } catch { histBox.textContent = "Não consegui carregar o gerador de historinha. As artes acima continuam valendo."; return; }
+    if (fechou) return;
+    const hs = pack.historinha, copia = async (txt, msg) => { try { await navigator.clipboard.writeText(txt); toast(msg); } catch { toast("Copie com o menu do celular"); } };
+    const area = (txt, rows) => { const ta = h("textarea", { readonly: "readonly", rows: String(rows) }); ta.value = txt; return ta; };
+    histBox.textContent = "";
+    pack.avisos.forEach(a => histBox.append(h("div", { class: "mk-aviso" }, a)));
+    histBox.append(
+      h("div", { class: "mk-leg-t" }, h("b", {}, `Roteiro para narrar (${hs.palavras} palavras, ~${hs.duracao_s} s)`), h("button", { class: "btn peq", onclick: () => copia(hs.roteiro_narracao, "Roteiro copiado") }, "Copiar")),
+      area(hs.roteiro_narracao, 7),
+      h("b", {}, "Cenas"), h("ol", { class: "mk-cenas" }, hs.cenas.map(c => h("li", {}, h("b", {}, `${c.nome} · ${c.inicio_s.toFixed(1)}–${c.fim_s.toFixed(1)} s`), h("span", { class: "meta" }, c.visual)))),
+      h("b", {}, "Áudio"), h("div", { class: "meta" }, `Voz: ${hs.audio.voz.nivel}. Música: ${hs.audio.musica.nivel_relativo_a_voz}, ${hs.audio.musica.estilo}. Efeitos: ${hs.audio.sfx.nivel_relativo_a_voz}. ${hs.audio.observacao}`),
+      h("b", {}, "Roteiro do Reels de preço (15 s)"), area(pack.reels_preco.roteiro.map(r => `${r.de_s}-${r.ate_s} s: ${r.fala}  [tela: ${r.tela}]`).join("\n"), 4),
+      h("b", {}, "Legendas da historinha"), h("div", { class: "mk-leg" }, Object.entries(hs.legendas).map(([k, v]) => h("div", { class: "mk-leg-i" }, h("div", { class: "mk-leg-t" }, h("b", {}, k[0].toUpperCase() + k.slice(1)), h("button", { class: "btn peq", onclick: () => copia(v, "Legenda copiada") }, "Copiar")), area(v, 6)))));
+    const barra = h("i"), caixa = h("div", { class: "mk-barra", hidden: "hidden" }, barra), saida = h("div", { class: "mk-prev alto", hidden: "hidden" }), msg = h("span", { class: "meta" }, "Sai em MP4 sem áudio, só quando você pedir. Um por vez.");
+    const btn = h("button", { class: "btn lima" }, "Gerar vídeo da historinha");
+    btn.addEventListener("click", async () => {
+      if (pack.flags.esgotada) return toast("Oferta esgotada: não vale gerar vídeo.");
+      if (FILA.ocupado) return toast("Já tem uma historinha sendo gerada. Espere terminar.");
+      FILA.ocupado = true; btn.disabled = true; caixa.hidden = false; saida.hidden = true; const ini = performance.now();
+      try {
+        const r = await gerarVideo(o, M, p => { barra.style.width = Math.round(p * 100) + "%"; msg.textContent = `Gerando a historinha… ${Math.round(p * 100)}%`; },
+          () => fechou || (performance.now() - ini) / 1000 > TEMPO_MAX_S, { desenho: window.PPHistoria.desenho(pack, o, M), dur: hs.duracao_s });
+        if (fechou) return;
+        if (!r || r.erro) { msg.textContent = (r && r.erro) || "Demorou demais ou foi cancelado. Use os cards e o vídeo de 15 s acima."; return; }
+        const nomeH = `${base}-historinha.${r.ext}`; arquivos[nomeH] = r.blob; saida.hidden = false; saida.textContent = "";
+        saida.append(h("video", { src: URL.createObjectURL(r.blob), controls: "controls", playsinline: "playsinline", loop: "loop", muted: "muted" }));
+        saida.after(h("button", { class: "btn peq", onclick: () => baixar(r.blob, nomeH) }, "Baixar a historinha"));
+        msg.textContent = `Pronta em ${Math.round((performance.now() - ini) / 1000)} s. Grave a narração e junte no editor.${r.aviso ? " " + r.aviso : ""}`; atualizarZip();
+      } catch (e) { msg.textContent = "Não deu certo. Use os cards e o vídeo de 15 s acima."; console.warn(e); }
+      finally { FILA.ocupado = false; caixa.hidden = true; btn.disabled = false; }
+    });
+    histBox.append(h("div", { class: "mk-acoes" }, btn, h("button", { class: "btn peq", onclick: () => copia(JSON.stringify(pack, null, 2), "Pacote copiado (JSON)") }, "Copiar pacote (JSON)")), caixa, msg, saida);
+  }
   // montar tudo
   const M = { marca: null, lojaLogo: null, foto: null };
   [M.marca, M.lojaLogo, M.foto] = await Promise.all([carregar(SITE + "/logo.png").catch(() => null), LOGO[o.loja] ? carregar(LOJAS + LOGO[o.loja]).catch(() => null) : null, carregarFoto(o.imagem)]);
@@ -339,6 +384,7 @@ async function abrir(o, ext = {}) {
   if (M.foto) { const cv = document.createElement("canvas"); cv.width = M.foto.naturalWidth; cv.height = M.foto.naturalHeight; cv.getContext("2d").drawImage(M.foto, 0, 0); const b = await blobDe(cv); if (b) pronto("foto", b, `${base}-foto-produto.png`); else falhou("foto", "indisponível"); }
   else falhou("foto", "sem foto");
   atualizarZip();
+  montarHistoria(); // texto, instantâneo; o vídeo da historinha só sai quando você clicar
   // vídeo por último: demora mais
   const t0 = performance.now(); const r = await gerarVideo(o, M, p => { els.video.barra.style.width = Math.round(p * 100) + "%"; status.textContent = `Gerando o vídeo… ${Math.round(p * 100)}%`; }, () => fechou);
   if (fechou) return;
