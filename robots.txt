@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /painel-app/
+
+Sitemap: https://pingpromobr.com.br/sitemap.xml
