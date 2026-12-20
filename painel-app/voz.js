@@ -37,7 +37,7 @@ async function carregarKokoro(progresso) {
   kk = { tts, fon: t => lerStr(w.convert_to_phonemes(t, true).ptr) };
   return kk;
 }
-/* texto -> fonemas do Kokoro (espeak pt-br, mesmos ajustes do kokoro-js/misaki) */
+/* texto -> fonemas do Kokoro (espeak pt-br; no português x = som de R forte, então vira ʁ e não k) */
 function fonemasKokoro(K, texto) {
   const partes = String(texto).replace(/\s+/g, " ").trim().split(/([,.;:!?…]+)/); let out = "";
   for (const p of partes) {
@@ -46,7 +46,7 @@ function fonemasKokoro(K, texto) {
     if (!p.trim()) continue;
     out += K.fon(p.trim()).replace(/_/g, "").replace(/\|/g, ",");
   }
-  out = out.normalize("NFD").replace(/ʲ/g, "j").replace(/r/g, "ɹ").replace(/x/g, "k").replace(/ɬ/g, "l");
+  out = out.normalize("NFD").replace(/ʲ/g, "j").replace(/r/g, "ɾ").replace(/x/g, "ʁ").replace(/æ/g, "ɐ").replace(/ɬ/g, "l");
   return Array.from(out).filter(c => VOCAB.has(c)).join("").replace(/\s+/g, " ").trim();
 }
 async function falaKokoro(K, texto, papel, ctx) {

@@ -315,7 +315,7 @@ async function abrir(o, ext = {}) {
   const fundoEl = h("div", { class: "mk-fundo", role: "presentation" }, h("div", { class: "mk card", role: "dialog", "aria-modal": "true", "aria-label": "Mídia kit", tabindex: "-1" },
     h("div", { class: "mk-topo" }, h("div", {}, h("h3", {}, "Mídia kit"), h("span", { class: "meta" }, o.nome)), h("button", { class: "btn peq", onclick: () => fechar() }, "Fechar")),
     o.status === "esgotada" ? h("div", { class: "mk-aviso" }, "Essa oferta está marcada como esgotada. Confira antes de postar.") : "",
-    grade, h("h4", {}, "Legendas prontas"), legBox, h("h4", {}, "Vídeo Reels, TikTok e Shorts (historinha com voz e música) · versão 14"), histBox, h("div", { class: "mk-rod" }, btnZip, status)));
+    grade, h("h4", {}, "Legendas prontas"), legBox, h("h4", {}, "Vídeo Reels, TikTok e Shorts (historinha com voz e música) · versão 15"), histBox, h("div", { class: "mk-rod" }, btnZip, status)));
   const tecla = e => { if (e.key === "Escape") fechar(); };
   function fechar() { fechou = true; document.removeEventListener("keydown", tecla); fundoEl.remove(); document.body.style.overflow = ""; }
   document.addEventListener("keydown", tecla); document.body.style.overflow = "hidden"; document.body.appendChild(fundoEl); fundoEl.querySelector(".mk")?.focus();
@@ -346,7 +346,7 @@ async function abrir(o, ext = {}) {
       if (!window.PPObj) await carregarScript(BASE_JS + "objetos.js?v=1");
       if (!window.PPToon) await carregarScript(BASE_JS + "toon.js?v=5");
       if (!window.PPHistoria) await carregarScript(BASE_JS + "historia.js?v=12");
-      if (!window.PPVoz) await carregarScript(BASE_JS + "voz.js?v=3");
+      if (!window.PPVoz) await carregarScript(BASE_JS + "voz.js?v=4");
       try { const r = await fetch(BASE_JS + "taxonomia.json?t=" + Math.floor(Date.now() / 60000)); if (r.ok) window.PPHistoria.registrarTaxonomia(await r.json()); } catch { /* sem taxonomia: usa o reconhecimento antigo */ }
       try { const r = await fetch(BASE_JS + "tipos.json?t=" + Math.floor(Date.now() / 60000)); if (r.ok) { const rep = window.PPHistoria.registrarTipos(await r.json()); if (rep.erros.length) console.warn("tipos.json com erro:", rep.erros); } } catch { /* sem tipos extras */ }
       try { const r = await fetch(BASE_JS + "pronuncias.json?t=" + Math.floor(Date.now() / 60000)); if (r.ok) window.PPHistoria.registrarPronuncias(await r.json()); } catch { /* sem pronuncias extras */ }
