@@ -382,5 +382,5 @@ function aplicarLinhas(pack, linhas, duracoes) {
 }
 const desenho = (pack, o, M) => window.PPToon.desenho(pack, o, M);
 
-window.PPHistoria = { registrarTaxonomia, tipoDe, registrarPronuncias, pronunciar, registrarTipos, melhorPar, mesmoTipo, ehGenerico, METAS, montar, desenho, aplicarLinhas, falar, MODELOS, modelosDisponiveis, ASSINATURA, _teste: { nomeCurto, falado, specs, arquetipo } };
+window.PPHistoria = { falaNome, registrarTaxonomia, tipoDe, registrarPronuncias, pronunciar, registrarTipos, melhorPar, mesmoTipo, ehGenerico, METAS, montar, desenho, aplicarLinhas, falar, MODELOS, modelosDisponiveis, ASSINATURA, _teste: { nomeCurto, falado, specs, arquetipo } };
 })();

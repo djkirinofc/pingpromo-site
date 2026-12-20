@@ -9,7 +9,7 @@ const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const brl = n => n == null || n === "" ? "" : Number(n).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-const VERSAO = "20"; // sobe junto com painel-app/versao.json a cada publicação
+const VERSAO = "21"; // sobe junto com painel-app/versao.json a cada publicação
 /* aviso de atualização: avisa quando o site já publicou uma versão mais nova que a que está aberta */
 (function avisoVersao() {
   if (DEMO) return; let aberto = false;
