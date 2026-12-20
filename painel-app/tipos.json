@@ -1,1 +1,1154 @@
-[]
+[
+ {
+  "padrao": "placa.?mae|motherboard|b550|a520|h510|b650|x670",
+  "objeto": "placa-mãe",
+  "art": "uma",
+  "meta": "disco",
+  "gancho": "E foi assim que eu montei o PC e ele nem deu vídeo.",
+  "cartao": "E foi assim que não deu vídeo",
+  "conflito": [
+   "A placa-mãe liga as ventoinhas, mas o monitor continua preto por incompatibilidade ou encaixe errado.",
+   "Você perde horas desmontando tudo sem saber se o problema é peça ou montagem."
+  ],
+  "virada": "A solução é essa placa-mãe aqui:",
+  "uso": "Ela conecta processador, memória e demais peças para o computador funcionar.",
+  "pecas": [
+   "um soquete para o processador",
+   "os slots de memória",
+   "um painel traseiro de conexões"
+  ],
+  "ben": [
+   "liga as peças do PC",
+   "define as conexões disponíveis",
+   "baseia o upgrade futuro"
+  ],
+  "abertura": "Comprei a peça mais barata sem olhar o soquete do processador.",
+  "pergunta": "E agora, o processador encaixa aí?",
+  "regras": [
+   {
+    "ic": "🧩",
+    "t": "Soquete igual ao da CPU",
+    "f": "Confere se o soquete bate com o processador"
+   },
+   {
+    "ic": "📐",
+    "t": "Tamanho cabe no gabinete",
+    "f": "Confere se o tamanho cabe no gabinete"
+   },
+   {
+    "ic": "🧠",
+    "t": "Mesma geração da RAM",
+    "f": "Confere se aceita a geração da memória"
+   },
+   {
+    "ic": "🔌",
+    "t": "Portas que você usa",
+    "f": "Veja se tem as portas que você precisa"
+   }
+  ]
+ },
+ {
+  "padrao": "memoria.*ddr|ddr[345]|memoria ram|ram ddr",
+  "objeto": "memória RAM",
+  "art": "uma",
+  "meta": "disco",
+  "gancho": "E foi assim que eu abri três abas e o PC travou.",
+  "cartao": "E foi assim que o PC travou",
+  "conflito": [
+   "Pouca memória ou encaixe errado deixam o sistema engasgando em tarefas simples.",
+   "Você perde trabalho e paciência esperando o computador responder."
+  ],
+  "virada": "A solução é essa memória RAM aqui:",
+  "uso": "Ela dá espaço rápido para o sistema trabalhar com programas abertos ao mesmo tempo.",
+  "pecas": [
+   "um pente de circuito",
+   "os contatos dourados",
+   "um dissipador simples"
+  ],
+  "ben": [
+   "ajuda em multitarefa",
+   "reduz engasgos por falta de espaço",
+   "encaixa no slot do PC"
+  ],
+  "abertura": "Peguei um pente avulso achando que era tudo igual.",
+  "pergunta": "Qual é o tipo do seu slot?",
+  "regras": [
+   {
+    "ic": "🔢",
+    "t": "DDR igual à placa-mãe",
+    "f": "Confere se o DDR é igual ao da placa-mãe"
+   },
+   {
+    "ic": "🖥️",
+    "t": "Desktop vs notebook",
+    "f": "Não confunde memória de PC com notebook"
+   },
+   {
+    "ic": "📦",
+    "t": "Capacidade total do kit",
+    "f": "Olha a capacidade total que você precisa"
+   },
+   {
+    "ic": "⚡",
+    "t": "Perfil ativado na BIOS",
+    "f": "Lembra de conferir o perfil na BIOS depois"
+   }
+  ]
+ },
+ {
+  "padrao": "gabinete",
+  "objeto": "gabinete de PC",
+  "art": "um",
+  "meta": "calor",
+  "gancho": "E foi assim que eu fechei o PC e ele virou um forno.",
+  "cartao": "E foi assim que o PC virou forno",
+  "conflito": [
+   "Frente fechada e pouco espaço travam a passagem de ar dentro do computador.",
+   "O conjunto esquenta mais e complica até para encaixar cabos e peças."
+  ],
+  "virada": "A solução é esse gabinete aqui:",
+  "uso": "Ele abriga as peças internas e organiza a circulação de ar do setup.",
+  "pecas": [
+   "uma estrutura metálica",
+   "um painel lateral",
+   "um espaço para fonte e cabos"
+  ],
+  "ben": [
+   "protege as peças internas",
+   "organiza os cabos",
+   "aceita ventoinhas extras"
+  ],
+  "abertura": "Escolhi o gabinete só pelo vidro na frente.",
+  "pergunta": "E o ar entra por onde?",
+  "regras": [
+   {
+    "ic": "📏",
+    "t": "Tamanho da placa-mãe",
+    "f": "Confere o tamanho máximo da placa-mãe"
+   },
+   {
+    "ic": "🎮",
+    "t": "Folga pra placa de vídeo",
+    "f": "Mede o espaço pra placa de vídeo"
+   },
+   {
+    "ic": "🌬️",
+    "t": "Entrada de ar frontal",
+    "f": "Prefere frente com boa entrada de ar"
+   },
+   {
+    "ic": "❄️",
+    "t": "Altura do cooler",
+    "f": "Confere a altura máxima do cooler"
+   }
+  ]
+ },
+ {
+  "padrao": "processador(?! de alimentos)|ryzen|core i[3579]|\\bcpu\\b",
+  "objeto": "processador",
+  "art": "um",
+  "meta": "disco",
+  "gancho": "E foi assim que eu comprei o chip certo na hora errada.",
+  "cartao": "E foi assim que deu ruim no chip",
+  "conflito": [
+   "Um processador incompatível ou fraco demais segura o desempenho do computador inteiro.",
+   "Você gasta caro e descobre tarde que faltou conferir plataforma ou cooler."
+  ],
+  "virada": "A solução é esse processador aqui:",
+  "uso": "Ele executa os cálculos principais do sistema e dos programas no dia a dia.",
+  "pecas": [
+   "um encapsulamento metálico",
+   "um conjunto de núcleos",
+   "uma base de contato"
+  ],
+  "ben": [
+   "processa tarefas do sistema",
+   "suporta upgrades da linha",
+   "define a base do PC"
+  ],
+  "abertura": "Vi um número alto no anúncio e já ia fechar.",
+  "pergunta": "Mas ele serve na sua placa?",
+  "regras": [
+   {
+    "ic": "🧩",
+    "t": "Compatível com a placa",
+    "f": "Confere compatibilidade com a placa-mãe"
+   },
+   {
+    "ic": "🖼️",
+    "t": "Vídeo integrado se precisar",
+    "f": "Veja se tem vídeo integrado caso não use GPU"
+   },
+   {
+    "ic": "❄️",
+    "t": "Cooler incluso ou não",
+    "f": "Confere se vem com cooler na caixa"
+   },
+   {
+    "ic": "📦",
+    "t": "Loja e lote confiáveis",
+    "f": "Compra de vendedor com boa reputação"
+   }
+  ]
+ },
+ {
+  "padrao": "placa de video|\\brtx\\b|geforce|radeon|\\bgpu\\b",
+  "objeto": "placa de vídeo",
+  "art": "uma",
+  "meta": "placa",
+  "gancho": "E foi assim que eu fui instalar a placa e ela não coube.",
+  "cartao": "E foi assim que a placa não coube",
+  "conflito": [
+   "Comprimento exagerado, falta de espaço ou fonte fraca travam a instalação na hora.",
+   "O setup fica parado na bancada esperando adaptação."
+  ],
+  "virada": "A solução é essa placa de vídeo aqui:",
+  "uso": "Ela cuida da renderização gráfica para jogos, edição e telas de alta resolução.",
+  "pecas": [
+   "uma placa com conectores",
+   "um sistema de ventoinhas",
+   "um suporte traseiro"
+  ],
+  "ben": [
+   "cuida dos gráficos do PC",
+   "libera saídas de vídeo",
+   "atende usos pesados"
+  ],
+  "abertura": "Nem medi o gabinete antes de olhar o preço.",
+  "pergunta": "Vai fechar a tampa lateral?",
+  "regras": [
+   {
+    "ic": "⚡",
+    "t": "Fonte aguenta com folga",
+    "f": "Confere se a fonte aguenta com folga"
+   },
+   {
+    "ic": "📏",
+    "t": "Comprimento no gabinete",
+    "f": "Mede o comprimento dentro do gabinete"
+   },
+   {
+    "ic": "🔌",
+    "t": "Cabos de energia extras",
+    "f": "Veja os conectores de energia exigidos"
+   },
+   {
+    "ic": "🖥️",
+    "t": "Saídas do seu monitor",
+    "f": "Confere as saídas de vídeo do monitor"
+   }
+  ]
+ },
+ {
+  "padrao": "fonte (atx|gamer|real)|80 ?plus|fonte de pc",
+  "objeto": "fonte de PC",
+  "art": "uma",
+  "meta": "calor",
+  "gancho": "E foi assim que eu economizei na fonte e o PC desligou.",
+  "cartao": "E foi assim que o PC desligou",
+  "conflito": [
+   "Fonte fraca ou de baixa qualidade não sustenta picos de energia do computador.",
+   "Reinícios inesperados colocam o hardware inteiro em risco."
+  ],
+  "virada": "A solução é essa fonte aqui:",
+  "uso": "Ela converte a energia da tomada para alimentar os componentes do PC.",
+  "pecas": [
+   "uma carcaça metálica",
+   "um chicote de cabos",
+   "uma ventoinha interna"
+  ],
+  "ben": [
+   "alimenta o sistema",
+   "organiza os cabos básicos",
+   "evita falta de potência"
+  ],
+  "abertura": "Quase peguei uma genérica só porque era metade do preço.",
+  "pergunta": "Você vai arriscar o PC nisso?",
+  "regras": [
+   {
+    "ic": "🔋",
+    "t": "Potência real do conjunto",
+    "f": "Calcula a potência real do seu PC"
+   },
+   {
+    "ic": "🛡️",
+    "t": "Proteções elétricas claras",
+    "f": "Confere as proteções básicas do modelo"
+   },
+   {
+    "ic": "🔌",
+    "t": "Cabos necessários pro setup",
+    "f": "Veja se tem os cabos da sua placa"
+   },
+   {
+    "ic": "⚡",
+    "t": "Chave ou bivolt automático",
+    "f": "Confere a tensão de entrada da fonte"
+   }
+  ]
+ },
+ {
+  "padrao": "water ?cooler|air ?cooler|cooler (cpu|processador|amd|intel|fan|para pc)|ventoinha|\\bfans?\\b",
+  "objeto": "cooler",
+  "art": "um",
+  "meta": "calor",
+  "gancho": "E foi assim que o PC começou a fazer barulho de turbina.",
+  "cartao": "E foi assim que virou turbina",
+  "conflito": [
+   "Resfriamento insuficiente faz o sistema esquentar e reduzir o ritmo sozinho.",
+   "O barulho constante incomoda quem joga ou trabalha no PC."
+  ],
+  "virada": "A solução é esse cooler aqui:",
+  "uso": "Ele ajuda a dissipar o calor gerado pelo processador ou pelo gabinete.",
+  "pecas": [
+   "uma base de contato",
+   "aletas de troca térmica",
+   "uma ventoinha"
+  ],
+  "ben": [
+   "ajuda a tirar calor",
+   "mantém fluxo de ar",
+   "substitui peças gastas"
+  ],
+  "abertura": "Achei que qualquer ventoinha resolvia o calor.",
+  "pergunta": "Cabe na sua placa e gabinete?",
+  "regras": [
+   {
+    "ic": "📐",
+    "t": "Altura ou radiador cabem",
+    "f": "Confere altura ou espaço do radiador"
+   },
+   {
+    "ic": "🧩",
+    "t": "Suporte do seu soquete",
+    "f": "Confere se vem suporte pro seu soquete"
+   },
+   {
+    "ic": "🔌",
+    "t": "Conector de fan disponível",
+    "f": "Veja os conectores livres na placa"
+   },
+   {
+    "ic": "🧴",
+    "t": "Pasta térmica na caixa",
+    "f": "Confere se acompanha pasta térmica"
+   }
+  ]
+ },
+ {
+  "padrao": "controle (ps|xbox|sem fio|gamer|bluetooth)|gamepad|joystick|controller|dualsense|dualshock",
+  "objeto": "controle",
+  "art": "um",
+  "meta": "mouse",
+  "gancho": "E foi assim que o boneco andou sozinho no meio da partida.",
+  "cartao": "E foi assim que o controle falhou",
+  "conflito": [
+   "Botões gastos, conexão instável ou pegada ruim estragam qualquer jogatina.",
+   "Você perde o timing justamente na hora mais decisiva."
+  ],
+  "virada": "A solução é esse controle aqui:",
+  "uso": "Ele envia comandos manuais para jogos no console, PC ou celular.",
+  "pecas": [
+   "um corpo ergonômico",
+   "dois analógicos",
+   "botões e gatilhos"
+  ],
+  "ben": [
+   "facilita jogos casuais",
+   "cabe na mochila",
+   "dá alternativa ao teclado"
+  ],
+  "abertura": "Peguei o controle mais barato sem ver como conecta.",
+  "pergunta": "Funciona no seu aparelho?",
+  "regras": [
+   {
+    "ic": "🎮",
+    "t": "Compatível com seu sistema",
+    "f": "Confere se funciona no seu sistema"
+   },
+   {
+    "ic": "📡",
+    "t": "Cabo, dongle ou Bluetooth",
+    "f": "Veja o tipo de conexão que prefere"
+   },
+   {
+    "ic": "🔋",
+    "t": "Bateria ou pilha",
+    "f": "Confere se é recarregável ou a pilha"
+   },
+   {
+    "ic": "✋",
+    "t": "Pegada confortável pra você",
+    "f": "Veja se o formato encaixa na mão"
+   }
+  ]
+ },
+ {
+  "padrao": "^(?!.*(- playstation|- xbox|- nintendo|jogo para|midia fisica|controle|pulseira)).*(playstation|\\bps[45]\\b|\\bxbox\\b|nintendo|video ?game|\\bconsole\\b)",
+  "objeto": "console",
+  "art": "um",
+  "meta": "pergunta",
+  "gancho": "E foi assim que eu comprei o jogo e lembrei que não rodava.",
+  "cartao": "E foi assim que deu erro no jogo",
+  "conflito": [
+   "Versão errada, falta de espaço ou mídia incompatível travam a diversão na hora.",
+   "Você acaba esperando download infinito ou devolução."
+  ],
+  "virada": "A solução é esse console aqui:",
+  "uso": "Ele entrega uma central pronta para rodar jogos na TV ou em modo portátil.",
+  "pecas": [
+   "o corpo principal",
+   "um controle",
+   "os cabos de ligação"
+  ],
+  "ben": [
+   "centraliza seus jogos",
+   "tem interface simples",
+   "funciona na sala ou quarto"
+  ],
+  "abertura": "Fui no impulso e quase peguei a versão errada.",
+  "pergunta": "Qual ecossistema você já usa?",
+  "regras": [
+   {
+    "ic": "💿",
+    "t": "Mídia física ou digital",
+    "f": "Confere se aceita disco ou só digital"
+   },
+   {
+    "ic": "💾",
+    "t": "Espaço interno disponível",
+    "f": "Olha o espaço interno do modelo"
+   },
+   {
+    "ic": "🔌",
+    "t": "Cabos e padrão da tomada",
+    "f": "Confere cabos e padrão da tomada"
+   },
+   {
+    "ic": "🛡️",
+    "t": "Origem e garantia claras",
+    "f": "Verifica procedência e garantia"
+   }
+  ]
+ },
+ {
+  "padrao": "^(?!.*(pulseira|capa|pelicula)).*(smartwatch|relogio|watch)",
+  "objeto": "relógio",
+  "art": "um",
+  "meta": "relogio",
+  "gancho": "E foi assim que eu olhei o pulso e não vi nada direito.",
+  "cartao": "E foi assim que o relógio falhou",
+  "conflito": [
+   "Pulseira folgada, tela difícil de ler ou bateria curta fazem o relógio ir pra gaveta.",
+   "Você acaba voltando a tirar o celular do bolso toda hora."
+  ],
+  "virada": "A solução é esse relógio aqui:",
+  "uso": "Ele mostra horas e notificações direto no pulso com praticidade.",
+  "pecas": [
+   "a caixa principal",
+   "a pulseira",
+   "o encaixe de carga"
+  ],
+  "ben": [
+   "mostra a hora no pulso",
+   "reduz olhar o celular",
+   "combina com o visual"
+  ],
+  "abertura": "Peguei sem olhar o tamanho da caixa e da pulseira.",
+  "pergunta": "Não vai ficar gigante no pulso?",
+  "regras": [
+   {
+    "ic": "📱",
+    "t": "Compatível com seu celular",
+    "f": "Confere compatibilidade com seu celular"
+   },
+   {
+    "ic": "📏",
+    "t": "Tamanho da caixa e ajuste",
+    "f": "Olha o tamanho da caixa e da pulseira"
+   },
+   {
+    "ic": "💧",
+    "t": "Resistência à água declarada",
+    "f": "Confere o nível de resistência à água"
+   },
+   {
+    "ic": "🔌",
+    "t": "Tipo de carregador do modelo",
+    "f": "Veja como é o carregador do modelo"
+   }
+  ]
+ },
+ {
+  "padrao": "smartphone|celular|iphone|galaxy [sazm]\\d|moto g|redmi|poco",
+  "objeto": "celular",
+  "art": "um",
+  "meta": "bateria",
+  "gancho": "E foi assim que o aparelho pediu arrego no meio do dia.",
+  "cartao": "E foi assim que o celular travou",
+  "conflito": [
+   "Pouco armazenamento, tela apagada no sol ou bateria curta viram dor de cabeça diária.",
+   "Você vive caçando tomada ou limpando arquivo."
+  ],
+  "virada": "A solução é esse celular aqui:",
+  "uso": "Ele reúne chamadas, mensagens, câmera e apps no bolso.",
+  "pecas": [
+   "a tela frontal",
+   "o corpo com bateria",
+   "a porta de carga"
+  ],
+  "ben": [
+   "concentra seus apps",
+   "cabe no bolso",
+   "atende rotina e fotos"
+  ],
+  "abertura": "Quase comprei o modelo base de memória minúscula.",
+  "pergunta": "Vai caber seus arquivos aí?",
+  "regras": [
+   {
+    "ic": "💾",
+    "t": "Armazenamento com folga",
+    "f": "Evita armazenamento apertado demais"
+   },
+   {
+    "ic": "📡",
+    "t": "Compatível com sua rede",
+    "f": "Confere suporte às redes do país"
+   },
+   {
+    "ic": "🔌",
+    "t": "Carregador incluso na caixa",
+    "f": "Veja se vem carregador na caixa"
+   },
+   {
+    "ic": "🔒",
+    "t": "Aparelho novo e lacrado",
+    "f": "Confere se é novo e sem bloqueio"
+   }
+  ]
+ },
+ {
+  "padrao": "notebook|macbook|laptop",
+  "objeto": "notebook",
+  "art": "um",
+  "meta": "tela",
+  "gancho": "E foi assim que eu levei o aparelho pra trabalhar e ele engasgou.",
+  "cartao": "E foi assim que o notebook travou",
+  "conflito": [
+   "Memória curta ou armazenamento lento transformam planilha e navegador em novela.",
+   "Carregar trambolho sem autonomia também cansa na rua."
+  ],
+  "virada": "A solução é esse notebook aqui:",
+  "uso": "Ele junta tela, teclado e sistema portátil para estudar ou trabalhar em qualquer lugar.",
+  "pecas": [
+   "a tela articulada",
+   "a base com teclado",
+   "o carregador"
+  ],
+  "ben": [
+   "permite trabalhar fora de casa",
+   "reúne tela e teclado",
+   "facilita deslocamento"
+  ],
+  "abertura": "Quase caí no modelo com pouca memória soldada.",
+  "pergunta": "Vai dar pra abrir seus apps?",
+  "regras": [
+   {
+    "ic": "🧠",
+    "t": "RAM e SSD compatíveis com o uso",
+    "f": "Confere memória e armazenamento"
+   },
+   {
+    "ic": "⌨️",
+    "t": "Layout do teclado em PT-BR",
+    "f": "Veja se o teclado é do seu padrão"
+   },
+   {
+    "ic": "🔌",
+    "t": "Portas e carregador",
+    "f": "Confere portas e fonte do modelo"
+   },
+   {
+    "ic": "💻",
+    "t": "Sistema operacional esperado",
+    "f": "Verifica o sistema que vem instalado"
+   }
+  ]
+ },
+ {
+  "padrao": "roteador|repetidor|mesh|access point",
+  "objeto": "roteador",
+  "art": "um",
+  "meta": "sinal",
+  "gancho": "E foi assim que o sinal caiu bem na hora importante.",
+  "cartao": "E foi assim que o sinal caiu",
+  "conflito": [
+   "Cobertura fraca ou aparelho antigo deixam pontos cegos pela casa toda.",
+   "Quedas de conexão travam chamada, vídeo e automação."
+  ],
+  "virada": "A solução é esse roteador aqui:",
+  "uso": "Ele distribui o sinal de rede para os aparelhos conectados no ambiente.",
+  "pecas": [
+   "a base com antenas",
+   "as portas de rede",
+   "a fonte de energia"
+  ],
+  "ben": [
+   "melhora o alcance do sinal",
+   "conecta vários aparelhos",
+   "organiza a rede local"
+  ],
+  "abertura": "Achei que o aparelho da operadora dava conta da casa toda.",
+  "pergunta": "E o quarto dos fundos pega sinal?",
+  "regras": [
+   {
+    "ic": "📡",
+    "t": "Compatível com seu plano",
+    "f": "Confere se atende a velocidade do plano"
+   },
+   {
+    "ic": "🏠",
+    "t": "Tamanho e paredes do local",
+    "f": "Considera o tamanho e paredes da casa"
+   },
+   {
+    "ic": "🔌",
+    "t": "Portas cabeadas necessárias",
+    "f": "Veja se tem portas físicas suficientes"
+   },
+   {
+    "ic": "🔋",
+    "t": "Fonte na tensão correta",
+    "f": "Confere a tensão da fonte de energia"
+   }
+  ]
+ },
+ {
+  "padrao": "perfume|colonia|eau de|body splash",
+  "objeto": "perfume",
+  "art": "um",
+  "meta": "pergunta",
+  "gancho": "E foi assim que eu comprei no escuro e o cheiro não combinou.",
+  "cartao": "E foi assim que o cheiro pegou",
+  "conflito": [
+   "Escolher frasco só pelo rótulo pode entregar uma proposta bem diferente do seu gosto.",
+   "Embalagem ruim ou vazamento também estragam a experiência."
+  ],
+  "virada": "A solução é esse perfume aqui:",
+  "uso": "Ele deixa aroma no corpo para complementar o uso diário ou ocasiões especiais.",
+  "pecas": [
+   "o frasco",
+   "a válvula borrifadora",
+   "a tampa de proteção"
+  ],
+  "ben": [
+   "perfuma no dia a dia",
+   "tem tamanho prático",
+   "completa o visual"
+  ],
+  "abertura": "Fui no hype da internet sem ler as notas do frasco.",
+  "pergunta": "Você curte esse estilo de fragrância?",
+  "regras": [
+   {
+    "ic": "🧴",
+    "t": "Concentração e volumetria",
+    "f": "Confere o volume em mililitros"
+   },
+   {
+    "ic": "🌿",
+    "t": "Notas e família olfativa",
+    "f": "Olha a família olfativa descrita"
+   },
+   {
+    "ic": "📦",
+    "t": "Vendedor e lacre originais",
+    "f": "Compra de loja com procedência"
+   },
+   {
+    "ic": "🏷️",
+    "t": "Custo por mililitro",
+    "f": "Compara o preço pelo tamanho do frasco"
+   }
+  ]
+ },
+ {
+  "padrao": "tenis|sapatenis|chinelo|sandalia|\\bbotas?\\b",
+  "objeto": "tênis",
+  "art": "um",
+  "meta": "costas",
+  "gancho": "E foi assim que eu saí de casa e o pé pediu socorro.",
+  "cartao": "E foi assim que o pé cansou",
+  "conflito": [
+   "Numeração apertada ou solado duro transformam qualquer caminhada em sofrimento.",
+   "Tecido ruim também esquenta ou deforma rápido."
+  ],
+  "virada": "A solução é esse tênis aqui:",
+  "uso": "Ele veste o pé para caminhar, treinar ou compor o visual do dia.",
+  "pecas": [
+   "o cabedal",
+   "a palmilha interna",
+   "o solado"
+  ],
+  "ben": [
+   "acompanha a rotina",
+   "combina com várias peças",
+   "oferece apoio ao caminhar"
+  ],
+  "abertura": "Peguei o número de sempre sem olhar a forma.",
+  "pergunta": "A forma desse modelo é justa?",
+  "regras": [
+   {
+    "ic": "📏",
+    "t": "Tabela em centímetros",
+    "f": "Confere a medida em centímetros"
+   },
+   {
+    "ic": "🧵",
+    "t": "Material do cabedal e solado",
+    "f": "Veja o material do cabedal e solado"
+   },
+   {
+    "ic": "🔄",
+    "t": "Política de troca fácil",
+    "f": "Confere as regras de troca da loja"
+   },
+   {
+    "ic": "🏷️",
+    "t": "Uso indicado no anúncio",
+    "f": "Confere se é pra casual ou treino"
+   }
+  ]
+ },
+ {
+  "padrao": "creatina|whey|proteina em po|suplemento|colageno|vitamina",
+  "objeto": "suplemento",
+  "art": "um",
+  "meta": "dinheiro",
+  "gancho": "E foi assim que eu paguei caro sem olhar o rótulo direito.",
+  "cartao": "E foi assim que o rótulo pegou",
+  "conflito": [
+   "Misturar porções diferentes ou não olhar o rendimento faz o pote acabar rápido.",
+   "Comprar sem conferir tabela deixa a comparação de preço confusa."
+  ],
+  "virada": "A solução é esse suplemento aqui:",
+  "uso": "Ele entra na rotina alimentar como opção prática de preparo ou consumo.",
+  "pecas": [
+   "o pote ou sachê",
+   "a tampa de vedação",
+   "a tabela nutricional"
+  ],
+  "ben": [
+   "facilita o preparo diário",
+   "permite comparar por dose",
+   "cabe na despensa ou mochila"
+  ],
+  "abertura": "Olhei só o preço da frente do pote e achei barato.",
+  "pergunta": "Quantas doses vêm aí dentro?",
+  "regras": [
+   {
+    "ic": "⚖️",
+    "t": "Peso líquido e doses",
+    "f": "Confere o peso total e as porções"
+   },
+   {
+    "ic": "📋",
+    "t": "Lista de ingredientes limpa",
+    "f": "Lê a lista de ingredientes no rótulo"
+   },
+   {
+    "ic": "🔒",
+    "t": "Lacre e validade em dia",
+    "f": "Verifica lacre e prazo de validade"
+   },
+   {
+    "ic": "🏷️",
+    "t": "Preço por porção real",
+    "f": "Compara o valor por dose"
+   }
+  ]
+ },
+ {
+  "padrao": "\\bpotes?\\b|marmita|hermetic",
+  "objeto": "conjunto de potes",
+  "art": "um",
+  "meta": "dinheiro",
+  "gancho": "E foi assim que eu abri o armário e caiu tampa pra todo lado.",
+  "cartao": "E foi assim que caiu tudo",
+  "conflito": [
+   "Potes sem padrão ou tampas frouxas bagunçam a geladeira e vazam na mochila.",
+   "Comprar avulso quase sempre sai mais caro e ocupa mais espaço."
+  ],
+  "virada": "A solução é esse conjunto de potes aqui:",
+  "uso": "Ele guarda e separa alimentos para manter a rotina mais organizada.",
+  "pecas": [
+   "os recipientes",
+   "as tampas de encaixe",
+   "a base empilhável"
+  ],
+  "ben": [
+   "organiza a geladeira",
+   "facilita levar marmita",
+   "economiza espaço guardado"
+  ],
+  "abertura": "Juntei pote de todo jeito e nenhuma tampa fechava.",
+  "pergunta": "Esses encaixam um no outro?",
+  "regras": [
+   {
+    "ic": "🧪",
+    "t": "Material próprio pra alimento",
+    "f": "Confere se o material é próprio pra uso"
+   },
+   {
+    "ic": "🔥",
+    "t": "Pode ir ao micro-ondas ou freezer",
+    "f": "Veja onde pode ir com segurança"
+   },
+   {
+    "ic": "🔒",
+    "t": "Vedação firme da tampa",
+    "f": "Confere o fechamento das tampas"
+   },
+   {
+    "ic": "📐",
+    "t": "Capacidade em ml ou litros",
+    "f": "Olha o volume de cada peça"
+   }
+  ]
+ },
+ {
+  "padrao": "furadeira|parafusadeira|makita|ferramenta eletrica",
+  "objeto": "parafusadeira",
+  "art": "uma",
+  "meta": "relogio",
+  "gancho": "E foi assim que eu fui apertar um parafuso na mão e desisti.",
+  "cartao": "E foi assim que deu trabalho",
+  "conflito": [
+   "Ferramenta fraca ou sem encaixe certo patina no parafuso e atrasa o conserto.",
+   "Falta de bateria extra também trava o serviço no meio."
+  ],
+  "virada": "A solução é essa parafusadeira aqui:",
+  "uso": "Ela ajuda a montar móveis e apertar ou soltar parafusos com menos esforço.",
+  "pecas": [
+   "o corpo com empunhadura",
+   "o mandril de encaixe",
+   "a bateria ou cabo"
+  ],
+  "ben": [
+   "agiliza montagens simples",
+   "reduz esforço no pulso",
+   "cabe na caixa de ferramentas"
+  ],
+  "abertura": "Comprei achando que servia pra furar concreto duro.",
+  "pergunta": "Qual é o tipo de serviço aí?",
+  "regras": [
+   {
+    "ic": "⚡",
+    "t": "Tensão e bateria do kit",
+    "f": "Confere a tensão e o tipo de bateria"
+   },
+   {
+    "ic": "🔩",
+    "t": "Encaixe de bits e brocas",
+    "f": "Veja o encaixe de bits e brocas"
+   },
+   {
+    "ic": "📦",
+    "t": "Acessórios inclusos na caixa",
+    "f": "Confere se vem carregador e pontas"
+   },
+   {
+    "ic": "🛠️",
+    "t": "Uso doméstico vs pesado",
+    "f": "Alinha o modelo ao seu tipo de uso"
+   }
+  ]
+ },
+ {
+  "padrao": "ar.?condicionado",
+  "objeto": "ar-condicionado",
+  "art": "um",
+  "meta": "calor",
+  "gancho": "E foi assim que eu liguei o aparelho e o quarto continuou abafado.",
+  "cartao": "E foi assim que não gelou",
+  "conflito": [
+   "Capacidade abaixo do cômodo ou instalação mal planejada fazem o aparelho sofrer.",
+   "Conta de energia e manutenção também pesam se você errar a escolha."
+  ],
+  "virada": "A solução é esse ar-condicionado aqui:",
+  "uso": "Ele ajuda a controlar a temperatura do ambiente em dias quentes.",
+  "pecas": [
+   "a unidade interna",
+   "a unidade externa",
+   "o controle de operação"
+  ],
+  "ben": [
+   "melhora o conforto térmico",
+   "ajuda no sono em dias quentes",
+   "permite ajustar temperatura"
+  ],
+  "abertura": "Quase peguei o menor BTU só pelo preço do anúncio.",
+  "pergunta": "Ele dá conta do tamanho do quarto?",
+  "regras": [
+   {
+    "ic": "📐",
+    "t": "Capacidade compatível com a sala",
+    "f": "Confere a capacidade pro tamanho do local"
+   },
+   {
+    "ic": "⚡",
+    "t": "Voltagem da tomada ou disjuntor",
+    "f": "Confere a voltagem da instalação"
+   },
+   {
+    "ic": "🔧",
+    "t": "Instalação e tubulação à parte",
+    "f": "Considera o custo de instalação"
+   },
+   {
+    "ic": "🏷️",
+    "t": "Etiqueta de eficiência visível",
+    "f": "Olha a classificação de eficiência"
+   }
+  ]
+ },
+ {
+  "padrao": "cooktop|fogao",
+  "objeto": "fogão",
+  "art": "um",
+  "meta": "dinheiro",
+  "gancho": "E foi assim que eu medi o nicho depois de fechar a compra.",
+  "cartao": "E foi assim que não encaixou",
+  "conflito": [
+   "Medida errada de bancada ou ponto de gás/energia travam a instalação na cozinha.",
+   "Trocar eletrodoméstico grande depois dá muito mais trabalho."
+  ],
+  "virada": "A solução é esse fogão aqui:",
+  "uso": "Ele prepara refeições no dia a dia com controle de chama ou aquecimento.",
+  "pecas": [
+   "a mesa de preparo",
+   "as grades e queimadores",
+   "os botões de controle"
+  ],
+  "ben": [
+   "atende o preparo diário",
+   "facilita limpeza de rotina",
+   "organiza a cozinha"
+  ],
+  "abertura": "Não tirei a trena da gaveta antes de olhar o modelo.",
+  "pergunta": "E o recorte da bancada bate?",
+  "regras": [
+   {
+    "ic": "📏",
+    "t": "Medidas exatas do espaço",
+    "f": "Confere largura, profundidade e nicho"
+   },
+   {
+    "ic": "🔥",
+    "t": "Tipo de gás ou alimentação",
+    "f": "Verifica o tipo de gás ou energia"
+   },
+   {
+    "ic": "⚡",
+    "t": "Tensão e tomada adequadas",
+    "f": "Confere a tensão exigida pelo aparelho"
+   },
+   {
+    "ic": "🚚",
+    "t": "Entrega até o andar certo",
+    "f": "Confere condições de entrega no local"
+   }
+  ]
+ },
+ {
+  "padrao": "filtro de linha|regua de tomadas|benjamin|\\bdps\\b",
+  "objeto": "filtro de linha",
+  "art": "um",
+  "meta": "cabo",
+  "gancho": "E foi assim que eu liguei tudo num benjamin e rezei.",
+  "cartao": "E foi assim que faltou tomada",
+  "conflito": [
+   "Falta de tomadas organizadas faz usar adaptador duvidoso no meio do setup.",
+   "Cabos embolados atrás da mesa viram bagunça difícil de desligar."
+  ],
+  "virada": "A solução é esse filtro de linha aqui:",
+  "uso": "Ele centraliza várias tomadas em um ponto só para organizar a energia do setup.",
+  "pecas": [
+   "o corpo com tomadas",
+   "o cabo de alimentação",
+   "a chave liga e desliga"
+  ],
+  "ben": [
+   "organiza tomadas da mesa",
+   "centraliza o desligamento",
+   "reduz adaptadores soltos"
+  ],
+  "abertura": "Tava usando um T antigo que mal segurava o plugue.",
+  "pergunta": "Quantas tomadas você precisa aí?",
+  "regras": [
+   {
+    "ic": "🔌",
+    "t": "Quantidade de tomadas úteis",
+    "f": "Conta quantas tomadas você vai usar"
+   },
+   {
+    "ic": "⚡",
+    "t": "Corrente e tensão suportadas",
+    "f": "Confere a tensão e corrente do modelo"
+   },
+   {
+    "ic": "📏",
+    "t": "Tamanho do cabo até a parede",
+    "f": "Mede o cabo até a tomada da parede"
+   },
+   {
+    "ic": "🛡️",
+    "t": "Especificação clara no anúncio",
+    "f": "Confere as especificações técnicas"
+   }
+  ]
+ },
+ {
+  "padrao": "travesseiro",
+  "objeto": "travesseiro",
+  "art": "um",
+  "meta": "costas",
+  "gancho": "E foi assim que eu acordei com o pescoço duro.",
+  "cartao": "E foi assim que amanheceu torto",
+  "conflito": [
+   "Altura errada ou enchimento que amassa rápido estragam o descanso da noite.",
+   "Capa difícil de cuidar também atrapalha no dia a dia."
+  ],
+  "virada": "A solução é esse travesseiro aqui:",
+  "uso": "Ele apoia cabeça e pescoço para deixar a cama mais confortável.",
+  "pecas": [
+   "o enchimento interno",
+   "a capa externa",
+   "o acabamento das costuras"
+  ],
+  "ben": [
+   "apoia a postura ao deitar",
+   "combina com fronhas padrão",
+   "renova o conforto da cama"
+  ],
+  "abertura": "Peguei o mais fofo da foto sem ver a altura.",
+  "pergunta": "Não é alto demais pra você?",
+  "regras": [
+   {
+    "ic": "🛌",
+    "t": "Posição em que você dorme",
+    "f": "Escolhe altura de acordo com seu sono"
+   },
+   {
+    "ic": "📐",
+    "t": "Tamanho compatível com fronha",
+    "f": "Confere o tamanho das suas fronhas"
+   },
+   {
+    "ic": "🧼",
+    "t": "Instrução de lavagem clara",
+    "f": "Olha como pode lavar ou higienizar"
+   },
+   {
+    "ic": "📦",
+    "t": "Embalagem e volume declarados",
+    "f": "Confere o formato na descrição"
+   }
+  ]
+ },
+ {
+  "padrao": "humidificador|umidificador|difusor",
+  "objeto": "umidificador",
+  "art": "um",
+  "meta": "calor",
+  "gancho": "E foi assim que o ar seco atacou bem na hora de dormir.",
+  "cartao": "E foi assim que o ar secou",
+  "conflito": [
+   "Reservatório pequeno ou limpeza difícil fazem o aparelho virar enfeite na mesa.",
+   "Vazamento perto de cabo ou tomada também exige atenção."
+  ],
+  "virada": "A solução é esse umidificador aqui:",
+  "uso": "Ele libera névoa de água para deixar o ambiente mais agradável.",
+  "pecas": [
+   "o reservatório de água",
+   "a tampa com saída",
+   "a base de alimentação"
+  ],
+  "ben": [
+   "ajuda no conforto do quarto",
+   "ocupa pouco espaço na mesa",
+   "tem operação simples"
+  ],
+  "abertura": "Comprei um mini que precisava encher toda hora.",
+  "pergunta": "Quanto tempo ele aguenta ligado?",
+  "regras": [
+   {
+    "ic": "💧",
+    "t": "Capacidade do reservatório",
+    "f": "Confere a capacidade do reservatório"
+   },
+   {
+    "ic": "🔌",
+    "t": "Alimentação USB ou tomada",
+    "f": "Veja se usa USB ou tomada direta"
+   },
+   {
+    "ic": "🧼",
+    "t": "Acesso fácil pra limpar",
+    "f": "Confere se dá pra limpar por dentro"
+   },
+   {
+    "ic": "🔇",
+    "t": "Uso em mesa ou quarto",
+    "f": "Avalia o tamanho para o seu espaço"
+   }
+  ]
+ },
+ {
+  "padrao": "patinete",
+  "objeto": "patinete elétrico",
+  "art": "um",
+  "meta": "bateria",
+  "gancho": "E foi assim que a bateria morreu a três quadras de casa.",
+  "cartao": "E foi assim que acabou a carga",
+  "conflito": [
+   "Autonomia menor que o trajeto ou piso irregular transformam o passeio em empurra-empurra.",
+   "Falta de atenção às regras locais também gera dor de cabeça."
+  ],
+  "virada": "A solução é esse patinete elétrico aqui:",
+  "uso": "Ele ajuda em deslocamentos curtos com apoio de motor elétrico.",
+  "pecas": [
+   "a base com bateria",
+   "o guidão dobrável",
+   "as rodas com freio"
+  ],
+  "ben": [
+   "facilita trajetos curtos",
+   "dobra para guardar",
+   "reduz esforço em subidas leves"
+  ],
+  "abertura": "Achei que a autonomia do anúncio era na subida.",
+  "pergunta": "Qual é a distância do seu trajeto?",
+  "regras": [
+   {
+    "ic": "⚖️",
+    "t": "Peso máximo suportado",
+    "f": "Confere o limite de peso do modelo"
+   },
+   {
+    "ic": "🔋",
+    "t": "Autonomia real do trajeto",
+    "f": "Compara a autonomia com sua rota"
+   },
+   {
+    "ic": "🔌",
+    "t": "Carregador e padrão de tomada",
+    "f": "Confere o carregador e a tensão"
+   },
+   {
+    "ic": "📜",
+    "t": "Regras de circulação locais",
+    "f": "Verifica as regras da sua cidade"
+   }
+  ]
+ }
+]
