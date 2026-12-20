@@ -198,7 +198,8 @@ function melhorPar(o, lista) {
     const ps = new Set(semAcento(x.nome).toLowerCase().split(/\W+/).filter(w => w.length > 3)), comum = [...ps].filter(w => pal.has(w)).length / Math.max(1, Math.min(ps.size, pal.size));
     if (comum >= 0.85) continue; // praticamente o mesmo produto
     const tx = arquetipo(x), mesmoTipo = tx.objeto === ta.objeto && !ehGenerico(x), ratio = Math.abs(Math.log(Number(x.preco) / (pa || Number(x.preco))));
-    if (ratio > (mesmoTipo ? 2.5 : 1.4)) continue; // preço muito distante: comparação sem sentido
+    if (!mesmoTipo) continue; // só compara o mesmo tipo de produto
+    if (ratio > 2.5) continue; // preço muito distante: comparação sem sentido
     const rec = x.criado_em ? -(Date.now() - new Date(x.criado_em)) / 8.64e7 / 30 : 0, s = (mesmoTipo ? 4 : 0) + (x.categoria && x.categoria === o.categoria ? 2 : 0) + (comum > 0.25 ? 1 : 0) - ratio * 1.5 + rec * 0.3;
     if (s > bs) { bs = s; best = x; }
   }
@@ -213,7 +214,7 @@ function linhasDoModelo(modelo, x) {
   const com = F ? "" : com0;
   const cta = ["Quer mais achado assim? Entra no nosso site, no Telegram e no canal do WhatsApp. Tem oferta conferida todo dia na PingPromo.", "Gostou? Então entra no site da PingPromo e segue a gente no Telegram e no canal do WhatsApp. Tem oferta nova todo dia.", "Todo dia tem oferta conferida no nosso site, no Telegram e no canal do WhatsApp. É só entrar na PingPromo."][v % 3];
   const aviso = ["Mas corre, que esse preço pode mudar a qualquer hora.", "Vai rápido, porque preço e estoque mudam fácil.", "Só não vacila, que oferta assim não dura."][v % 3];
-  const ganchoAlt = [A.gancho, `Sabe quando você cansa de ${A.objeto} que não resolve? Pois é.`, `Você não vai acreditar no que aconteceu com ${A.art} ${A.objeto}.`][v % 3];
+  const ganchoAlt = [A.gancho, `Presta atenção nisso. Quem já passou perrengue com ${A.objeto} sabe como é.`, `Agora pensa comigo. ${maiusc(A.art)} ${A.objeto} dá ruim justo na pior hora. Já aconteceu contigo?`][v % 3];
   if (modelo === "dialogo") return [
     { q: "eu", fala: A.abertura, tipo: "dialogo", titulo: "ONDE ACHOU?" },
     { q: "primo", fala: A.pergunta, tipo: "dialogo", titulo: "ONDE ACHOU?" },
@@ -225,16 +226,16 @@ function linhasDoModelo(modelo, x) {
   ];
   if (modelo === "pode") {
     let ver, fv;
-    const fecha = F ? "Pelo que ele entrega nesse preço, vale a chance." : `Por esse preço, é uma boa chance de levar ${A.art} ${A.objeto} que ${b[0]} e ${b[2]}.`;
-    if (amazon || !temPreco) { ver = { t: "CONFIRA", cor: "#ff9a3d", ic: "?" }; fv = F ? "Meu veredito: confere o preço direto na página da loja antes de decidir. Se estiver bom, a ficha é boa." : `Meu veredito: confira o preço direto na página da loja antes de decidir. Se o valor estiver bom, ele ${b[0]} e ${b[1]}.`; }
-    else if (pct >= 20) { ver = { t: "PODE", cor: "#1fcf6a", ic: "✓" }; fv = `Meu veredito: pode comprar, tá bem abaixo do preço normal. ${fecha}`; }
-    else if (pct >= 8) { ver = { t: "VALE VER", cor: "#ffd23f", ic: "!" }; fv = `Meu veredito: vale dar uma olhada. O desconto é pequeno, então compara com outras lojas antes. Se o preço servir pra você, ${F ? "a ficha ajuda" : `ele ${b[0]} e ${b[1]}`}.`; }
-    else { ver = { t: "COMPARE", cor: "#ff9a3d", ic: "?" }; fv = `Meu veredito: compara antes de comprar. Não tem desconto que chame atenção, então vale olhar outras opções de ${A.objeto}.`; }
+    const fecha = F ? "Pelo que entrega nesse preço, é aproveitar." : `Por esse preço, é uma boa chance de levar ${A.art} ${A.objeto} que ${b[0]} e ${b[2]}.`;
+    if (amazon || !temPreco) { ver = { t: "CONFIRA", cor: "#ff9a3d", ic: "?" }; fv = "Vale a pena? Depende. Confere o preço direto na página antes de decidir."; }
+    else if (pct >= 20) { ver = { t: "PODE", cor: "#1fcf6a", ic: "✓" }; fv = `Vale a pena? Pode. Tá bem abaixo do que costuma custar. ${fecha}`; }
+    else if (pct >= 8) { ver = { t: "VALE VER", cor: "#ffd23f", ic: "!" }; fv = `Vale a pena? Dá pra olhar. O desconto é pequeno, então compara antes. Se o preço servir, ${F ? "a ficha ajuda" : `ele ${b[0]} e ${b[1]}`}.`; }
+    else { ver = { t: "COMPARE", cor: "#ff9a3d", ic: "?" }; fv = `Vale a pena? Não pode. Pelo menos não agora. Não tem desconto que chame atenção, então olha outras opções de ${A.objeto}.`; }
     const rows = [["💰", "Preço hoje", temPreco ? brl(o.preco) : "ver na loja"]]; if (pct) rows.push(["🏷️", "Desconto", `-${pct}%`]); if (loja) rows.push(["🏬", "Loja", loja]); if (cupom) rows.push(["🎟️", "Cupom", cupom]);
     return [
-      { q: "narrador", fala: `Será que ${nome} vale a pena? Vamos ver os números.`, tipo: "gancho", titulo: "VALE A PENA?", sub: A.objeto, pose: "choque", pal: "roxo" },
+      { q: "narrador", fala: [`Vale a pena? ${nome}. Presta atenção.`, `${nome}. Vale a pena? Bora ver.`, `Agora pensa comigo. ${nome}. Vale a pena?`][v % 3], tipo: "gancho", titulo: "VALE A PENA?", sub: A.objeto, pose: "choque", pal: "roxo" },
       { q: "narrador", fala: preco, tipo: "preco", titulo: "O PREÇO", pal: "roxo" },
-      { q: "narrador", fala: F ? `O que ele entrega? ${F.fala}` : `O que ele entrega? ${maiusc(b[0])}, ${b[1]} e ${b[2]}.`, tipo: "lista", titulo: "O QUE ENTREGA", itens: F ? F.itens : ITENS(b), pal: "azul" },
+      { q: "narrador", fala: F ? `E o que ele entrega? ${F.fala}` : `O que ele entrega? ${maiusc(b[0])}, ${b[1]} e ${b[2]}.`, tipo: "lista", titulo: "O QUE ENTREGA", itens: F ? F.itens : ITENS(b), pal: "azul" },
       { q: "narrador", fala: fv, tipo: "veredito", veredito: ver, linhas: rows.slice(0, 4), pal: ver.t === "PODE" ? "verde" : ver.t === "VALE VER" ? "azul" : "quente" },
       { q: "narrador", fala: `${aviso} ${cta}`, tipo: "cta", pal: "verde" },
     ];
@@ -242,11 +243,11 @@ function linhasDoModelo(modelo, x) {
   if (modelo === "versus") {
     const pa = o.preco, pb = B.preco, dif = Math.abs(pa - pb), baratoA = pa <= pb, ba = baratoA ? nome : nomeB;
     return [
-      { q: "narrador", fala: `${nome} ou ${nomeB}? Vamos comparar o preço.`, tipo: "gancho", titulo: "QUAL COMPENSA MAIS?", sub: "NO PREÇO", pose: "choque", pal: "escuro" },
-      { q: "narrador", fala: `${nome} custa ${falado(pa)}. ${nomeB} custa ${falado(pb)}.`, tipo: "versus", titulo: "O PREÇO", rotulo: "PREÇO", pal: "escuro" },
-      { q: "narrador", fala: dif < 0.5 ? "Os dois custam praticamente o mesmo. Então compare a ficha e as avaliações." : `A diferença é de ${falado(dif)}. Pelo preço, ${ba} sai na frente.`, tipo: "versus", titulo: "A DIFERENÇA", rotulo: "DIFERENÇA", pal: "escuro" },
-      { q: "narrador", fala: `Quer gastar menos? Vai de ${ba}. Mas compare a ficha e leia as avaliações antes.`, tipo: "regra", titulo: "A REGRA", itens: [{ ic: "💸", t: `Quer gastar menos → ${ba}` }, { ic: "🔎", t: "Compara a ficha técnica" }, { ic: "⭐", t: "Lê as avaliações recentes" }, { ic: "⏳", t: "Preço e estoque mudam rápido" }], pal: "escuro" },
-      { q: "narrador", fala: `E você, ${nome} ou ${nomeB}? Conta nos comentários. ${cta}`, tipo: "cta", pal: "verde" },
+      { q: "narrador", fala: `${nome} ou ${nomeB}? Qual compensa? Presta atenção.`, tipo: "gancho", titulo: "QUAL COMPENSA MAIS?", sub: "NO PREÇO", pose: "choque", pal: "escuro" },
+      { q: "narrador", fala: `${nome}, ${falado(pa)}. ${nomeB}, ${falado(pb)}. Dá pra comparar.`, tipo: "versus", titulo: "O PREÇO", rotulo: "PREÇO", pal: "escuro" },
+      { q: "narrador", fala: dif < 0.5 ? "Os dois custam praticamente o mesmo. Então compare a ficha e as avaliações." : `Diferença de ${falado(dif)}. No preço, ${ba} leva.`, tipo: "versus", titulo: "A DIFERENÇA", rotulo: "DIFERENÇA", pal: "escuro" },
+      { q: "narrador", fala: `Quer gastar menos? Vai de ${ba}. Mas olha a ficha e as avaliações antes. Sem pressa.`, tipo: "regra", titulo: "A REGRA", itens: [{ ic: "💸", t: `Quer gastar menos → ${ba}` }, { ic: "🔎", t: "Compara a ficha técnica" }, { ic: "⭐", t: "Lê as avaliações recentes" }, { ic: "⏳", t: "Preço e estoque mudam rápido" }], pal: "escuro" },
+      { q: "narrador", fala: `E você, ${nome} ou ${nomeB}? Fala aí nos comentários. ${cta}`, tipo: "cta", pal: "verde" },
     ];
   }
   if (modelo === "regras") return [
@@ -300,19 +301,19 @@ function modelosDisponiveis(temB) { const m = { ...MODELOS }; if (!temB) delete 
 
 function montar(o, ext = {}) {
   const link = ext.link || "", loja = o.loja || "", amazon = loja === "Amazon", B = ext.b || null;
-  const modelo = MODELOS[ext.modelo] && (ext.modelo !== "versus" || (B && B.preco && o.preco)) ? ext.modelo : "historia", v = ext.variante || 0;
+  const modelo = MODELOS[ext.modelo] && (ext.modelo !== "versus" || (B && B.preco && o.preco && mesmoTipo(o, B))) ? ext.modelo : "historia", v = ext.variante || 0;
   const temPreco = !amazon && o.preco != null && o.preco !== "" && Number(o.preco) > 0;
   const pct = descontoDe(o), ant = temPreco && o.preco_antigo && Number(o.preco_antigo) > Number(o.preco) ? Number(o.preco_antigo) : null;
   const cupom = o.cupom ? String(o.cupom).toUpperCase() : "", nome = nomeCurto(o.nome), esgotada = o.status === "esgotada", A = variar(arquetipo(o), ext.variante, o);
-  const lj = !loja ? "" : (loja === "Mercado Livre" ? "no " : "na ") + loja, Lj = maiusc(lj), parc = parcelaFala(o.parcelamento);
+  const parc = parcelaFala(o.parcelamento);
   const cp = cupom ? " com cupom" : "";
   let precoFala;
   if (temPreco) {
     const pa = falado(o.preco), pn = ant ? falado(Math.round(ant)) : "";
-    const ops = ant ? [`${lj ? Lj + ", o" : "O"} bagulho tava ${pn} e eu paguei ${pa}${cp}.`, `Tava ${pn} e saiu por ${pa}${cp}${lj ? ", " + lj : ""}.`, `${lj ? Lj + " tá" : "Tá"} ${pa}${cp}. O preço normal era ${pn}.`]
-      : [`${lj ? Lj + " ele" : "Ele"} tá saindo por ${pa}${cp}.`, `Tá ${pa}${cp}${lj ? " " + lj : ""}.`, `Achei ${lj ? lj + " " : ""}por ${pa}${cp}.`];
+    const ops = ant ? [`Tava ${pn} e caiu pra ${pa}${cp ? " no cupom" : ""}.`, `Tava ${pn} e saiu por ${pa}${cp ? " no cupom" : ""}.`, `Tava ${pn}. Agora tá ${pa}${cp ? " no cupom" : ""}.`]
+      : [`Tá saindo por ${pa}${cp ? " no cupom" : ""}.`, `Tá ${pa}${cp ? " no cupom" : ""}.`, `Achei por ${pa}${cp ? " no cupom" : ""}.`];
     precoFala = ops[v % 3] + (parc ? " " + parc : "");
-  } else precoFala = `${lj ? Lj + ". " : ""}Confira o preço de hoje direto na página da loja.${cupom ? " Tem cupom também." : ""}`;
+  } else precoFala = `Confere o preço de hoje direto na página da loja.${cupom ? " Tem cupom também." : ""}`;
   const nomeB = B ? falaNome(B.nome) : "";
   const linhas = linhasDoModelo(modelo, { A, nome: falaNome(o.nome), nomeB, loja, precoFala, esp: specs(o), v, pct, temPreco, cupom, amazon, o, B }).map(l => ({ ...l, fala: l.fala.replace(/\s+/g, " ").trim() }));
   const pk = montarPacote(o, { link, amazon, temPreco, pct, ant, cupom, nome, esgotada, loja, modelo, A, cenas: agendar(linhas, null), linhas, v });
@@ -357,7 +358,7 @@ function montarPacote(o, x) {
     avisos,
     reels_preco: { duracao_s: 15, roteiro: [
       { de_s: 0, ate_s: 3, fala: temPreco ? `${nome} por ${falado(o.preco)}.` : `Achamos ${nome}${loja ? " na " + loja : ""}.`, tela: temPreco ? brl(o.preco) : "Oferta nova" },
-      { de_s: 3, ate_s: 10, fala: `${ant ? `Antes tava ${falado(Math.round(ant))}. ` : ""}${cupom ? "Com cupom. " : ""}${loja ? (loja === "Mercado Livre" ? "No " : "Na ") + loja + "." : ""}`.trim(), tela: pct ? `${pct}% OFF` : loja },
+      { de_s: 3, ate_s: 10, fala: `${ant ? `Tava ${falado(Math.round(ant))}. ` : ""}${cupom ? "Com cupom. " : ""}`.trim() || "Confere na página.", tela: pct ? `${pct}% OFF` : loja },
       { de_s: 10, ate_s: 15, fala: "Mais ofertas na PingPromo. Link na bio.", tela: SITE }] },
     historinha: {
       modelo, modelos: MODELOS, variante: x.v, duracao_s: dur, palavras, ritmo_palavras_por_s: PALAVRAS_POR_SEG, formato: "1080x1920 (9:16), 30 fps, MP4 com voz, música e efeitos",
