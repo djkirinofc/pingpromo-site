@@ -292,7 +292,7 @@ const baixar = (blob, nome) => { const a = document.createElement("a"); a.href =
 const podeCompartilhar = (blob, nome) => { try { return !!(navigator.canShare && navigator.canShare({ files: [new File([blob], nome, { type: blob.type })] })); } catch { return false; } };
 
 /* motor Remotion local (pasta video-engine, INICIAR.bat): só funciona no navegador do próprio PC */
-const MOTOR = "http://127.0.0.1:3737";
+const MOTOR = "http://127.0.0.1:3737", LNA = { targetAddressSpace: "loopback" }; // Chrome pede permissão "acessar apps no seu dispositivo"; é só permitir
 const blobB64 = b => new Promise((ok, no) => { const f = new FileReader(); f.onload = () => ok(String(f.result).split(",")[1]); f.onerror = no; f.readAsDataURL(b); });
 async function gerarRemoto(pack, o, B, audio, progresso, cancelado) {
   const hs = pack.historinha, md = hs.modelo, PH = window.PPHistoria, v = hs.cenas.find(c => c.tipo === "veredito");
@@ -302,16 +302,16 @@ async function gerarRemoto(pack, o, B, audio, progresso, cancelado) {
   if (modelo === "versus") corpo.versus = { nome_curto: PH.falaNome(pack.versus.nome || ""), preco: pack.versus.preco, loja: pack.versus.loja, imagem: (B && B.imagem) || "" };
   if (modelo === "pode" && v) { corpo.veredito = v.veredito; corpo.linhas = v.linhas; }
   if (audio) corpo.audio_b64 = await blobB64(PPVoz.paraWav(audio));
-  const r = await fetch(MOTOR + "/renderizar", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corpo) });
+  const r = await fetch(MOTOR + "/renderizar", { ...LNA, method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corpo) });
   const j = await r.json(); if (!r.ok) return { erro: j.erro || "O motor recusou o pedido." };
   for (;;) {
     if (cancelado()) return null; await new Promise(ok => setTimeout(ok, 1500));
-    const s = await (await fetch(MOTOR + "/status/" + j.id)).json();
+    const s = await (await fetch(MOTOR + "/status/" + j.id, LNA)).json();
     progresso(s.progresso || 0);
     if (s.status === "erro") return { erro: "O motor falhou: " + s.erro };
     if (s.status === "pronto") break;
   }
-  const blob = await (await fetch(MOTOR + "/videos/" + j.id + ".mp4")).blob();
+  const blob = await (await fetch(MOTOR + "/videos/" + j.id + ".mp4", LNA)).blob();
   return { blob, ext: "mp4" };
 }
 
@@ -339,7 +339,7 @@ async function abrir(o, ext = {}) {
   const fundoEl = h("div", { class: "mk-fundo", role: "presentation" }, h("div", { class: "mk card", role: "dialog", "aria-modal": "true", "aria-label": "Mídia kit", tabindex: "-1" },
     h("div", { class: "mk-topo" }, h("div", {}, h("h3", {}, "Mídia kit"), h("span", { class: "meta" }, o.nome)), h("button", { class: "btn peq", onclick: () => fechar() }, "Fechar")),
     o.status === "esgotada" ? h("div", { class: "mk-aviso" }, "Essa oferta está marcada como esgotada. Confira antes de postar.") : "",
-    grade, h("h4", {}, "Legendas prontas"), legBox, h("h4", {}, "Vídeo Reels, TikTok e Shorts (historinha com voz e música) · versão 21"), histBox, h("div", { class: "mk-rod" }, btnZip, status)));
+    grade, h("h4", {}, "Legendas prontas"), legBox, h("h4", {}, "Vídeo Reels, TikTok e Shorts (historinha com voz e música) · versão 22"), histBox, h("div", { class: "mk-rod" }, btnZip, status)));
   const tecla = e => { if (e.key === "Escape") fechar(); };
   function fechar() { fechou = true; document.removeEventListener("keydown", tecla); fundoEl.remove(); document.body.style.overflow = ""; }
   document.addEventListener("keydown", tecla); document.body.style.overflow = "hidden"; document.body.appendChild(fundoEl); fundoEl.querySelector(".mk")?.focus();
@@ -426,7 +426,7 @@ async function abrir(o, ext = {}) {
       if (textos.length !== base0.length) return toast(`Mantenha ${base0.length} falas, uma por linha.`);
       const linhas = base0.map((l, i) => ({ ...l, fala: textos[i] }));
       if (pack.historinha.modelo === "versus" && B) M.fotoB = await carregarFoto(B.imagem);
-      if (remoto) { try { const ok = await fetch(MOTOR + "/saude"); if (!ok.ok) throw 0; } catch { return toast("Motor do PC desligado. Abra o INICIAR.bat da pasta video-engine e tente de novo."); } }
+      if (remoto) { try { const ok = await fetch(MOTOR + "/saude", LNA); if (!ok.ok) throw 0; } catch { return toast("Não consegui falar com o motor do PC. Se o navegador pediu permissão para acessar dispositivos na rede local, toque em Permitir e tente de novo."); } }
       FILA.ocupado = true; btn.disabled = btnR.disabled = sel.disabled = selB.disabled = true; caixa.hidden = false; saida.hidden = true; saida.textContent = ""; const ini = performance.now(), cancel = () => fechou || (performance.now() - ini) / 1000 > TEMPO_MAX_S;
       const prog = (de, ate) => p => { barra.style.width = Math.round((de + (ate - de) * p) * 100) + "%"; };
       let bufs = null, durs = null, avisoVoz = "";
