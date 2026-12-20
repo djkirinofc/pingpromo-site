@@ -343,26 +343,31 @@ async function abrir(o, ext = {}) {
 
   async function montarHistoria() {
     try {
-      if (!window.PPHistoria) await carregarScript(BASE_JS + "historia.js?v=2");
-      if (!window.PPVoz) await carregarScript(BASE_JS + "voz.js?v=1");
+      if (!window.PPToon) await carregarScript(BASE_JS + "toon.js?v=1");
+      if (!window.PPHistoria) await carregarScript(BASE_JS + "historia.js?v=3");
+      if (!window.PPVoz) await carregarScript(BASE_JS + "voz.js?v=2");
     } catch { histBox.textContent = "Não consegui carregar o gerador de historinha. As artes acima continuam valendo."; return; }
     if (fechou) return;
     const PH = window.PPHistoria, copia = async (txt, msg) => { try { await navigator.clipboard.writeText(txt); toast(msg); } catch { toast("Copie com o menu do celular"); } };
     const area = (txt, rows, ro = true) => { const ta = h("textarea", { rows: String(rows) }); if (ro) ta.setAttribute("readonly", "readonly"); ta.value = txt; return ta; };
-    let modelo = "pecas", variante = 0;
-    const sel = h("select", { class: "mk-sel" }, Object.entries(PH.MODELOS).map(([k, v]) => h("option", { value: k }, v)));
+    let modelo = "historia", variante = 0, B = null;
+    const outras = (ext.outras || []).filter(x => x.id !== o.id && x.preco && x.status !== "esgotada" && x.loja !== "Amazon").sort((a, c) => (c.categoria === o.categoria) - (a.categoria === o.categoria) || new Date(c.criado_em) - new Date(a.criado_em)).slice(0, 60);
+    const sel = h("select", { class: "mk-sel" }, Object.entries(PH.modelosDisponiveis(outras.length > 0)).map(([k, v]) => h("option", { value: k }, v)));
+    const selB = h("select", { class: "mk-sel", hidden: "hidden" }, outras.map(x => h("option", { value: x.id }, `${String(x.nome).slice(0, 48)} (${x.loja}, ${brl(x.preco)})`)));
+    const escolheB = () => { B = outras.find(x => x.id === selB.value) || null; };
     const roteiroBox = h("textarea", { rows: "9" }), info = h("div", { class: "meta" }), avisosBox = h("div"), legBoxH = h("div", { class: "mk-leg" });
     const barra = h("i"), caixa = h("div", { class: "mk-barra", hidden: "hidden" }, barra), saida = h("div", { class: "mk-prev alto", hidden: "hidden" }), msg = h("span", { class: "meta" }, "Sai em MP4 com voz e música, só quando você pedir. Um por vez. Na primeira vez baixa a voz (dezenas de MB) e guarda no navegador.");
     const btn = h("button", { class: "btn lima" }, "Gerar vídeo com voz e música");
     const btnJson = h("button", { class: "btn peq" }, "Copiar pacote (JSON)");
     function refazer() {
-      pack = PH.montar(o, { link, modelo, variante }); const hs = pack.historinha;
+      escolheB(); pack = PH.montar(o, { link, modelo, variante, b: modelo === "versus" ? B : null }); const hs = pack.historinha;
       roteiroBox.value = hs.linhas.map(l => l.fala).join("\n");
       info.textContent = `${hs.palavras} palavras, cerca de ${hs.duracao_s} s. Uma fala por linha: pode editar o texto, mas mantenha ${hs.linhas.length} linhas. Voz: ${hs.audio.voz.motor}. Música: ${hs.audio.musica.estilo}.`;
       avisosBox.textContent = ""; pack.avisos.forEach(a => avisosBox.append(h("div", { class: "mk-aviso" }, a)));
       legBoxH.textContent = ""; Object.entries(hs.legendas).forEach(([k, v]) => legBoxH.append(h("div", { class: "mk-leg-i" }, h("div", { class: "mk-leg-t" }, h("b", {}, k[0].toUpperCase() + k.slice(1)), h("button", { class: "btn peq", onclick: () => copia(v, "Legenda copiada") }, "Copiar")), area(v, 6))));
     }
-    sel.addEventListener("change", () => { modelo = sel.value; variante = 0; refazer(); });
+    sel.addEventListener("change", () => { modelo = sel.value; variante = 0; selB.hidden = modelo !== "versus"; refazer(); });
+    selB.addEventListener("change", refazer);
     refazer();
     btnJson.addEventListener("click", () => copia(JSON.stringify(pack, (k, v) => (k[0] === "_" ? undefined : v), 2), "Pacote copiado (JSON)"));
     btn.addEventListener("click", async () => {
@@ -371,7 +376,8 @@ async function abrir(o, ext = {}) {
       const textos = roteiroBox.value.split("\n").map(x => x.trim()).filter(Boolean), base0 = pack.historinha.linhas;
       if (textos.length !== base0.length) return toast(`Mantenha ${base0.length} falas, uma por linha.`);
       const linhas = base0.map((l, i) => ({ ...l, fala: textos[i] }));
-      FILA.ocupado = true; btn.disabled = sel.disabled = true; caixa.hidden = false; saida.hidden = true; saida.textContent = ""; const ini = performance.now(), cancel = () => fechou || (performance.now() - ini) / 1000 > TEMPO_MAX_S;
+      if (pack.historinha.modelo === "versus" && B) M.fotoB = await carregarFoto(B.imagem);
+      FILA.ocupado = true; btn.disabled = sel.disabled = selB.disabled = true; caixa.hidden = false; saida.hidden = true; saida.textContent = ""; const ini = performance.now(), cancel = () => fechou || (performance.now() - ini) / 1000 > TEMPO_MAX_S;
       const prog = (de, ate) => p => { barra.style.width = Math.round((de + (ate - de) * p) * 100) + "%"; };
       let bufs = null, durs = null, avisoVoz = "";
       try {
@@ -396,16 +402,16 @@ async function abrir(o, ext = {}) {
         saida.after(acoes);
         msg.textContent = `Pronto em ${Math.round((performance.now() - ini) / 1000)} s.${avisoVoz}${r.aviso ? " " + r.aviso : ""}`; atualizarZip();
       } catch (e) { msg.textContent = cancel() ? "Demorou demais ou foi cancelado. Use os cards e o vídeo de 15 s acima." : "Não deu certo. Use os cards e o vídeo de 15 s acima."; console.warn(e); }
-      finally { FILA.ocupado = false; caixa.hidden = true; btn.disabled = sel.disabled = false; }
+      finally { FILA.ocupado = false; caixa.hidden = true; btn.disabled = sel.disabled = selB.disabled = false; }
     });
     histBox.textContent = "";
-    histBox.append(h("div", { class: "mk-acoes" }, h("b", {}, "Estilo do roteiro"), sel, h("button", { class: "btn peq", onclick: () => { variante++; refazer(); } }, "Variar final")),
+    histBox.append(h("div", { class: "mk-acoes" }, h("b", {}, "Estilo do vídeo"), sel, selB, h("button", { class: "btn peq", onclick: () => { variante++; refazer(); } }, "Variar final")),
       avisosBox, h("div", { class: "mk-leg-t" }, h("b", {}, "Roteiro (uma fala por linha)"), h("button", { class: "btn peq", onclick: () => copia(roteiroBox.value, "Roteiro copiado") }, "Copiar")), roteiroBox, info,
       h("div", { class: "mk-acoes" }, btn, btnJson), caixa, msg, saida,
       h("b", {}, "Legendas da historinha"), legBoxH);
   }
   // montar tudo
-  const M = { marca: null, lojaLogo: null, foto: null };
+  const M = { marca: null, lojaLogo: null, foto: null, fotoB: null };
   [M.marca, M.lojaLogo, M.foto] = await Promise.all([carregar(SITE + "/logo.png").catch(() => null), LOGO[o.loja] ? carregar(LOJAS + LOGO[o.loja]).catch(() => null) : null, carregarFoto(o.imagem)]);
   if (fechou) return;
   if (!M.foto) status.textContent = "Não consegui carregar a foto do produto: as artes saem sem foto.";

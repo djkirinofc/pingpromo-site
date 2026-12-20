@@ -106,7 +106,7 @@ async function mixar(cenas, buffers, dur) {
   cenas.forEach((c, i) => {
     const b = buffers && buffers[i], t = c.inicio_s + 0.12;
     if (b) { const s = ctx.createBufferSource(); s.buffer = b; s.connect(vozes); s.start(t); falas.push([t, t + b.duration]); }
-    const nome = ({ gancho: "pop", peca: "pop", dialogo: "pop suave", revela: "ding", preco: "caixa registradora", beneficio: "check", cta: "pop final" })[c.tipo] || "pop";
+    const nome = ({ gancho: "pop", meta: "pop suave", solucao: "ding", lista: "check", regra: "check", preco: "caixa registradora", veredito: "ding", versus: "pop", dialogo: "pop suave", cta: "pop final" })[c.tipo] || "pop";
     if (c.tipo !== "dialogo" || c.produto) SFX[nome](ctx, Math.max(0.02, c.inicio_s), fx);
   });
   if (!falas.length) cenas.forEach(c => falas.push([c.inicio_s, c.fim_s - 0.2]));
