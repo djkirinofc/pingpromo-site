@@ -29,9 +29,9 @@ const IC = {
 const ic = n => `<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${IC[n] || ""}"/></svg>`;
 const ABAS = [["resumo", "Resumo", "grid", 0, "Visão geral do que está acontecendo"], ["postar", "Postar", "send", 0, "Cole um link e veja a prévia do post"], ["timeline", "Ao vivo", "clock", 0, "Os posts chegando em tempo real"],
   ["ofertas", "Ofertas", "box", 0, "Tudo que já foi postado, com fotos e links"], ["links", "Links", "link", 0, "Links curtos e cliques de cada um"], ["cupons", "Cupons", "tag", 1, "Cole os cupons e o painel acha os códigos"],
-  ["grupos", "Grupos", "users", 1, "Assunto e ritmo de cada grupo e canal"], ["bot", "Bot", "bot", 1, "Estado, comandos e registro do bot"], ["equipe", "Equipe", "user", 1, "Quem usa a central e o que cada um fez"]];
+  ["radar", "Radar", "click", 1, "Achados dos canais esperando você aprovar"], ["grupos", "Grupos", "users", 1, "Assunto e ritmo de cada grupo e canal"], ["bot", "Bot", "bot", 1, "Estado, comandos e registro do bot"], ["equipe", "Equipe", "user", 1, "Quem usa a central e o que cada um fez"]];
 
-let sb = null, perfil = null, ofertas = [], log = [], equipe = [], cmds = [], cfg = {}, aba = "resumo", timer = null, ultimaAtu = 0;
+let sb = null, perfil = null, ofertas = [], log = [], equipe = [], achados = [], cmds = [], cfg = {}, aba = "resumo", timer = null, ultimaAtu = 0;
 const filtro = { busca: "", status: "", loja: "", pessoa: "", ordem: "recentes", per: 7 };
 let pagOf = 0, mostrarTL = 12, selG = null, vistos = null;
 const admin = () => perfil && perfil.papel === "admin";
@@ -74,6 +74,7 @@ async function carregar() {
       paginas(() => sb.from("cliques_log").select("oferta_id,loja,pessoa,em").gte("em", desde).order("em", { ascending: false }), 6)]);
     if (admin()) {
       const p = await sb.from("perfis").select("*").order("criado_em"); equipe = p.data || [];
+      const rr = await sb.from("radar_achados").select("*").order("criado_em", { ascending: false }).limit(60); achados = rr.data || [];
       const c = await sb.from("config_bot").select("chave,valor,atualizado_em").in("chave", ["heartbeat", "grupos", "ganhos"]);
       const novo = {}; (c.data || []).forEach(r => { novo[r.chave] = r.valor; novo[r.chave + "_em"] = r.atualizado_em; }); cfg = novo;
     }
@@ -147,7 +148,7 @@ function cabecalho() {
 }
 function desenhar() {
   cabecalho();
-  const f = { resumo: htmlResumo, postar: htmlPostar, timeline: htmlTimeline, ofertas: htmlOfertas, links: htmlLinks, cupons: htmlCupons, grupos: htmlGrupos, bot: htmlBot, equipe: htmlEquipe }[aba] || htmlResumo;
+  const f = { resumo: htmlResumo, postar: htmlPostar, timeline: htmlTimeline, ofertas: htmlOfertas, links: htmlLinks, cupons: htmlCupons, radar: htmlRadar, grupos: htmlGrupos, bot: htmlBot, equipe: htmlEquipe }[aba] || htmlResumo;
   $("#main").innerHTML = f();
   if (aba === "resumo") contar();
   if (aba === "postar") pintaPrevia();
@@ -159,6 +160,7 @@ async function tick() {
   await carregar(); cabecalho();
   if (aba === "timeline") { pintaFeed(antes); }
   else if (aba === "resumo" || aba === "ofertas" || aba === "links") { if (!document.activeElement || !/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) desenhar(); }
+  else if (aba === "radar") { if (!document.activeElement || !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) desenhar(); }
   else if (aba === "bot") { const e = $("#audit"); if (e) e.innerHTML = htmlAudit(); const s = $("#botstat"); if (s) s.innerHTML = htmlBotStat(); }
   else if (aba === "postar") { const e = $("#meus"); if (e) e.innerHTML = htmlMeus(); }
 }
@@ -400,6 +402,41 @@ function htmlMeus() {
   return l.length ? l.map(c => `<div class="card" style="margin-bottom:8px;padding:12px"><span class="chip ${c.status === "ok" ? "ok" : c.status === "erro" ? "golpe" : "fim"}">${c.status === "ok" ? "Publicado" : c.status === "erro" ? "Erro" : "Em andamento"}</span> <span class="meta">${hora(c.criado_em)} · ${esc(((c.payload || {}).link || "").slice(0, 70))}</span></div>`).join("") : '<div class="meta">Nada publicado ainda.</div>';
 }
 
+/* ---------- radar ---------- */
+function cardAchado(a) {
+  const manual = a.tipo === "manual", k = esc(a.chave);
+  const dif = a.preco_loja && a.preco_post && Math.abs(a.preco_loja - a.preco_post) > 1;
+  return `<div class="card" style="margin-bottom:12px"><div style="display:flex;gap:12px">
+    ${a.imagem ? `<img src="${esc(a.imagem)}" alt="" style="width:84px;height:84px;object-fit:contain;border-radius:10px;background:#fff1;flex:none">` : ""}
+    <div style="min-width:0;flex:1"><div class="meta">@${esc(a.canal)} · ${esc(a.loja || "")} · ${rel(a.criado_em)}</div>
+      <b style="display:block;margin:2px 0 6px">${esc(a.titulo || "(sem título)")}</b>
+      ${a.preco_loja ? `<div>Na loja agora: <b>${brl(a.preco_loja)}</b></div>` : ""}
+      ${a.preco_post ? `<div class="meta">No post deles: ${brl(a.preco_post)}${dif ? ' <span style="color:var(--amar)">(diferente da loja)</span>' : ""}</div>` : ""}
+      ${a.cupom ? `<div>Cupom: <b>${esc(a.cupom)}</b></div>` : ""}
+      ${a.aviso ? `<div class="faixa err" style="margin-top:8px">${esc(a.aviso)}</div>` : ""}
+      <div style="margin-top:6px"><a class="chip" href="${esc(a.link)}" target="_blank" rel="noopener noreferrer">Abrir o produto</a></div></div></div>
+    ${manual ? `<label style="display:block;margin-top:10px">Seu link${a.loja ? " de " + esc(a.loja) : ""} (troca o deles)<input id="rl-${k}" placeholder="Cole o SEU link aqui" inputmode="url" autocomplete="off"></label>` : ""}
+    <div class="acoes" style="margin-top:10px"><button class="btn lima" data-a="radpub" data-k="${k}">${manual ? "Publicar com meu link" : "Publicar"}</button>
+      ${!manual && !a.imagem ? "" : ""}<button class="btn" data-a="radign" data-k="${k}">Ignorar</button></div></div>`;
+}
+function htmlRadar() {
+  const pend = achados.filter(a => a.status === "pendente"), fim = achados.filter(a => a.status !== "pendente").slice(0, 8);
+  const rot = { publicada: "Publicado", ignorada: "Ignorado", vencida: "Venceu" };
+  return `<div class="faixa info" style="margin:0 0 14px">Quando o radar acha algo nos canais, aparece aqui e no Telegram. Aprovar em um lugar resolve nos dois.
+    Achados "na mão" (ex.: Mercado Livre) pedem o seu link de afiliado ao lado.</div>
+    ${pend.length ? pend.map(cardAchado).join("") : '<div class="card vazio">Nada esperando agora. Quando o radar achar algo, aparece aqui.</div>'}
+    ${fim.length ? `<h3 class="t" style="margin-top:22px">Resolvidos há pouco</h3>` + fim.map(a => `<div class="card" style="margin-bottom:8px;padding:12px"><span class="chip ${a.status === "publicada" ? "ok" : "fim"}">${rot[a.status] || a.status}</span> ${esc((a.titulo || "").slice(0, 90))} <span class="meta">· @${esc(a.canal)} · ${rel(a.resolvido_em || a.criado_em)}</span></div>`).join("") : ""}`;
+}
+async function acaoRadar(chave, tipo) {
+  const manual = chave.startsWith("m"), payload = { chave };
+  if (tipo === "radar_publicar" && manual) { const l = ($("#rl-" + CSS.escape(chave)) || {}).value || ""; payload.link = l.trim(); if (!payload.link) return toast("Cole o seu link antes"); }
+  if (tipo === "radar_publicar" && !confirm("Publicar agora nos grupos e servidores?")) return;
+  const id = await pedido(tipo, payload); if (!id) return;
+  toast("Enviado ao bot…"); const r = await esperaCmd(id, 300);
+  toast(r && r.status === "ok" ? (tipo === "radar_publicar" ? "Publicado" : "Ignorado") : ((r && r.resultado) || "O bot não respondeu").split("\n").pop().slice(0, 120));
+  await carregar(); desenhar();
+}
+
 /* ---------- cupons ---------- */
 const CP = { texto: "", loja: "", ate: "", link: "", tags: [], estado: "", res: "" };
 const PARE = new Set(["CUPOM", "CUPONS", "OFF", "PIX", "FRETE", "GRATIS", "GRÁTIS", "ATE", "ATÉ", "COM", "PARA", "VALIDO", "VÁLIDO", "CODIGO", "CÓDIGO", "RESGATE", "USE", "NOVO", "NOVOS", "COMPRA", "COMPRAS", "MINIMO", "MÍNIMO", "DESCONTO", "REAIS", "APP", "SHOPEE", "ALIEXPRESS", "AMAZON", "KABUM", "TERABYTE", "MERCADO", "LIVRE", "HTTPS", "HTTP", "WWW", "COM.BR"]);
@@ -574,6 +611,8 @@ async function clique(e) {
   const btn = e.target.closest("[data-a]"); if (!btn) return; const d = btn.dataset; if (btn.tagName === "A" && d.a) e.preventDefault();
   const g = id => ($(id) ? $(id).value.trim() : "");
   switch (d.a) {
+    case "radpub": return acaoRadar(d.k, "radar_publicar");
+    case "radign": return acaoRadar(d.k, "radar_ignorar");
     case "atualizar": await carregar(); desenhar(); return toast("Atualizado");
     case "conta": return modalConta();
     case "fechar": return fechaModal();
