@@ -45,6 +45,7 @@ function specs(o) {
   const add = x => { if (x && !s.includes(x)) s.push(x); };
   let m;
   if ((m = t.match(/(\d[\d.,]*)\s?mah/i))) add(`${m[1]} mAh`);
+  if (/tri[\s-]?mode|tri[\s-]?modo/i.test(t)) add("três modos de conexão");
   if (/bluetooth/i.test(t)) add("Bluetooth");
   if (/sem fio|wireless/i.test(t)) add("sem fio");
   if (/mec[aâ]nic/i.test(t)) add("mecânico");
@@ -136,6 +137,7 @@ const arquetipo = o => {
   if (t) { const own = textoDe(t), base = own || textoPadrao(t); return { ...base, objeto: t.objeto, art: t.art || base.art, ilu: t.ilu, _tax: true, _gen: !own }; }
   const x = semAcento(`${o.categoria || ""} ${o.nome || ""}`).toLowerCase(); return ARQ.find(a => a.re.test(x)) || EXTRAS.find(a => a.re.test(x)) || GENERICO;
 };
+const mesmoTipo = (a, b) => arquetipo(a).objeto === arquetipo(b).objeto && !ehGenerico(a) && !ehGenerico(b);
 const ehGenerico = o => { const a = arquetipo(o); return a === GENERICO || !!a._gen; };
 const strs = (a, n) => Array.isArray(a) && a.length >= n && a.every(x => typeof x === "string" && x.trim());
 /* tipos.json: lista de tipos de produto novos (padrao, textos). Entradas com erro são ignoradas e listadas. */
@@ -161,12 +163,14 @@ function registrarTipos(lista) {
 function melhorPar(o, lista) {
   const ta = arquetipo(o), pa = Number(o.preco) || 0, pal = new Set(semAcento(o.nome).toLowerCase().split(/\W+/).filter(w => w.length > 3));
   let best = null, bs = -1e9;
+  const temMesmo = (lista || []).some(x => x && x.id !== o.id && arquetipo(x).objeto === ta.objeto && !ehGenerico(x));
   for (const x of lista || []) {
+    if (temMesmo && !(x && arquetipo(x).objeto === ta.objeto && !ehGenerico(x))) continue;
     if (!x || x.id === o.id || !x.preco || x.status === "esgotada" || x.loja === "Amazon" || !(Number(x.preco) > 0)) continue;
     const ps = new Set(semAcento(x.nome).toLowerCase().split(/\W+/).filter(w => w.length > 3)), comum = [...ps].filter(w => pal.has(w)).length / Math.max(1, Math.min(ps.size, pal.size));
     if (comum >= 0.85) continue; // praticamente o mesmo produto
     const tx = arquetipo(x), mesmoTipo = tx.objeto === ta.objeto && !ehGenerico(x), ratio = Math.abs(Math.log(Number(x.preco) / (pa || Number(x.preco))));
-    if (ratio > 1.4) continue; // preço muito distante: comparação sem sentido
+    if (ratio > (mesmoTipo ? 2.5 : 1.4)) continue; // preço muito distante: comparação sem sentido
     const rec = x.criado_em ? -(Date.now() - new Date(x.criado_em)) / 8.64e7 / 30 : 0, s = (mesmoTipo ? 4 : 0) + (x.categoria && x.categoria === o.categoria ? 2 : 0) + (comum > 0.25 ? 1 : 0) - ratio * 1.5 + rec * 0.3;
     if (s > bs) { bs = s; best = x; }
   }
@@ -178,7 +182,7 @@ const ITENS = (arr, ic = "✅") => arr.map(t => ({ ic, t: maiusc(t) }));
 function linhasDoModelo(modelo, x) {
   const { A, nome, nomeB, loja, precoFala: preco, esp, v, pct, temPreco, cupom, amazon, o, B } = x;
   const com = esp.length ? `, com ${esp.join(", ")}` : "", b = A.ben;
-  const cta = ["Mais ofertas conferidas todo dia na PingPromo. É só entrar no site e nos canais.", "Achou interessante? Vem pra PingPromo, tem oferta nova todo dia."][v % 2];
+  const cta = ["Entre no nosso site, no nosso Telegram e no nosso canal do WhatsApp. Tem oferta conferida todo dia na PingPromo.", "Achou interessante? Entre no site da PingPromo e siga a gente no Telegram e no canal do WhatsApp. Tem oferta nova todo dia."][v % 2];
   const aviso = "Mas corre, porque preço e estoque podem mudar.";
   const ganchoAlt = [A.gancho, `Sabe quando você cansa de ${A.objeto} que não resolve? Pois é.`, `Você não vai acreditar no que aconteceu com ${A.art} ${A.objeto}.`][v % 3];
   if (modelo === "dialogo") return [
@@ -192,15 +196,16 @@ function linhasDoModelo(modelo, x) {
   ];
   if (modelo === "pode") {
     let ver, fv;
-    if (amazon || !temPreco) { ver = { t: "CONFIRA", cor: "#ff9a3d", ic: "?" }; fv = "Veredito: confira o preço direto na página da loja antes de decidir."; }
-    else if (pct >= 20) { ver = { t: "PODE", cor: "#1fcf6a", ic: "✓" }; fv = `Veredito: pode. São ${pct} por cento de desconto, vale conferir agora.`; }
-    else if (pct >= 8) { ver = { t: "VALE VER", cor: "#ffd23f", ic: "!" }; fv = `Veredito: vale ver. O desconto é de ${pct} por cento. Compare antes de comprar.`; }
-    else { ver = { t: "COMPARE", cor: "#ff9a3d", ic: "?" }; fv = "Veredito: compare antes de comprar. O desconto é pequeno ou não aparece."; }
+    const sp = esp.length ? ` Ele ainda tem ${esp.join(", ")}.` : "", fecha = `Por esse preço, é uma boa chance de levar ${A.art} ${A.objeto} que ${b[0]} e ${b[2]}.`;
+    if (amazon || !temPreco) { ver = { t: "CONFIRA", cor: "#ff9a3d", ic: "?" }; fv = `Meu veredito: confira o preço direto na página da loja antes de decidir. Se o valor estiver bom, ele ${b[0]} e ${b[1]}.`; }
+    else if (pct >= 20) { ver = { t: "PODE", cor: "#1fcf6a", ic: "✓" }; fv = `Meu veredito: pode comprar. São ${pct} por cento de desconto. ${fecha}`; }
+    else if (pct >= 8) { ver = { t: "VALE VER", cor: "#ffd23f", ic: "!" }; fv = `Meu veredito: vale ver. O desconto é de ${pct} por cento, então compare com outras lojas antes de comprar. Se o preço servir pra você, ele ${b[0]} e ${b[1]}.`; }
+    else { ver = { t: "COMPARE", cor: "#ff9a3d", ic: "?" }; fv = `Meu veredito: compare antes de comprar. O desconto é pequeno ou não aparece, então vale olhar outras opções de ${A.objeto}.`; }
     const rows = [["💰", "Preço hoje", temPreco ? brl(o.preco) : "ver na loja"]]; if (pct) rows.push(["🏷️", "Desconto", `-${pct}%`]); if (loja) rows.push(["🏬", "Loja", loja]); if (cupom) rows.push(["🎟️", "Cupom", cupom]);
     return [
       { q: "narrador", fala: `Será que ${nome} vale a pena? Vamos ver os números.`, tipo: "gancho", titulo: "VALE A PENA?", sub: A.objeto, pose: "choque", pal: "roxo" },
       { q: "narrador", fala: preco, tipo: "preco", titulo: "O PREÇO", pal: "roxo" },
-      { q: "narrador", fala: `O que ele entrega: ${b[0]}, ${b[1]} e ${b[2]}.`, tipo: "lista", titulo: "O QUE ENTREGA", itens: ITENS(b), pal: "azul" },
+      { q: "narrador", fala: `O que ele entrega? ${maiusc(b[0])}, ${b[1]} e ${b[2]}.${sp}`, tipo: "lista", titulo: "O QUE ENTREGA", itens: ITENS(b), pal: "azul" },
       { q: "narrador", fala: fv, tipo: "veredito", veredito: ver, linhas: rows.slice(0, 4), pal: ver.t === "PODE" ? "verde" : ver.t === "VALE VER" ? "azul" : "quente" },
       { q: "narrador", fala: `${aviso} ${cta}`, tipo: "cta", pal: "verde" },
     ];
@@ -248,7 +253,7 @@ function linhasDoModelo(modelo, x) {
 }
 
 /* nome mais curto para a voz */
-function falaNome(n) { return nomeCurto(n).split(" ").slice(0, 5).join(" ").replace(/[,.:;-]+$/, ""); }
+function falaNome(n) { let p = nomeCurto(n).split(" ").slice(0, 5); while (p.length > 2 && /^(sem|com|c\/|s\/|de|do|da|para|pra|e|ou|em|\+|-|\/)$/i.test(p[p.length - 1].replace(/[,.:;]+$/, ""))) p.pop(); return p.join(" ").replace(/[,.:;\-\/+]+$/, ""); }
 function modelosDisponiveis(temB) { const m = { ...MODELOS }; if (!temB) delete m.versus; return m; }
 
 function montar(o, ext = {}) {
@@ -329,5 +334,5 @@ function aplicarLinhas(pack, linhas, duracoes) {
 }
 const desenho = (pack, o, M) => window.PPToon.desenho(pack, o, M);
 
-window.PPHistoria = { registrarTaxonomia, tipoDe, registrarPronuncias, pronunciar, registrarTipos, melhorPar, ehGenerico, METAS, montar, desenho, aplicarLinhas, falar, MODELOS, modelosDisponiveis, ASSINATURA, _teste: { nomeCurto, falado, specs, arquetipo } };
+window.PPHistoria = { registrarTaxonomia, tipoDe, registrarPronuncias, pronunciar, registrarTipos, melhorPar, mesmoTipo, ehGenerico, METAS, montar, desenho, aplicarLinhas, falar, MODELOS, modelosDisponiveis, ASSINATURA, _teste: { nomeCurto, falado, specs, arquetipo } };
 })();

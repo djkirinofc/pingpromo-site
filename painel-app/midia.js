@@ -315,7 +315,7 @@ async function abrir(o, ext = {}) {
   const fundoEl = h("div", { class: "mk-fundo", role: "presentation" }, h("div", { class: "mk card", role: "dialog", "aria-modal": "true", "aria-label": "Mídia kit", tabindex: "-1" },
     h("div", { class: "mk-topo" }, h("div", {}, h("h3", {}, "Mídia kit"), h("span", { class: "meta" }, o.nome)), h("button", { class: "btn peq", onclick: () => fechar() }, "Fechar")),
     o.status === "esgotada" ? h("div", { class: "mk-aviso" }, "Essa oferta está marcada como esgotada. Confira antes de postar.") : "",
-    grade, h("h4", {}, "Legendas prontas"), legBox, h("h4", {}, "Vídeo Reels, TikTok e Shorts (historinha com voz e música) · versão 12"), histBox, h("div", { class: "mk-rod" }, btnZip, status)));
+    grade, h("h4", {}, "Legendas prontas"), legBox, h("h4", {}, "Vídeo Reels, TikTok e Shorts (historinha com voz e música) · versão 13"), histBox, h("div", { class: "mk-rod" }, btnZip, status)));
   const tecla = e => { if (e.key === "Escape") fechar(); };
   function fechar() { fechou = true; document.removeEventListener("keydown", tecla); fundoEl.remove(); document.body.style.overflow = ""; }
   document.addEventListener("keydown", tecla); document.body.style.overflow = "hidden"; document.body.appendChild(fundoEl); fundoEl.querySelector(".mk")?.focus();
@@ -345,7 +345,7 @@ async function abrir(o, ext = {}) {
     try {
       if (!window.PPObj) await carregarScript(BASE_JS + "objetos.js?v=1");
       if (!window.PPToon) await carregarScript(BASE_JS + "toon.js?v=5");
-      if (!window.PPHistoria) await carregarScript(BASE_JS + "historia.js?v=11");
+      if (!window.PPHistoria) await carregarScript(BASE_JS + "historia.js?v=12");
       if (!window.PPVoz) await carregarScript(BASE_JS + "voz.js?v=2");
       try { const r = await fetch(BASE_JS + "taxonomia.json?t=" + Math.floor(Date.now() / 60000)); if (r.ok) window.PPHistoria.registrarTaxonomia(await r.json()); } catch { /* sem taxonomia: usa o reconhecimento antigo */ }
       try { const r = await fetch(BASE_JS + "tipos.json?t=" + Math.floor(Date.now() / 60000)); if (r.ok) { const rep = window.PPHistoria.registrarTipos(await r.json()); if (rep.erros.length) console.warn("tipos.json com erro:", rep.erros); } } catch { /* sem tipos extras */ }
@@ -355,9 +355,10 @@ async function abrir(o, ext = {}) {
     const PH = window.PPHistoria, copia = async (txt, msg) => { try { await navigator.clipboard.writeText(txt); toast(msg); } catch { toast("Copie com o menu do celular"); } };
     const area = (txt, rows, ro = true) => { const ta = h("textarea", { rows: String(rows) }); if (ro) ta.setAttribute("readonly", "readonly"); ta.value = txt; return ta; };
     let modelo = "historia", variante = 0, B = null; const parInfo = h("div", { class: "meta" });
-    const outras = (ext.outras || []).filter(x => x.id !== o.id && x.preco && x.status !== "esgotada" && x.loja !== "Amazon").sort((a, c) => (c.categoria === o.categoria) - (a.categoria === o.categoria) || new Date(c.criado_em) - new Date(a.criado_em)).slice(0, 60);
+    const todas = (ext.outras || []).filter(x => x.id !== o.id && x.preco && x.status !== "esgotada" && x.loja !== "Amazon").sort((a, c) => (c.categoria === o.categoria) - (a.categoria === o.categoria) || new Date(c.criado_em) - new Date(a.criado_em)).slice(0, 60);
+    const mesmas = todas.filter(x => PH.mesmoTipo(o, x)), outras = (mesmas.length ? mesmas : todas).slice(0, 60);
     const sel = h("select", { class: "mk-sel" }, Object.entries(PH.modelosDisponiveis(outras.length > 0)).map(([k, v]) => h("option", { value: k }, v)));
-    const selB = h("select", { class: "mk-sel", hidden: "hidden" }, [h("option", { value: "auto" }, "Escolher sozinho (melhor par)"), ...outras.map(x => h("option", { value: x.id }, `${String(x.nome).slice(0, 48)} (${x.loja}, ${brl(x.preco)})`))]);
+    const selB = h("select", { class: "mk-sel", hidden: "hidden" }, [h("option", { value: "auto" }, mesmas.length ? "Escolher sozinho (mesmo tipo)" : "Escolher sozinho (melhor par)"), ...outras.map(x => h("option", { value: x.id }, `${String(x.nome).slice(0, 48)} (${x.loja}, ${brl(x.preco)})`))]);
     const escolheB = () => { B = selB.value === "auto" ? PH.melhorPar(o, outras) : (outras.find(x => x.id === selB.value) || null); if (modelo === "versus") parInfo.textContent = B ? `Comparando com: ${String(B.nome).slice(0, 70)} (${B.loja}, ${brl(B.preco)})` : "Não achei oferta parecida para comparar. Escolha uma na lista."; };
     const roteiroBox = h("textarea", { rows: "9" }), info = h("div", { class: "meta" }), avisosBox = h("div"), legBoxH = h("div", { class: "mk-leg" });
     const barra = h("i"), caixa = h("div", { class: "mk-barra", hidden: "hidden" }, barra), saida = h("div", { class: "mk-prev alto", hidden: "hidden" }), msg = h("span", { class: "meta" }, "Sai em MP4 com voz e música, só quando você pedir. Um por vez. Na primeira vez baixa a voz (dezenas de MB) e guarda no navegador.");
