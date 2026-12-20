@@ -220,6 +220,7 @@ META.raiva = (c, k, t, ok, o, M) => {
   } else { emoji(c, "✨", -380, 340 + Math.sin(t * 5) * 10, 90); emoji(c, "✨", 400, 300 + Math.cos(t * 5) * 10, 70); }
   c.restore();
 };
+META.obj = (c, k, t, ok, o, M, cena) => { if (window.PPObj) window.PPObj.desenhar(c, (cena && cena.ilu) || "generico", ok, t, k); if (cena && cena.emo && !ok) emoji(c, cena.emo, -210, -170, 90); };
 META.pergunta = (c, k, t) => { texto(c, "?", 0, 400 + Math.sin(t * 5) * 14, 420, YEL); };
 
 /* nuvem de "puff": troca mágica de objeto */
@@ -295,19 +296,19 @@ function desenho(pack, o, M) {
     if (M.marca) { c.globalAlpha = .9; c.drawImage(M.marca, W - 150, 60, 88, 88); c.globalAlpha = 1; }
     if (tp === "gancho") {
       const mf = cena.meta && META[cena.meta];
-      if (mf && cena.meta === "raiva") { c.save(); c.translate(W / 2, 560); c.scale(1.18, 1.18); mf(c, lim(dt / 0.6), t, false, o, M); c.restore(); }
-      else if (mf) { c.save(); c.translate(740, 700); c.scale(0.8, 0.8); mf(c, lim(dt / 0.6), t, false, o, M); c.restore(); personagem(c, 270, 1430, 0.85, cena.pose || "triste", t, fala); reacao(c, 270, 700, false, t); }
+      if (mf && cena.meta === "raiva") { c.save(); c.translate(W / 2, 560); c.scale(1.18, 1.18); mf(c, lim(dt / 0.6), t, false, o, M, cena); c.restore(); }
+      else if (mf) { c.save(); c.translate(740, 700); c.scale(0.8, 0.8); mf(c, lim(dt / 0.6), t, false, o, M, cena); c.restore(); personagem(c, 270, 1430, 0.85, cena.pose || "triste", t, fala); reacao(c, 270, 700, false, t); }
       else personagem(c, W / 2, 1420, 0.9, cena.pose || "triste", t, fala);
       titulo(c, cena.titulo, cena.sub, lim(dt / 0.45));
     }
     else if (tp === "meta") {
       titulo(c, cena.titulo, cena.sub, lim(dt / 0.45)); const f = META[cena.meta] || META.pergunta, rv = cena.meta === "raiva";
-      c.save(); if (rv) { c.translate(W / 2, 560); c.scale(1.18, 1.18); } else { c.translate(700, 640); c.scale(0.9, 0.9); } f(c, k, t, !!cena.ok, o, M); c.restore();
+      c.save(); if (rv) { c.translate(W / 2, 560); c.scale(1.18, 1.18); } else { c.translate(700, 640); c.scale(0.9, 0.9); } f(c, k, t, !!cena.ok, o, M, cena); c.restore();
       if (!rv) { personagem(c, 190, 1500, 0.66, cena.ok ? "feliz" : (cena.alt ? "triste" : "choque"), t, fala); reacao(c, 190, 1010, !!cena.ok, t); }
     }
     else if (tp === "solucao") {
       titulo(c, cena.titulo || "A SOLUÇÃO", cena.sub, lim(dt / 0.45)); const mf = cena.meta && META[cena.meta], T1 = Math.min(1.0, 0.3 * (cena.fim_s - cena.inicio_s));
-      if (mf && dt < T1 + 0.15) { const rv = cena.meta === "raiva"; c.save(); if (rv) { c.translate(W / 2, 560); c.scale(1.18, 1.18); } else { c.translate(700, 640); c.scale(0.9, 0.9); } mf(c, 1, t, false, o, M); c.restore(); if (!rv) { personagem(c, 190, 1500, 0.66, "triste", t, fala); reacao(c, 190, 1010, false, t); } }
+      if (mf && dt < T1 + 0.15) { const rv = cena.meta === "raiva"; c.save(); if (rv) { c.translate(W / 2, 560); c.scale(1.18, 1.18); } else { c.translate(700, 640); c.scale(0.9, 0.9); } mf(c, 1, t, false, o, M, cena); c.restore(); if (!rv) { personagem(c, 190, 1500, 0.66, "triste", t, fala); reacao(c, 190, 1010, false, t); } }
       if (!mf || dt >= T1 + 0.1) cenaSolucao(c, o, pack, M, lim((dt - (mf ? T1 + 0.1 : 0)) / 0.5), t);
       if (mf && dt >= T1 && dt < T1 + 0.7) puff(c, W / 2, 800, (dt - T1) / 0.7, 1.5);
     }

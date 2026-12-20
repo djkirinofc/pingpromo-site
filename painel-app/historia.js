@@ -86,25 +86,73 @@ const ARQ = [
     regras: [{ ic: "📏", t: "Confere o tamanho da mesa", f: "Confere o tamanho da sua mesa" }, { ic: "🖱️", t: "Controle ou velocidade?", f: "Escolhe entre controle e velocidade" }, { ic: "🧼", t: "Vê se dá pra lavar", f: "Vê se dá pra lavar" }, { ic: "❌", t: "Base lisa → escorrega", f: "Base lisa escorrega, evita" }] },
 ];
 const meta2 = (A, f) => { const x = semAcento(f).toLowerCase(); if (A.meta2) return A.meta2; if (/hora|tempo|esper|demora|minut|atras/.test(x) && A.meta !== "relogio") return "relogio"; if (/caro|gast|pag|dinheiro|conta|preco|bolso|custa/.test(x) && A.meta !== "dinheiro") return "dinheiro"; return mp(A.meta1 ? A.meta : (A.meta === "disco" || A.meta === "tela") ? "relogio" : A.meta); };
+const visual = A => ILU_RAIVA.has(A.ilu) ? "raiva" : A.ilu === "gpu" ? "placa" : (A.ilu && A.ilu !== "generico" && typeof window !== "undefined" && window.PPObj && window.PPObj.OBJ[A.ilu]) ? "obj" : null;
+const emo2 = f => { const x = semAcento(f).toLowerCase(); return /hora|tempo|esper|demora|minut|atras/.test(x) ? "⏰" : /caro|gast|pag|dinheiro|conta|preco|bolso|custa/.test(x) ? "💸" : "💢"; };
 const mp = m => (m === "disco" || m === "tela") ? "raiva" : m;
 const GENERICO = { objeto: "produto", art: "um", meta: "dinheiro", gancho: "E foi assim que eu cansei de perder tempo e dinheiro.", cartao: "E foi assim que cansei de perder dinheiro", conflito: ["Comprar sem comparar é um jeito fácil de pagar mais caro.", "E quando você percebe, a promoção já acabou."], virada: "A solução foi achar esse produto aqui:", uso: "Você vê o preço de hoje e decide com calma.", pecas: ["a ideia de resolver um problema", "um projeto pensado para isso", "um produto pronto pra usar"], ben: ["resolve um problema do dia a dia", "fácil de usar", "vale conferir o preço"], abertura: "Eu finalmente resolvi um problema que me incomodava.", pergunta: "Como assim? O que você comprou?", regras: GEN_REGRAS };
-const EXTRAS = []; // tipos novos vindos do tipos.json
+const EXTRAS = []; // tipos novos vindos do tipos.json (com padrão próprio)
+const TEXTOS = {}; // textos por tipo da taxonomia (tipos.json sem padrão)
+const TAX = []; // taxonomia: define o tipo de cada produto e qual desenho usar
 const METAS = ["placa", "ponta", "bateria", "teclado", "mouse", "fone", "disco", "tela", "costas", "cabo", "relogio", "dinheiro", "escudo", "pergunta", "calor", "sinal", "raiva"];
-const arquetipo = o => { const t = semAcento(`${o.categoria || ""} ${o.nome || ""}`).toLowerCase(); return ARQ.find(a => a.re.test(t)) || EXTRAS.find(a => a.re.test(t)) || GENERICO; };
-const ehGenerico = o => arquetipo(o) === GENERICO;
+const ILU_RAIVA = new Set(["ram", "ssd", "cpu", "placamae", "notebook", "tablet", "caixahd"]);
+/* taxonomia.json: { objeto, art, ilu, padrao, texto } — o tipo vem do começo do nome do produto (primeiras palavras), depois do nome todo */
+function registrarTaxonomia(lista) {
+  TAX.length = 0; let ok = 0;
+  for (const t of Array.isArray(lista) ? lista : []) { try { TAX.push({ ...t, re: new RegExp(t.padrao, "i") }); ok++; } catch { /* padrão inválido */ } }
+  return ok;
+}
+function tipoDe(o) {
+  if (!TAX.length) return null;
+  const nome = semAcento(String(o.nome || "").replace(/[™®©]/g, "")).toLowerCase(), cab = (nome.match(/[a-z0-9"\-.]+/g) || []).slice(0, 9).join(" ");
+  for (const txt of [cab, nome]) for (const t of TAX) if (t.re.test(txt)) return t;
+  return null;
+}
+/* texto provisório que cita o produto (usado só enquanto o tipo não tem roteiro próprio) */
+function textoPadrao(t) {
+  const art = t.art || "um", obj = t.objeto, meu = art === "uma" ? "minha" : art === "umas" ? "minhas" : art === "uns" ? "meus" : "meu", Art = art.charAt(0).toUpperCase() + art.slice(1);
+  const f = x => ({ ...GENERICO, objeto: obj, art, ...x });
+  return f({
+    gancho: `E foi assim que ${meu} ${obj} me deu dor de cabeça.`, cartao: `E foi assim que ${meu} ${obj} me deu dor de cabeça`,
+    conflito: [`${Art} ${obj} ruim ou antigo atrapalha o seu dia.`, "E quase sempre dá problema na hora que você mais precisa."],
+    virada: `A solução foi achar ${art} ${obj} melhor, esse aqui:`, uso: `Dá pra ver o preço de hoje e escolher ${art} ${obj} com calma.`,
+    abertura: `Troquei ${meu} ${obj} e senti a diferença.`, pergunta: "Sério? E onde você achou?",
+    variantes: [
+      { gancho: `E foi assim que ${meu} ${obj} me fez perder tempo.`, cartao: `E foi assim que ${meu} ${obj} me fez perder tempo`, conflito: [`${Art} ${obj} fraco deixa tudo mais lento.`, "E ainda dá raiva de pagar caro numa coisa que não resolve."], virada: `Então fui atrás de ${art} ${obj} melhor, olha esse:`, uso: `Vale comparar o preço de hoje antes de escolher.`, abertura: `Cansei de perder tempo com ${meu} ${obj} velho.`, pergunta: "E o que você fez?" },
+      { gancho: `E foi assim que percebi que ${meu} ${obj} precisava de troca.`, cartao: `Percebi que ${meu} ${obj} precisava de troca`, conflito: [`Dava pra notar que ${art} ${obj} já tinha dado o que tinha que dar.`, "Insistir no antigo sai mais caro no fim das contas."], virada: `E achei esta oferta de ${obj}:`, uso: `Dá pra conferir o desconto e decidir com calma.`, abertura: `Finalmente troquei ${meu} ${obj}.`, pergunta: "E valeu a pena?" },
+      { gancho: `E foi assim que ${meu} ${obj} quase me fez desistir.`, cartao: `${Art} ${obj} quase me fez desistir`, conflito: [`Quando ${art} ${obj} falha, o resto do dia vai junto.`, "Eu precisava de algo mais confiável."], virada: `Aí apareceu esta oferta de ${obj}:`, uso: `Compare o preço e veja se faz sentido pra você.`, abertura: `Achei ${art} ${obj} em oferta hoje.`, pergunta: "Mostra aí, qual é?" }
+    ]
+  });
+}
+const ARQ_POR = {};
+const textoDe = t => TEXTOS[t.objeto] || (t.texto && (TEXTOS[t.texto] || ARQ.find(a => a.objeto === t.texto) || EXTRAS.find(a => a.objeto === t.texto))) || null;
+/* escolhe a variação de roteiro (cada tipo pode ter várias em "variantes") */
+function variar(A, variante, o) {
+  const v = Array.isArray(A.variantes) ? A.variantes.filter(x => x && typeof x === "object") : []; if (!v.length) return A;
+  const h = [...String(o.nome || "")].reduce((s, ch) => (s * 31 + ch.charCodeAt(0)) >>> 0, 7), i = ((Number(variante) || 0) + h) % (v.length + 1);
+  return i === 0 ? A : { ...A, ...v[i - 1] };
+}
+const arquetipo = o => {
+  const t = tipoDe(o);
+  if (t) { const own = textoDe(t), base = own || textoPadrao(t); return { ...base, objeto: t.objeto, art: t.art || base.art, ilu: t.ilu, _tax: true, _gen: !own }; }
+  const x = semAcento(`${o.categoria || ""} ${o.nome || ""}`).toLowerCase(); return ARQ.find(a => a.re.test(x)) || EXTRAS.find(a => a.re.test(x)) || GENERICO;
+};
+const ehGenerico = o => { const a = arquetipo(o); return a === GENERICO || !!a._gen; };
 const strs = (a, n) => Array.isArray(a) && a.length >= n && a.every(x => typeof x === "string" && x.trim());
 /* tipos.json: lista de tipos de produto novos (padrao, textos). Entradas com erro são ignoradas e listadas. */
 function registrarTipos(lista) {
-  const erros = []; let ok = 0; EXTRAS.length = 0;
+  const erros = []; let ok = 0; EXTRAS.length = 0; for (const k of Object.keys(TEXTOS)) delete TEXTOS[k];
   (Array.isArray(lista) ? lista : []).forEach((t, i) => {
     const id = (t && (t.objeto || t.nome)) || "#" + i;
     try {
-      if (!t || typeof t.padrao !== "string" || !t.padrao.trim()) throw new Error("falta padrao");
+      if (!t || typeof t !== "object") throw new Error("entrada inválida");
       for (const k of ["objeto", "art", "gancho", "cartao", "virada", "uso", "abertura", "pergunta"]) if (typeof t[k] !== "string" || !t[k].trim()) throw new Error("falta " + k);
       if (!METAS.includes(t.meta)) throw new Error("meta inválida");
       if (!strs(t.conflito, 2)) throw new Error("conflito precisa de 2 frases"); if (!strs(t.pecas, 3)) throw new Error("pecas precisa de 3"); if (!strs(t.ben, 3)) throw new Error("ben precisa de 3");
       if (!Array.isArray(t.regras) || t.regras.length < 3 || !t.regras.every(r => r && r.ic && r.t && r.f)) throw new Error("regras precisa de 3 a 4 itens com ic, t e f");
-      EXTRAS.push({ ...t, re: new RegExp(t.padrao, "i"), regras: t.regras.slice(0, 4) }); ok++;
+      if (t.variantes !== undefined && !Array.isArray(t.variantes)) throw new Error("variantes precisa ser lista");
+      const bloco = { ...t, regras: t.regras.slice(0, 4) };
+      if (typeof t.padrao === "string" && t.padrao.trim()) EXTRAS.push({ ...bloco, re: new RegExp(t.padrao, "i") }); else TEXTOS[t.objeto] = bloco;
+      ok++;
     } catch (e) { erros.push(`${id}: ${e.message}`); }
   });
   return { ok, erros };
@@ -117,7 +165,7 @@ function melhorPar(o, lista) {
     if (!x || x.id === o.id || !x.preco || x.status === "esgotada" || x.loja === "Amazon" || !(Number(x.preco) > 0)) continue;
     const ps = new Set(semAcento(x.nome).toLowerCase().split(/\W+/).filter(w => w.length > 3)), comum = [...ps].filter(w => pal.has(w)).length / Math.max(1, Math.min(ps.size, pal.size));
     if (comum >= 0.85) continue; // praticamente o mesmo produto
-    const mesmoTipo = arquetipo(x) === ta && ta !== GENERICO, ratio = Math.abs(Math.log(Number(x.preco) / (pa || Number(x.preco))));
+    const tx = arquetipo(x), mesmoTipo = tx.objeto === ta.objeto && !ehGenerico(x), ratio = Math.abs(Math.log(Number(x.preco) / (pa || Number(x.preco))));
     if (ratio > 1.4) continue; // preço muito distante: comparação sem sentido
     const rec = x.criado_em ? -(Date.now() - new Date(x.criado_em)) / 8.64e7 / 30 : 0, s = (mesmoTipo ? 4 : 0) + (x.categoria && x.categoria === o.categoria ? 2 : 0) + (comum > 0.25 ? 1 : 0) - ratio * 1.5 + rec * 0.3;
     if (s > bs) { bs = s; best = x; }
@@ -188,11 +236,11 @@ function linhasDoModelo(modelo, x) {
   }
   // historinha: o personagem conta o perrengue, a virada e o achado
   return [
-    { q: "narrador", fala: ganchoAlt, tipo: "gancho", titulo: A.cartao, pose: "triste", meta: A.meta, pal: "quente" },
-    { q: "narrador", fala: A.conflito[0], tipo: "meta", meta: mp(A.meta1 || A.meta), ok: false, titulo: "O PROBLEMA", pal: "roxo" },
-    { q: "narrador", fala: A.conflito[1], tipo: "meta", meta: meta2(A, A.conflito[1]), ok: false, alt: true, titulo: "O PROBLEMA", pal: "roxo" },
-    { q: "narrador", fala: `${A.virada} ${nome}${com}.`, tipo: "solucao", meta: mp(A.meta1 || A.meta), titulo: "A SOLUÇÃO", pal: "azul" },
-    { q: "narrador", fala: A.uso, tipo: "meta", meta: mp(A.meta), ok: true, titulo: "COMO RESOLVE", pal: "verde" },
+    { q: "narrador", fala: ganchoAlt, tipo: "gancho", titulo: A.cartao, pose: "triste", meta: visual(A) === "obj" ? "obj" : A.meta, ilu: A.ilu, pal: "quente" },
+    { q: "narrador", fala: A.conflito[0], tipo: "meta", meta: visual(A) || mp(A.meta1 || A.meta), ilu: A.ilu, ok: false, titulo: "O PROBLEMA", pal: "roxo" },
+    { q: "narrador", fala: A.conflito[1], tipo: "meta", meta: visual(A) === "obj" ? "obj" : meta2(A, A.conflito[1]), ilu: A.ilu, emo: emo2(A.conflito[1]), ok: false, alt: true, titulo: "O PROBLEMA", pal: "roxo" },
+    { q: "narrador", fala: `${A.virada} ${nome}${com}.`, tipo: "solucao", meta: visual(A) || mp(A.meta1 || A.meta), ilu: A.ilu, titulo: "A SOLUÇÃO", pal: "azul" },
+    { q: "narrador", fala: A.uso, tipo: "meta", meta: visual(A) || mp(A.meta), ilu: A.ilu, ok: true, titulo: "COMO RESOLVE", pal: "verde" },
     { q: "narrador", fala: `${maiusc(b[0])}, ${b[1]} e ${b[2]}.`, tipo: "lista", titulo: "POR QUE É BOM", itens: ITENS(b), pal: "azul" },
     { q: "narrador", fala: preco, tipo: "preco", titulo: "O PREÇO", pal: "roxo" },
     { q: "narrador", fala: `${aviso} ${cta}`, tipo: "cta", pal: "verde" },
@@ -208,7 +256,7 @@ function montar(o, ext = {}) {
   const modelo = MODELOS[ext.modelo] && (ext.modelo !== "versus" || (B && B.preco && o.preco)) ? ext.modelo : "historia", v = ext.variante || 0;
   const temPreco = !amazon && o.preco != null && o.preco !== "" && Number(o.preco) > 0;
   const pct = descontoDe(o), ant = temPreco && o.preco_antigo && Number(o.preco_antigo) > Number(o.preco) ? Number(o.preco_antigo) : null;
-  const cupom = o.cupom ? String(o.cupom).toUpperCase() : "", nome = nomeCurto(o.nome), esgotada = o.status === "esgotada", A = arquetipo(o);
+  const cupom = o.cupom ? String(o.cupom).toUpperCase() : "", nome = nomeCurto(o.nome), esgotada = o.status === "esgotada", A = variar(arquetipo(o), ext.variante, o);
   const na = loja ? (loja === "Mercado Livre" ? "No " : "Na ") + loja : "";
   const precoFala = temPreco
     ? `${na ? na + ", " : ""}por ${falado(o.preco)}${ant ? `, de ${falado(ant)}${pct ? `, ${pct} por cento a menos` : ""}` : ""}.${cupom ? ` Use o cupom ${cupom}.` : ""}`
@@ -281,5 +329,5 @@ function aplicarLinhas(pack, linhas, duracoes) {
 }
 const desenho = (pack, o, M) => window.PPToon.desenho(pack, o, M);
 
-window.PPHistoria = { registrarPronuncias, pronunciar, registrarTipos, melhorPar, ehGenerico, METAS, montar, desenho, aplicarLinhas, falar, MODELOS, modelosDisponiveis, ASSINATURA, _teste: { nomeCurto, falado, specs, arquetipo } };
+window.PPHistoria = { registrarTaxonomia, tipoDe, registrarPronuncias, pronunciar, registrarTipos, melhorPar, ehGenerico, METAS, montar, desenho, aplicarLinhas, falar, MODELOS, modelosDisponiveis, ASSINATURA, _teste: { nomeCurto, falado, specs, arquetipo } };
 })();
