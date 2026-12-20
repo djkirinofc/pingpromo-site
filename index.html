@@ -255,6 +255,8 @@ a.slide{color:inherit;text-decoration:none;cursor:pointer}
 .card:hover .foto img{transform:scale(1.08)}
 .foto.quebrada{display:grid;place-items:center;background:linear-gradient(135deg,#f1ecff,#e2d8ff)}
 .foto.quebrada::after{content:"sem foto";color:#8e7fba;font-size:.85rem}
+.foto.quebrada.amz::after,.det-img.quebrada.amz::after{content:"Foto e preço ficam no site da Amazon (regra do programa de afiliados)";color:#6d5fa3;font-size:.8rem;line-height:1.35;text-align:center;padding:0 18px;max-width:230px}
+.preco b.amz-p,.det-preco b.amz-p{font-size:1rem;letter-spacing:0;color:var(--lima)}
 .abre{position:absolute;inset:0;z-index:1}
 .desc{position:absolute;left:10px;top:10px;z-index:2;background:var(--vermelho);color:#fff;font-family:var(--titulo);font-weight:800;font-size:.95rem;padding:4px 10px;border-radius:10px;box-shadow:0 4px 12px rgba(255,77,94,.5);pointer-events:none}
 .card:hover .desc{animation:balanca .5s}
@@ -600,6 +602,9 @@ function $(id) { return document.getElementById(id); }
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const reduz = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const reais = n => n == null ? "" : Number(n).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+// Amazon: as regras do programa de afiliados so deixam mostrar foto e preco que vem da propria Amazon, entao aqui vai o aviso no lugar
+const ehAmazon = o => String(o.loja || "").toLowerCase() === "amazon";
+const precoDe = o => o.preco == null && ehAmazon(o) ? "Ver preço na Amazon" : reais(o.preco);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const semAcento = s => String(s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 const seguro = u => /^https?:\/\//i.test(u || "") ? u : "";
@@ -787,7 +792,7 @@ function arvore() {
 
 /* ---------- topo: ticker, lojas, departamentos ---------- */
 function montarTicker() {
-  const itens = ofertas.slice(0, 10).map(o => `<a href="${hrefOferta(o)}"><span class="vivo"></span><b>${esc(o.loja)}</b> ${esc(o.nome.slice(0, 46))}${o.nome.length > 46 ? "…" : ""} <b>${reais(o.preco)}</b></a>`).join("");
+  const itens = ofertas.slice(0, 10).map(o => `<a href="${hrefOferta(o)}"><span class="vivo"></span><b>${esc(o.loja)}</b> ${esc(o.nome.slice(0, 46))}${o.nome.length > 46 ? "…" : ""} <b>${precoDe(o)}</b></a>`).join("");
   $("trilho").innerHTML = itens + itens;
 }
 function lojasLista() { const c = contagens("loja"); const extras = Object.keys(c).filter(l => !LOJAS.includes(l)); return [...LOJAS, ...extras].map(l => [l, c[l] || 0]); }
@@ -833,7 +838,7 @@ function montarHero() {
       <div class="tx"><span class="selo"><span class="vivo"></span>Oferta em destaque · ${esc(o.loja)}</span>
         <div class="grande">-${Math.round(o.desconto)}%</div>
         <h2>${esc(o.nome)}</h2>
-        <div class="pr"><b>${reais(o.preco)}</b>${o.preco_antigo > o.preco ? `<s>${reais(o.preco_antigo)}</s>` : ""}</div>
+        <div class="pr"><b>${precoDe(o)}</b>${o.preco_antigo > o.preco ? `<s>${reais(o.preco_antigo)}</s>` : ""}</div>
         </div>
       <div class="vis">${u ? `<img src="${esc(u)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}</div></a>`; }).join("");
   $("pontos").innerHTML = top.map((_, i) => `<button type="button" class="${i === slideAtual ? "on" : ""}" data-slide="${i}" aria-label="Ir para o destaque ${i + 1}"></button>`).join("");
@@ -866,12 +871,12 @@ function textoZap(o) { return encodeURIComponent(`${o.nome}\nPor ${reais(o.preco
 function card(o, i) {
   const m = marca(o.loja), k = chave(o), tem = o.preco_antigo && o.preco_antigo > o.preco, s = salvos.has(k);
   return `<article class="card" style="--i:${i};--cor:${m.cor}">
-    <div class="foto${seguro(o.imagem) ? "" : " quebrada"}">${foto(o)}<a class="abre" href="${hrefOferta(o)}" aria-label="Abrir oferta: ${esc(o.nome)}"></a>${o.desconto > 0 ? `<span class="desc">-${Math.round(o.desconto)}%</span>` : ""}<span class="loja">${esc(o.loja)}</span>
+    <div class="foto${seguro(o.imagem) ? "" : " quebrada"}${ehAmazon(o) ? " amz" : ""}">${foto(o)}<a class="abre" href="${hrefOferta(o)}" aria-label="Abrir oferta: ${esc(o.nome)}"></a>${o.desconto > 0 ? `<span class="desc">-${Math.round(o.desconto)}%</span>` : ""}<span class="loja">${esc(o.loja)}</span>
       <button class="coracao${s ? " on" : ""}" type="button" data-salvar="${esc(k)}" aria-pressed="${s}" aria-label="${s ? "Remover dos salvos" : "Salvar oferta"}">${coracaoSvg}</button></div>
     <div class="corpo">
       <div class="meta"><span class="ponto"></span>${ehNova(o) ? "Nova · " : ""}${ha(o.criado_em)}</div>
       <h2><a href="${hrefOferta(o)}">${esc(o.nome)}</a></h2>
-      <div class="preco">${tem ? `<s>${reais(o.preco_antigo)}</s>` : ""}<b>${reais(o.preco)}</b>${tem ? `<span class="econ">-${reais(o.preco_antigo - o.preco)}</span>` : ""}</div>
+      <div class="preco">${tem ? `<s>${reais(o.preco_antigo)}</s>` : ""}<b class="${o.preco == null && ehAmazon(o) ? "amz-p" : ""}">${precoDe(o)}</b>${tem ? `<span class="econ">-${reais(o.preco_antigo - o.preco)}</span>` : ""}</div>
       ${o.parcelamento ? `<div class="parc">${esc(o.parcelamento)}</div>` : ""}
       ${o.cupom ? `<button class="cupom" type="button" data-cupom="${esc(o.cupom)}"><span>Cupom <code>${esc(o.cupom)}</code></span><small>copiar</small></button>` : ""}
       <div class="acoes"><a class="cta" href="${esc(seguro(o.link))}" target="_blank" rel="noopener noreferrer">Ver promoção</a>
@@ -980,12 +985,12 @@ function renderOferta(id) {
   v.innerHTML = `
     <nav class="cam" aria-label="Você está em"><a href="#ofertas" data-home>Início</a><span class="s">/</span><button type="button" data-cat="${esc(o._cat)}" data-sub="">${esc(o._cat)}</button>${o._sub ? `<span class="s">/</span><button type="button" data-cat="${esc(o._cat)}" data-sub="${esc(o._sub)}">${esc(o._sub)}</button>` : ""}</nav>
     <div class="det">
-      <div class="det-img${u ? "" : " quebrada"}">${u ? `<img src="${esc(u)}" alt="${esc(o.nome)}" referrerpolicy="no-referrer" onerror="this.parentNode.classList.add('quebrada');this.remove()">` : ""}${o.desconto > 0 ? `<span class="desc">-${Math.round(o.desconto)}%</span>` : ""}</div>
+      <div class="det-img${u ? "" : " quebrada"}${ehAmazon(o) ? " amz" : ""}">${u ? `<img src="${esc(u)}" alt="${esc(o.nome)}" referrerpolicy="no-referrer" onerror="this.parentNode.classList.add('quebrada');this.remove()">` : ""}${o.desconto > 0 ? `<span class="desc">-${Math.round(o.desconto)}%</span>` : ""}</div>
       <div class="det-info" style="--cor:${m.cor}">
         <div class="det-meta"><span class="l"${temLogo(o.loja) ? ' style="background:' + fundoLogo(o.loja) + ';padding:4px 12px"' : ""}>${temLogo(o.loja) ? logoLoja(o.loja).replace("<img ", '<img style="height:22px;display:block" ') : esc(o.loja)}</span><span>${ehNova(o) ? "Nova · " : ""}${ha(o.criado_em)}</span>${o.cliques ? `<span>· ${o.cliques} ${o.cliques === 1 ? "clique" : "cliques"}</span>` : ""}</div>
         <h1>${esc(o.nome)}</h1>
         <div class="vend">Vendido por <b>${esc(o.loja)}</b></div>
-        <div class="det-preco">${tem ? `<s>${reais(o.preco_antigo)}</s>` : ""}<b>${reais(o.preco)}</b>${tem ? `<span class="econ">economize ${reais(o.preco_antigo - o.preco)}</span>` : ""}${o.parcelamento ? `<div class="parc" style="margin-top:6px">${esc(o.parcelamento)}</div>` : ""}</div>
+        <div class="det-preco">${tem ? `<s>${reais(o.preco_antigo)}</s>` : ""}<b class="${o.preco == null && ehAmazon(o) ? "amz-p" : ""}">${precoDe(o)}</b>${tem ? `<span class="econ">economize ${reais(o.preco_antigo - o.preco)}</span>` : ""}${o.parcelamento ? `<div class="parc" style="margin-top:6px">${esc(o.parcelamento)}</div>` : ""}</div>
         ${o.cupom ? `<div class="det-cupom"><div><small>Use o cupom no carrinho</small><code>${esc(o.cupom)}</code></div><button type="button" data-cupom="${esc(o.cupom)}">Copiar cupom</button></div>` : ""}
         <a class="bt-loja" href="${esc(seguro(o.link))}" target="_blank" rel="noopener noreferrer">Ir para a loja</a>
         <div class="det-acoes">
@@ -1079,7 +1084,7 @@ function desenhaHist(o, pts) {
   let per = "tudo";
   const gauge = max > min ? (() => { const pos = Math.min(1, Math.max(0, (o.preco - min) / (max - min))); return `<div class="gauge"><i style="left:${pos * 100}%"></i></div><p>${o.preco <= min ? "Este é o menor preço que registramos." : `Está ${reais(o.preco - min)} acima do menor preço registrado (${reais(min)}).`}</p>`; })() : `<p>Ainda estamos juntando dados de preço desta oferta. Cada mudança de valor passa a ser registrada aqui.</p>`;
   box.innerHTML = `<div class="hist-graf"><div class="hist-stats">
-      <div><small>Preço agora</small><b>${reais(o.preco)}</b></div>
+      <div><small>Preço agora</small><b>${precoDe(o)}</b></div>
       <div><small>Menor registrado</small><b>${reais(min)}</b></div>
       <div><small>Maior registrado</small><b>${reais(max)}</b></div>
       ${tem ? `<div><small>“De” informado pela loja</small><b>${reais(o.preco_antigo)}</b></div>` : ""}</div>
