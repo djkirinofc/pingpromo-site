@@ -72,7 +72,42 @@ const ARQ = [
     regras: [{ ic: "📏", t: "Confere o tamanho da mesa", f: "Confere o tamanho da sua mesa" }, { ic: "🖱️", t: "Controle ou velocidade?", f: "Escolhe entre controle e velocidade" }, { ic: "🧼", t: "Vê se dá pra lavar", f: "Vê se dá pra lavar" }, { ic: "❌", t: "Base lisa → escorrega", f: "Base lisa escorrega, evita" }] },
 ];
 const GENERICO = { objeto: "produto", art: "um", meta: "dinheiro", gancho: "E foi assim que eu cansei de perder tempo e dinheiro.", cartao: "E foi assim que cansei de perder dinheiro", conflito: ["Comprar sem comparar é um jeito fácil de pagar mais caro.", "E quando você percebe, a promoção já acabou."], virada: "A solução foi achar esse produto aqui:", uso: "Você vê o preço de hoje e decide com calma.", pecas: ["a ideia de resolver um problema", "um projeto pensado para isso", "um produto pronto pra usar"], ben: ["resolve um problema do dia a dia", "fácil de usar", "vale conferir o preço"], abertura: "Eu finalmente resolvi um problema que me incomodava.", pergunta: "Como assim? O que você comprou?", regras: GEN_REGRAS };
-const arquetipo = o => { const t = semAcento(`${o.categoria || ""} ${o.nome || ""}`).toLowerCase(); return ARQ.find(a => a.re.test(t)) || GENERICO; };
+const EXTRAS = []; // tipos novos vindos do tipos.json
+const METAS = ["placa", "ponta", "bateria", "teclado", "mouse", "fone", "disco", "tela", "costas", "cabo", "relogio", "dinheiro", "escudo", "pergunta", "calor", "sinal"];
+const arquetipo = o => { const t = semAcento(`${o.categoria || ""} ${o.nome || ""}`).toLowerCase(); return ARQ.find(a => a.re.test(t)) || EXTRAS.find(a => a.re.test(t)) || GENERICO; };
+const ehGenerico = o => arquetipo(o) === GENERICO;
+const strs = (a, n) => Array.isArray(a) && a.length >= n && a.every(x => typeof x === "string" && x.trim());
+/* tipos.json: lista de tipos de produto novos (padrao, textos). Entradas com erro são ignoradas e listadas. */
+function registrarTipos(lista) {
+  const erros = []; let ok = 0; EXTRAS.length = 0;
+  (Array.isArray(lista) ? lista : []).forEach((t, i) => {
+    const id = (t && (t.objeto || t.nome)) || "#" + i;
+    try {
+      if (!t || typeof t.padrao !== "string" || !t.padrao.trim()) throw new Error("falta padrao");
+      for (const k of ["objeto", "art", "gancho", "cartao", "virada", "uso", "abertura", "pergunta"]) if (typeof t[k] !== "string" || !t[k].trim()) throw new Error("falta " + k);
+      if (!METAS.includes(t.meta)) throw new Error("meta inválida");
+      if (!strs(t.conflito, 2)) throw new Error("conflito precisa de 2 frases"); if (!strs(t.pecas, 3)) throw new Error("pecas precisa de 3"); if (!strs(t.ben, 3)) throw new Error("ben precisa de 3");
+      if (!Array.isArray(t.regras) || t.regras.length < 3 || !t.regras.every(r => r && r.ic && r.t && r.f)) throw new Error("regras precisa de 3 a 4 itens com ic, t e f");
+      EXTRAS.push({ ...t, re: new RegExp(t.padrao, "i"), regras: t.regras.slice(0, 4) }); ok++;
+    } catch (e) { erros.push(`${id}: ${e.message}`); }
+  });
+  return { ok, erros };
+}
+/* escolhe sozinho a oferta para comparar: mesmo tipo > mesma categoria > preço parecido > mais recente */
+function melhorPar(o, lista) {
+  const ta = arquetipo(o), pa = Number(o.preco) || 0, pal = new Set(semAcento(o.nome).toLowerCase().split(/\W+/).filter(w => w.length > 3));
+  let best = null, bs = -1e9;
+  for (const x of lista || []) {
+    if (!x || x.id === o.id || !x.preco || x.status === "esgotada" || x.loja === "Amazon" || !(Number(x.preco) > 0)) continue;
+    const ps = new Set(semAcento(x.nome).toLowerCase().split(/\W+/).filter(w => w.length > 3)), comum = [...ps].filter(w => pal.has(w)).length / Math.max(1, Math.min(ps.size, pal.size));
+    if (comum >= 0.85) continue; // praticamente o mesmo produto
+    const mesmoTipo = arquetipo(x) === ta && ta !== GENERICO, ratio = Math.abs(Math.log(Number(x.preco) / (pa || Number(x.preco))));
+    if (ratio > 1.4) continue; // preço muito distante: comparação sem sentido
+    const rec = x.criado_em ? -(Date.now() - new Date(x.criado_em)) / 8.64e7 / 30 : 0, s = (mesmoTipo ? 4 : 0) + (x.categoria && x.categoria === o.categoria ? 2 : 0) + (comum > 0.25 ? 1 : 0) - ratio * 1.5 + rec * 0.3;
+    if (s > bs) { bs = s; best = x; }
+  }
+  return best;
+}
 const ICB = ["✅", "✅", "✅"];
 
 const ITENS = (arr, ic = "✅") => arr.map(t => ({ ic, t: maiusc(t) }));
@@ -230,5 +265,5 @@ function aplicarLinhas(pack, linhas, duracoes) {
 }
 const desenho = (pack, o, M) => window.PPToon.desenho(pack, o, M);
 
-window.PPHistoria = { montar, desenho, aplicarLinhas, falar, MODELOS, modelosDisponiveis, ASSINATURA, _teste: { nomeCurto, falado, specs, arquetipo } };
+window.PPHistoria = { registrarTipos, melhorPar, ehGenerico, METAS, montar, desenho, aplicarLinhas, falar, MODELOS, modelosDisponiveis, ASSINATURA, _teste: { nomeCurto, falado, specs, arquetipo } };
 })();

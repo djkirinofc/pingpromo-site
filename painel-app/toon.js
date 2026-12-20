@@ -186,6 +186,17 @@ const META = {
     selo(c, ok ? "✓ ECONOMIZOU" : "DINHEIRO NO RALO", 0, 560, ok ? 0.03 : -0.05, ok ? GREEN : RED, lim((k - 0.3) * 3));
   },
 };
+META.calor = (c, k, t, ok) => {
+  const n = ok ? 1 - ease(k) * 0.8 : 0.15 + ease(k) * 0.85, cor = n > 0.7 ? RED : n > 0.4 ? "#ff9a3d" : "#46b7ff";
+  cartao(c, -60, 40, 120, 420, "#fff", "#1b1030", 60, false); rr(c, -34, 460 - 380 * n, 68, 380 * n, 34); c.fillStyle = cor; c.fill(); c.beginPath(); c.arc(0, 480, 70, 0, 7); c.fillStyle = cor; c.fill(); c.strokeStyle = "#1b1030"; c.lineWidth = 8; c.stroke();
+  emoji(c, ok ? "❄️" : "🔥", 200, 200 + Math.sin(t * 6) * 10, 140); c.save(); c.translate(-210, 260); c.rotate(t * (ok ? 9 : 3)); c.fillStyle = "#fff"; c.strokeStyle = INK; c.lineWidth = 6; for (let i = 0; i < 4; i++) { c.rotate(Math.PI / 2); c.beginPath(); c.ellipse(0, -52, 26, 56, 0, 0, 7); c.fill(); c.stroke(); } c.restore();
+  selo(c, ok ? "✓ FRESQUINHO" : "SUPERAQUECEU", 0, 640, ok ? 0.03 : -0.05, ok ? GREEN : RED, lim((k - 0.3) * 3));
+};
+META.sinal = (c, k, t, ok) => {
+  const fortes = ok ? 3 : 1; c.lineCap = "round"; for (let i = 0; i < 3; i++) { c.strokeStyle = i < fortes ? (ok ? GREEN : YEL) : "rgba(255,255,255,.35)"; c.lineWidth = 34; c.beginPath(); c.arc(0, 400, 90 + i * 90, Math.PI * 1.22, Math.PI * 1.78); c.stroke(); }
+  c.fillStyle = "#fff"; c.beginPath(); c.arc(0, 400, 26, 0, 7); c.fill(); if (!ok) emoji(c, "❌", 150, 140 + Math.sin(t * 6) * 8, 100);
+  selo(c, ok ? "✓ SINAL FORTE" : "SINAL FRACO", 0, 600, ok ? 0.03 : -0.05, ok ? GREEN : RED, lim((k - 0.3) * 3));
+};
 META.escudo = (c, k, t, ok, o) => { emoji(c, "🛡️", 0, 330, 300 * back(k)); selo(c, "SEGURO BARATO", 0, 560, -0.04, GREEN, lim((k - 0.3) * 3)); };
 META.pergunta = (c, k, t) => { texto(c, "?", 0, 400 + Math.sin(t * 5) * 14, 420, YEL); };
 
