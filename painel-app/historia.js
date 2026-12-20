@@ -85,6 +85,7 @@ const ARQ = [
   { re: /mousepad|mouse pad/, objeto: "mousepad", art: "um", meta: "mouse", gancho: "E foi assim que meu mouse virou um sofrimento.", cartao: "E foi assim que meu mouse virou sofrimento", conflito: ["Mesa lisa ou riscada faz o mouse arrastar e travar.", "Você mira num ponto e o cursor erra o caminho."], virada: "A solução é esse mousepad aqui:", uso: "O mouse desliza melhor e a mesa fica protegida.", pecas: ["uma base antiderrapante", "uma superfície lisa", "bordas costuradas"], ben: ["mouse desliza melhor", "protege a mesa", "melhora o conforto"], abertura: "Meu mouse arrastava na mesa o tempo todo.", pergunta: "Como assim? E o que você fez?",
     regras: [{ ic: "📏", t: "Confere o tamanho da mesa", f: "Confere o tamanho da sua mesa" }, { ic: "🖱️", t: "Controle ou velocidade?", f: "Escolhe entre controle e velocidade" }, { ic: "🧼", t: "Vê se dá pra lavar", f: "Vê se dá pra lavar" }, { ic: "❌", t: "Base lisa → escorrega", f: "Base lisa escorrega, evita" }] },
 ];
+const meta2 = (A, f) => { const x = semAcento(f).toLowerCase(); if (A.meta2) return A.meta2; if (/hora|tempo|esper|demora|minut|atras/.test(x) && A.meta !== "relogio") return "relogio"; if (/caro|gast|pag|dinheiro|conta|preco|bolso|custa/.test(x) && A.meta !== "dinheiro") return "dinheiro"; return mp(A.meta1 ? A.meta : (A.meta === "disco" || A.meta === "tela") ? "relogio" : A.meta); };
 const mp = m => (m === "disco" || m === "tela") ? "raiva" : m;
 const GENERICO = { objeto: "produto", art: "um", meta: "dinheiro", gancho: "E foi assim que eu cansei de perder tempo e dinheiro.", cartao: "E foi assim que cansei de perder dinheiro", conflito: ["Comprar sem comparar é um jeito fácil de pagar mais caro.", "E quando você percebe, a promoção já acabou."], virada: "A solução foi achar esse produto aqui:", uso: "Você vê o preço de hoje e decide com calma.", pecas: ["a ideia de resolver um problema", "um projeto pensado para isso", "um produto pronto pra usar"], ben: ["resolve um problema do dia a dia", "fácil de usar", "vale conferir o preço"], abertura: "Eu finalmente resolvi um problema que me incomodava.", pergunta: "Como assim? O que você comprou?", regras: GEN_REGRAS };
 const EXTRAS = []; // tipos novos vindos do tipos.json
@@ -187,10 +188,10 @@ function linhasDoModelo(modelo, x) {
   }
   // historinha: o personagem conta o perrengue, a virada e o achado
   return [
-    { q: "narrador", fala: ganchoAlt, tipo: "gancho", titulo: A.cartao, pose: "triste", pal: "quente" },
+    { q: "narrador", fala: ganchoAlt, tipo: "gancho", titulo: A.cartao, pose: "triste", meta: A.meta, pal: "quente" },
     { q: "narrador", fala: A.conflito[0], tipo: "meta", meta: mp(A.meta1 || A.meta), ok: false, titulo: "O PROBLEMA", pal: "roxo" },
-    { q: "narrador", fala: A.conflito[1], tipo: "meta", meta: mp(A.meta), ok: false, titulo: "O PROBLEMA", pal: "roxo" },
-    { q: "narrador", fala: `${A.virada} ${nome}${com}.`, tipo: "solucao", titulo: "A SOLUÇÃO", pal: "azul" },
+    { q: "narrador", fala: A.conflito[1], tipo: "meta", meta: meta2(A, A.conflito[1]), ok: false, alt: true, titulo: "O PROBLEMA", pal: "roxo" },
+    { q: "narrador", fala: `${A.virada} ${nome}${com}.`, tipo: "solucao", meta: mp(A.meta1 || A.meta), titulo: "A SOLUÇÃO", pal: "azul" },
     { q: "narrador", fala: A.uso, tipo: "meta", meta: mp(A.meta), ok: true, titulo: "COMO RESOLVE", pal: "verde" },
     { q: "narrador", fala: `${maiusc(b[0])}, ${b[1]} e ${b[2]}.`, tipo: "lista", titulo: "POR QUE É BOM", itens: ITENS(b), pal: "azul" },
     { q: "narrador", fala: preco, tipo: "preco", titulo: "O PREÇO", pal: "roxo" },
