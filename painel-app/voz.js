@@ -9,6 +9,54 @@ const ESM = ["https://cdn.jsdelivr.net/npm/@diffusionstudio/vits-web@1.0.3/+esm"
 const VOZES = { narrador: "pt_BR-faber-medium", eu: "pt_BR-faber-medium", primo: "pt_BR-edresson-low" };
 let motor = null;
 
+/* ---------- escolha da voz: Piper (padrão) ou Kokoro (pt-BR: Dora, Alex, Santa) ---------- */
+const OPCOES_VOZ = [
+  { id: "piper", nome: "Piper (voz padrão, mais leve)" },
+  { id: "k-dora", nome: "Kokoro · Dora (feminina)", narrador: "pf_dora", primo: "pm_alex" },
+  { id: "k-alex", nome: "Kokoro · Alex (masculina)", narrador: "pm_alex", primo: "pf_dora" },
+  { id: "k-santa", nome: "Kokoro · Santa (masculina)", narrador: "pm_santa", primo: "pf_dora" },
+];
+let vozAtual = "piper";
+function usarVoz(id) { vozAtual = OPCOES_VOZ.some(o => o.id === id) ? id : "piper"; try { localStorage.setItem("pp_voz", vozAtual); } catch { /* ok */ } }
+try { const g = localStorage.getItem("pp_voz"); if (g) vozAtual = OPCOES_VOZ.some(o => o.id === g) ? g : "piper"; } catch { /* ok */ }
+const ehKokoro = () => vozAtual !== "piper";
+const vozKokoro = papel => { const o = OPCOES_VOZ.find(x => x.id === vozAtual); return papel === "primo" ? o.primo : o.narrador; };
+
+const KOKORO_URL = "https://cdn.jsdelivr.net/npm/kokoro-js@1.2.1/dist/kokoro.web.js";
+const ESPEAK_URL = "https://cdn.jsdelivr.net/npm/@echogarden/espeak-ng-emscripten@0.3.5/espeak-ng.js";
+const VOCAB = new Set(Array.from(';:,.!?—…"()“” \u0303ʣʥʦʨᵝꭧAIOQSTWYᵊabcdefhijklmnopqrstuvwxyzɑɐɒæβɔɕçɖðʤəɚɛɜɟɡɥɨɪʝɯɰŋɳɲɴøɸθœɹɾɻʁɽʂʃʈʧʊʋʌɣɤχʎʒʔˈˌːʰʲ↓→↗↘ᵻ'));
+let kk = null;
+
+async function carregarKokoro(progresso) {
+  if (kk) return kk;
+  const arquivos = {}, rel = () => { let l = 0, t = 0; for (const f in arquivos) { l += arquivos[f][0]; t += arquivos[f][1]; } if (t && progresso) progresso(Math.min(0.99, l / t)); };
+  const [mod, E] = await Promise.all([import(/* @vite-ignore */ KOKORO_URL), import(/* @vite-ignore */ ESPEAK_URL)]);
+  const esp = await E.default(); const w = new esp.eSpeakNGWorker(); if (w.set_voice("pt-br", "") !== 0) throw new Error("fonemizador pt-br indisponível");
+  const lerStr = p => { const h = esp.HEAPU8; let e = p; while (h[e]) e++; return new TextDecoder().decode(h.slice(p, e)); };
+  const tts = await mod.KokoroTTS.from_pretrained("onnx-community/Kokoro-82M-v1.0-ONNX", { dtype: "q8", device: "wasm", progress_callback: p => { if (p && p.status === "progress" && p.total) { arquivos[p.file] = [p.loaded, p.total]; rel(); } } });
+  kk = { tts, fon: t => lerStr(w.convert_to_phonemes(t, true).ptr) };
+  return kk;
+}
+/* texto -> fonemas do Kokoro (espeak pt-br, mesmos ajustes do kokoro-js/misaki) */
+function fonemasKokoro(K, texto) {
+  const partes = String(texto).replace(/\s+/g, " ").trim().split(/([,.;:!?…]+)/); let out = "";
+  for (const p of partes) {
+    if (!p) continue;
+    if (/^[,.;:!?…]+$/.test(p)) { out = out.trim() + p + " "; continue; }
+    if (!p.trim()) continue;
+    out += K.fon(p.trim()).replace(/_/g, "").replace(/\|/g, ",");
+  }
+  out = out.normalize("NFD").replace(/ʲ/g, "j").replace(/r/g, "ɹ").replace(/x/g, "k").replace(/ɬ/g, "l");
+  return Array.from(out).filter(c => VOCAB.has(c)).join("").replace(/\s+/g, " ").trim();
+}
+async function falaKokoro(K, texto, papel, ctx) {
+  const fon = fonemasKokoro(K, texto); if (!fon) throw new Error("sem fonemas");
+  const { input_ids } = K.tts.tokenizer(fon, { truncation: true });
+  const a = await K.tts.generate_from_ids(input_ids, { voice: vozKokoro(papel), speed: 1.02 });
+  const buf = ctx.createBuffer(1, a.audio.length, a.sampling_rate); buf.getChannelData(0).set(a.audio);
+  return aparar(buf, ctx);
+}
+
 async function carregarMotor() {
   if (motor) return motor;
   let ultimo = null;
@@ -18,6 +66,7 @@ async function carregarMotor() {
 
 /* baixa (ou reaproveita do cache do navegador) as vozes usadas */
 async function prepararVozes(linhas, progresso) {
+  if (ehKokoro()) { await carregarKokoro(p => progresso(p, "kokoro")); return [vozAtual]; }
   const m = await carregarMotor();
   const ids = [...new Set(linhas.map(l => VOZES[l.q] || VOZES.narrador))];
   let guardadas = []; try { guardadas = await m.stored(); } catch { /* sem cache */ }
@@ -40,8 +89,17 @@ function aparar(buf, ctx) {
 
 /* uma fala por vez; devolve um AudioBuffer por fala */
 async function sintetizar(linhas, falar, progresso, cancelado) {
-  const m = await carregarMotor(), ctx = new (window.AudioContext || window.webkitAudioContext)(), out = [];
+  const ctx = new (window.AudioContext || window.webkitAudioContext)(), out = [];
   try {
+    if (ehKokoro()) {
+      const K = await carregarKokoro();
+      for (let i = 0; i < linhas.length; i++) {
+        if (cancelado()) return null;
+        out.push(await falaKokoro(K, falar(linhas[i].fala), linhas[i].q, ctx)); progresso((i + 1) / linhas.length);
+      }
+      return out;
+    }
+    const m = await carregarMotor();
     for (let i = 0; i < linhas.length; i++) {
       if (cancelado()) return null;
       const wav = await m.predict({ text: falar(linhas[i].fala), voiceId: VOZES[linhas[i].q] || VOZES.narrador });
@@ -50,6 +108,27 @@ async function sintetizar(linhas, falar, progresso, cancelado) {
     }
   } finally { try { ctx.close(); } catch { /* ok */ } }
   return out;
+}
+/* amostra rápida para o botão "Ouvir voz" */
+async function amostra(texto, falar, progresso) {
+  await prepararVozes([{ q: "narrador" }], progresso || (() => {}));
+  const b = await sintetizar([{ q: "narrador", fala: texto }], falar || (t => t), () => {}, () => false); return b && b[0];
+}
+
+/* ---------- música de arquivo (royalty-free, ver musicas.json) ---------- */
+async function listaMusicas(base) {
+  const r = await fetch(base + "musicas.json?t=" + Math.floor(Date.now() / 3600000)); if (!r.ok) throw new Error("sem lista de músicas");
+  const j = await r.json(); j.base = base; return j;
+}
+async function carregarMusica(lista, faixa) {
+  const r = await fetch(lista.base + faixa.arquivo); if (!r.ok) throw new Error("música não baixou");
+  const c = new OfflineAudioContext(2, 1, SR); return c.decodeAudioData(await r.arrayBuffer());
+}
+const ESTILO_POR_MODELO = { historia: ["divertido", "leve", "tech"], pode: ["energetico", "tech", "leve"], versus: ["energetico", "tech"], cta: ["energetico"] };
+function escolherMusica(lista, modelo, semente) {
+  const prefs = ESTILO_POR_MODELO[modelo] || ["energetico", "tech", "divertido", "leve"];
+  const f = lista.faixas.filter(x => prefs.includes(x.estilo)); const base = f.length ? f : lista.faixas;
+  return base[Math.abs(semente | 0) % base.length];
 }
 
 /* ---------- efeitos e música ---------- */
@@ -96,7 +175,7 @@ function musica(ctx, dur, destino, falas) {
 }
 
 /* monta a faixa final: voz + música + efeitos (música e efeitos ~metade do volume da voz) */
-async function mixar(cenas, buffers, dur) {
+async function mixar(cenas, buffers, dur, musicaBuf) {
   const ctx = new OfflineAudioContext(2, Math.ceil(SR * dur), SR);
   const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -10; comp.ratio.value = 3; comp.attack.value = 0.005; comp.release.value = 0.2;
   const mestre = ctx.createGain(); mestre.gain.value = 0.85; comp.connect(mestre); mestre.connect(ctx.destination);
@@ -110,7 +189,13 @@ async function mixar(cenas, buffers, dur) {
     if (c.tipo !== "dialogo" || c.produto) SFX[nome](ctx, Math.max(0.02, c.inicio_s), fx);
   });
   if (!falas.length) cenas.forEach(c => falas.push([c.inicio_s, c.fim_s - 0.2]));
-  musica(ctx, dur, comp, falas);
+  if (musicaBuf === null) { /* sem música */ }
+  else if (musicaBuf) {
+    const alta = 0.6, baixa = 0.26, g = ctx.createGain(); g.gain.setValueAtTime(0.0001, 0); g.gain.linearRampToValueAtTime(alta, 0.8);
+    falas.forEach(([a, b]) => { g.gain.setTargetAtTime(baixa, Math.max(0.8, a - 0.06), 0.07); g.gain.setTargetAtTime(alta, b + 0.05, 0.3); });
+    g.gain.setTargetAtTime(0.0001, Math.max(1, dur - 1.4), 0.35); g.connect(comp);
+    const s = ctx.createBufferSource(); s.buffer = musicaBuf; s.loop = true; s.connect(g); s.start(0);
+  } else musica(ctx, dur, comp, falas);
   return ctx.startRendering();
 }
 
@@ -142,5 +227,5 @@ async function codificar(buf, escolha, saida) {
   await enc.flush(); enc.close(); if (erro) throw erro;
 }
 
-window.PPVoz = { SR, VOZES, prepararVozes, sintetizar, mixar, paraWav, codecAudio, codificar, carregarMotor };
+window.PPVoz = { SR, VOZES, OPCOES_VOZ, usarVoz, vozAtual: () => vozAtual, amostra, listaMusicas, carregarMusica, escolherMusica, prepararVozes, sintetizar, mixar, paraWav, codecAudio, codificar, carregarMotor };
 })();
