@@ -645,7 +645,7 @@ async function clique(e) {
     case "cuppub": return enviaCupons(false);
     case "midia": {
       const o = ofertas.find(x => x.id === d.i); if (!o) return;
-      if (!window.PPMidia) { btn.disabled = true; try { await new Promise((ok, no) => { const sc = document.createElement("script"); sc.charset = "utf-8"; sc.src = "https://pingpromobr.com.br/painel-app/midia.js?v=4"; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); }); } catch { btn.disabled = false; return toast("Não consegui carregar o gerador. Confira a internet e tente de novo"); } btn.disabled = false; }
+      if (!window.PPMidia) { btn.disabled = true; try { await new Promise((ok, no) => { const sc = document.createElement("script"); sc.charset = "utf-8"; sc.src = "https://pingpromobr.com.br/painel-app/midia.js?v=5"; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); }); } catch { btn.disabled = false; return toast("Não consegui carregar o gerador. Confira a internet e tente de novo"); } btn.disabled = false; }
       const lk = (o.links_curtos || [])[0]; return window.PPMidia.abrir(o, { toast, outras: ofertas, link: lk ? `${CURTO}/${lk.slug}` : (o.link_afiliado || "") });
     }
     case "copiar": { const u = `${CURTO}/${d.s}`; try { await navigator.clipboard.writeText(u); toast("Link copiado"); } catch { prompt("Copie o link:", u); } return; }

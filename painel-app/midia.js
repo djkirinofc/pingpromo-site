@@ -343,8 +343,8 @@ async function abrir(o, ext = {}) {
 
   async function montarHistoria() {
     try {
-      if (!window.PPToon) await carregarScript(BASE_JS + "toon.js?v=1");
-      if (!window.PPHistoria) await carregarScript(BASE_JS + "historia.js?v=3");
+      if (!window.PPToon) await carregarScript(BASE_JS + "toon.js?v=2");
+      if (!window.PPHistoria) await carregarScript(BASE_JS + "historia.js?v=4");
       if (!window.PPVoz) await carregarScript(BASE_JS + "voz.js?v=2");
       try { const r = await fetch(BASE_JS + "tipos.json?t=" + Math.floor(Date.now() / 60000)); if (r.ok) { const rep = window.PPHistoria.registrarTipos(await r.json()); if (rep.erros.length) console.warn("tipos.json com erro:", rep.erros); } } catch { /* sem tipos extras */ }
     } catch { histBox.textContent = "Não consegui carregar o gerador de historinha. As artes acima continuam valendo."; return; }
