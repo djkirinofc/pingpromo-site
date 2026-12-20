@@ -11,7 +11,8 @@ let motor = null;
 
 /* ---------- escolha da voz: Piper (padrão) ou Kokoro (pt-BR: Dora, Alex, Santa) ---------- */
 const OPCOES_VOZ = [
-  { id: "piper", nome: "Piper (voz padrão, mais leve)" },
+  { id: "piper", nome: "Piper (voz padrão, roda no celular)" },
+  { id: "chatterbox", nome: "Chatterbox (no seu PC, a mais natural)" },
   { id: "k-dora", nome: "Kokoro · Dora (feminina)", narrador: "pf_dora", primo: "pm_alex" },
   { id: "k-alex", nome: "Kokoro · Alex (masculina)", narrador: "pm_alex", primo: "pf_dora" },
   { id: "k-santa", nome: "Kokoro · Santa (masculina)", narrador: "pm_santa", primo: "pf_dora" },
@@ -19,7 +20,8 @@ const OPCOES_VOZ = [
 let vozAtual = "piper";
 function usarVoz(id) { vozAtual = OPCOES_VOZ.some(o => o.id === id) ? id : "piper"; try { localStorage.setItem("pp_voz", vozAtual); } catch { /* ok */ } }
 try { const g = localStorage.getItem("pp_voz"); if (g) vozAtual = OPCOES_VOZ.some(o => o.id === g) ? g : "piper"; } catch { /* ok */ }
-const ehKokoro = () => vozAtual !== "piper";
+const ehKokoro = () => vozAtual.startsWith("k-");
+const ehCB = () => vozAtual === "chatterbox";
 const vozKokoro = papel => { const o = OPCOES_VOZ.find(x => x.id === vozAtual); return papel === "primo" ? o.primo : o.narrador; };
 
 const KOKORO_URL = "https://cdn.jsdelivr.net/npm/kokoro-js@1.2.1/dist/kokoro.web.js";
@@ -57,6 +59,32 @@ async function falaKokoro(K, texto, papel, ctx) {
   return aparar(buf, ctx);
 }
 
+/* ---------- Chatterbox: a voz é gerada no seu PC (voz_worker.py) e volta pelo Supabase ---------- */
+const b64ab = b => { const bin = atob(b), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u.buffer; };
+async function sintetizarCB(linhas, falar, progresso, cancelado, ctx) {
+  const sb = window.PPSb; if (!sb) throw new Error("sem conexão com o painel");
+  const falas = linhas.map(l => ({ q: l.q || "narrador", texto: falar(l.fala) }));
+  const r = await sb.rpc("voz_pedir", { p_falas: falas }); if (r.error) throw new Error(r.error.message);
+  const id = r.data, ini = Date.now(); let st = null;
+  for (;;) {
+    if (cancelado()) return null;
+    const s = await sb.rpc("voz_status", { p_id: id }); if (s.error) throw new Error(s.error.message);
+    st = s.data && s.data[0]; if (!st) throw new Error("pedido de voz sumiu");
+    progresso(Math.min(0.95, st.prontas / st.total));
+    if (st.status === "ok") break;
+    if (st.status === "erro") throw new Error("o PC não conseguiu gerar a voz: " + (st.resultado || "erro"));
+    if (st.status === "pendente" && Date.now() - ini > 45000) throw new Error("O PC não respondeu. Confira se a janela \"PingPromo - Voz Chatterbox\" está aberta no PC.");
+    if (Date.now() - ini > 600000) throw new Error("a voz demorou demais");
+    await new Promise(ok => setTimeout(ok, 1500));
+  }
+  const out = [];
+  for (let i = 0; i < falas.length; i++) {
+    const a = await sb.rpc("voz_audio", { p_id: id, p_i: i }); if (a.error || !a.data) throw new Error("não consegui baixar a voz " + (i + 1));
+    out.push(aparar(await ctx.decodeAudioData(b64ab(a.data)), ctx)); progresso(0.95 + 0.05 * (i + 1) / falas.length);
+  }
+  return out;
+}
+
 async function carregarMotor() {
   if (motor) return motor;
   let ultimo = null;
@@ -66,6 +94,7 @@ async function carregarMotor() {
 
 /* baixa (ou reaproveita do cache do navegador) as vozes usadas */
 async function prepararVozes(linhas, progresso) {
+  if (ehCB()) return [vozAtual];
   if (ehKokoro()) { await carregarKokoro(p => progresso(p, "kokoro")); return [vozAtual]; }
   const m = await carregarMotor();
   const ids = [...new Set(linhas.map(l => VOZES[l.q] || VOZES.narrador))];
@@ -91,6 +120,7 @@ function aparar(buf, ctx) {
 async function sintetizar(linhas, falar, progresso, cancelado) {
   const ctx = new (window.AudioContext || window.webkitAudioContext)(), out = [];
   try {
+    if (ehCB()) return await sintetizarCB(linhas, falar, progresso, cancelado, ctx);
     if (ehKokoro()) {
       const K = await carregarKokoro();
       for (let i = 0; i < linhas.length; i++) {

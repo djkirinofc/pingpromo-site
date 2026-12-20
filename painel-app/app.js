@@ -9,7 +9,7 @@ const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const brl = n => n == null || n === "" ? "" : Number(n).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-const VERSAO = "15"; // sobe junto com painel-app/versao.json a cada publicação
+const VERSAO = "16"; // sobe junto com painel-app/versao.json a cada publicação
 /* aviso de atualização: avisa quando o site já publicou uma versão mais nova que a que está aberta */
 (function avisoVersao() {
   if (DEMO) return; let aberto = false;
@@ -744,7 +744,7 @@ function baixaCsv() {
   if ("serviceWorker" in navigator && !DEMO) navigator.serviceWorker.register("sw.js").catch(() => {});
   if (DEMO) { $("#aviso").hidden = false; perfil = { papel: "admin", nome: "Demonstração", ativo: true, user_id: "1", email: "demo@exemplo.com" }; demo(); return abrir(); }
   if (!window.supabase) return telaLogin("Não consegui carregar o sistema de login. Verifique a internet.");
-  sb = window.supabase.createClient(URL_DB, CHAVE_PUBLICA);
+  sb = window.supabase.createClient(URL_DB, CHAVE_PUBLICA); window.PPSb = sb;
   const { data } = await sb.auth.getSession();
   if (data.session) entrar(data.session.user.id); else telaLogin();
 })();
