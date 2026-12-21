@@ -1,5 +1,6 @@
 (() => {
 "use strict";
+const resolvendo = new Map(); // radar: chave -> {status, em}
 const URL_DB = "https://mjsncncovhlydlzbyqby.supabase.co";
 const CHAVE_PUBLICA = "sb_publishable_x5YAeluiJloJYx_lDR9DJQ_-Kqx15EV"; // pública de propósito: o banco só mostra o que as regras (RLS) deixam
 const CURTO = "https://pingpromobr.com.br/o";
@@ -9,7 +10,7 @@ const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const brl = n => n == null || n === "" ? "" : Number(n).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-const VERSAO = "25"; // sobe junto com painel-app/versao.json a cada publicação
+const VERSAO = "26"; // sobe junto com painel-app/versao.json a cada publicação
 /* aviso de atualização: avisa quando o site já publicou uma versão mais nova que a que está aberta */
 (function avisoVersao() {
   if (DEMO) return; let aberto = false;
@@ -92,7 +93,7 @@ async function carregar() {
       paginas(() => sb.from("cliques_log").select("oferta_id,loja,pessoa,em").gte("em", desde).order("em", { ascending: false }), 6)]);
     if (admin()) {
       const p = await sb.from("perfis").select("*").order("criado_em"); equipe = p.data || [];
-      const rr = await sb.from("radar_achados").select("*").order("criado_em", { ascending: false }).limit(60); achados = rr.data || [];
+      const rr = await sb.from("radar_achados").select("*").order("criado_em", { ascending: false }).limit(60); achados = segura(rr.data || []);
       const c = await sb.from("config_bot").select("chave,valor,atualizado_em").in("chave", ["heartbeat", "grupos", "ganhos"]);
       const novo = {}; (c.data || []).forEach(r => { novo[r.chave] = r.valor; novo[r.chave + "_em"] = r.atualizado_em; }); cfg = novo;
     }
@@ -102,7 +103,13 @@ async function carregar() {
 async function carregaAchados() {
   if (DEMO || !admin()) return;
   const r = await sb.from("radar_achados").select("*").order("criado_em", { ascending: false }).limit(60);
-  if (!r.error) achados = r.data || [];
+  if (!r.error) achados = segura(r.data || []);
+}
+// achado que você já publicou/ignorou não volta para a lista enquanto o bot ainda não gravou o resultado no banco
+function segura(lista) {
+  const agora = Date.now();
+  for (const [k, v] of resolvendo) if (agora - v.em > 6 * 60000) resolvendo.delete(k);
+  return lista.map(a => { const v = resolvendo.get(a.chave); if (!v) return a; if (a.status !== "pendente") { resolvendo.delete(a.chave); return a; } return { ...a, status: v.status, resolvido_em: new Date(v.em).toISOString() }; });
 }
 async function carregaCmds() {
   if (DEMO) return;
@@ -457,13 +464,15 @@ async function acaoRadar(chave, tipo) {
   if (tipo === "radar_publicar" && manual) { const l = ($("#rl-" + CSS.escape(chave)) || {}).value || ""; payload.link = l.trim(); if (!payload.link) return toast("Cole o seu link antes"); }
   if (tipo === "radar_publicar" && !confirm("Publicar agora nos grupos e servidores?")) return;
   const a = achados.find(x => x.chave === chave), antes = a ? a.status : null;
-  if (a) { a.status = tipo === "radar_publicar" ? "publicada" : "ignorada"; a.resolvido_em = new Date().toISOString(); desenhar(); } // some na hora
+  const st = tipo === "radar_publicar" ? "publicada" : "ignorada"; resolvendo.set(chave, { status: st, em: Date.now() });
+  if (a) { a.status = st; a.resolvido_em = new Date().toISOString(); desenhar(); } // some na hora e não volta
   toast(tipo === "radar_publicar" ? "Publicando…" : "Ignorado");
   const id = await pedido(tipo, payload);
-  if (!id) { if (a) { a.status = antes; desenhar(); } return; }
+  if (!id) { resolvendo.delete(chave); if (a) { a.status = antes; desenhar(); } return; }
   const r = await esperaCmd(id, 300);
   if (r && r.status === "ok") toast(tipo === "radar_publicar" ? "Publicado ✔" : "Ignorado");
-  else { if (a) a.status = antes === "pendente" && /venceu/i.test((r && r.resultado) || "") ? "vencida" : antes; toast(((r && r.resultado) || "O bot não respondeu a tempo").split("\n").pop().slice(0, 140)); }
+  else if (r && r.status === "erro") { resolvendo.delete(chave); if (a) a.status = /venceu/i.test(r.resultado || "") ? "vencida" : antes; toast(((r && r.resultado) || "").split("\n").pop().slice(0, 140)); }
+  else toast("Ainda publicando… ele não volta para a lista");
   await carregaAchados(); desenhar();
 }
 
