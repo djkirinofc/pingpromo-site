@@ -6,7 +6,7 @@
 const ASSINATURA = "PingPromo • por Tacet";
 const SITE = "pingpromobr.com.br";
 const PALAVRAS_POR_SEG = 2.9, GAP = 0.5, CAUDA = 0.9;
-const MODELOS = { historia: "Historinha (o personagem conta)", pode: "Pode ou não pode?", versus: "Qual compensa? (A contra B)", regras: "Regras e lista", dialogo: "Diálogo com o primo", pecas: "Peça por peça" };
+const MODELOS = { historia: "Historinha (o personagem conta)", pode: "Vale ou não vale?", versus: "Qual compensa? (A contra B)", regras: "Regras e lista", dialogo: "Diálogo com o primo", pecas: "Peça por peça" };
 
 const semAcento = s => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 const brl = n => Number(n).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
@@ -228,15 +228,15 @@ function linhasDoModelo(modelo, x) {
     let ver, fv;
     const fecha = F ? "Pelo que entrega nesse preço, é aproveitar." : `Por esse preço, é uma boa chance de levar ${A.art} ${A.objeto} que ${b[0]} e ${b[2]}.`;
     if (amazon || !temPreco) { ver = { t: "CONFIRA", cor: "#ff9a3d", ic: "?" }; fv = "Vale a pena? Depende. Confere o preço direto na página antes de decidir."; }
-    else if (pct >= 20) { ver = { t: "PODE", cor: "#1fcf6a", ic: "✓" }; fv = `Vale a pena? Pode. Tá bem abaixo do que costuma custar. ${fecha}`; }
-    else if (pct >= 8) { ver = { t: "VALE VER", cor: "#ffd23f", ic: "!" }; fv = `Vale a pena? Dá pra olhar. O desconto é pequeno, então compara antes. Se o preço servir, ${F ? "a ficha ajuda" : `ele ${b[0]} e ${b[1]}`}.`; }
-    else { ver = { t: "NÃO PODE", cor: "#e5283c", ic: "✗" }; fv = `Vale a pena? Não pode. Pelo menos não agora. Não tem desconto que chame atenção, então olha outras opções de ${A.objeto}.`; }
-    const rows = [["💰", "Preço", temPreco ? brl(o.preco) : "ver na loja"], ["🏷️", "Desconto", pct ? `-${pct}%` : "sem desconto"], ["✅", "Condição", cupom ? "com cupom" : /sem juros/i.test(String(o.parcelamento || "")) ? "parcela sem juros" : (loja || "na loja")]];
+    else if (pct >= 20) { ver = { t: "VALE", cor: "#1fcf6a", ic: "✓" }; fv = `Vale a pena? Vale. Tá bem abaixo do que costuma custar. ${fecha}`; }
+    else if (pct >= 8) { ver = { t: "OLHA ANTES", cor: "#ffd23f", ic: "!" }; fv = `Vale a pena? Dá pra olhar. O desconto é pequeno, então compara antes. Se o preço servir, ${F ? "a ficha ajuda" : `ele ${b[0]} e ${b[1]}`}.`; }
+    else { ver = { t: "NÃO VALE", cor: "#e5283c", ic: "✗" }; fv = `Vale a pena? Não vale. Pelo menos não agora. Não tem desconto que chame atenção, então olha outras opções de ${A.objeto}.`; }
+    const rows = [["💰", "Preço", temPreco ? brl(o.preco) : "ver na loja"], ["🏷️", "Desconto", pct ? `-${pct}%` : "sem desconto"], ["✅", "Condição", cupom ? "No cupom" : o.parcelamento ? "Parcelado" : "À vista"]];
     return [
       { q: "narrador", fala: [`Vale a pena? ${nome}. Presta atenção.`, `${nome}. Vale a pena? Bora ver.`, `Agora pensa comigo. ${nome}. Vale a pena?`][v % 3], tipo: "gancho", titulo: "VALE A PENA?", sub: A.objeto, pose: "choque", pal: "roxo" },
       { q: "narrador", fala: preco, tipo: "preco", titulo: "O PREÇO", pal: "roxo" },
       { q: "narrador", fala: F ? `E o que ele entrega? ${F.fala}` : `O que ele entrega? ${maiusc(b[0])}, ${b[1]} e ${b[2]}.`, tipo: "lista", titulo: "O QUE ENTREGA", itens: F ? F.itens : ITENS(b), pal: "azul" },
-      { q: "narrador", fala: fv, tipo: "veredito", veredito: ver, linhas: rows.slice(0, 4), pal: ver.t === "PODE" ? "verde" : ver.t === "VALE VER" ? "azul" : "quente" },
+      { q: "narrador", fala: fv, tipo: "veredito", veredito: ver, linhas: rows.slice(0, 4), pal: ver.t === "VALE" ? "verde" : ver.t === "OLHA ANTES" ? "azul" : "quente" },
       { q: "narrador", fala: `${aviso} ${cta}`, tipo: "cta", pal: "verde" },
     ];
   }

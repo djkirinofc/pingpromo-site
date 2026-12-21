@@ -330,9 +330,9 @@ function cenaPreco(c, o, pack, M, k, t) {
   const ka = lim((k - 0.2) / 0.8), pk = lim((k - 0.3) / 0.7);
   if (ant && p.preco != null) { // preço antigo pequeno e riscado
     const a = ease(ka); c.save(); c.globalAlpha = a; const tx = "DE " + brl(ant); c.font = `900 56px ${FONTE}`; const w = c.measureText(tx).width;
-    const mu = ST.claro ? "rgba(27,16,48,.6)" : "rgba(255,255,255,.7)"; texto(c, (o.loja || "").toUpperCase(), W / 2, 1070, 30, mu); texto(c, tx, W / 2, 1132, 56, ST.claro ? "rgba(27,16,48,.8)" : "rgba(255,255,255,.85)");
+    const mu = ST.claro ? "rgba(27,16,48,.6)" : "rgba(255,255,255,.7)"; if (ST.estilo !== "pode") texto(c, (o.loja || "").toUpperCase(), W / 2, 1070, 30, mu); texto(c, tx, W / 2, 1132, 56, ST.claro ? "rgba(27,16,48,.8)" : "rgba(255,255,255,.85)");
     c.strokeStyle = RED; c.lineWidth = 8; c.lineCap = "round"; c.beginPath(); c.moveTo(W / 2 - w / 2 - 10, 1114); c.lineTo(W / 2 - w / 2 - 10 + (w + 20) * ease(lim((ka - 0.3) * 2.5)), 1114 - 8 * ease(lim((ka - 0.3) * 2.5))); c.stroke(); c.restore();
-  } else if (o.loja) texto(c, (o.loja || "").toUpperCase(), W / 2, 1130, 34, ST.claro ? "rgba(27,16,48,.65)" : "rgba(255,255,255,.75)");
+  } else if (o.loja && ST.estilo !== "pode") texto(c, (o.loja || "").toUpperCase(), W / 2, 1130, 34, ST.claro ? "rgba(27,16,48,.65)" : "rgba(255,255,255,.75)");
   // preço novo gigante com pop
   const ptxt = p.preco != null ? brl(p.preco) : "VEJA NA LOJA", fsz = ajusta(c, ptxt, 900, p.preco != null ? 210 : 110), sp = back(pk), pul = 1 + Math.sin(t * 4.2) * 0.015 * (pk >= 1 ? 1 : 0);
   if (sp > 0.01) { c.save(); c.translate(W / 2, 1330); c.scale(sp * pul, sp * pul); c.font = `900 ${fsz}px ${FONTE}`; c.textAlign = "center"; c.lineJoin = "round"; c.lineWidth = Math.round(fsz * 0.14); c.strokeStyle = ST.claro ? "#ffffff" : "#0a0615";
@@ -341,7 +341,7 @@ function cenaPreco(c, o, pack, M, k, t) {
   if (p.cupom) { const kc = back(lim((k - 0.55) * 3)); if (kc > 0) { c.save(); c.translate(W / 2, 1430); c.scale(kc, kc); c.font = `900 48px ${FONTE}`; const tx = "CUPOM  " + p.cupom, w = c.measureText(tx).width + 90; cartao(c, -w / 2, -50, w, 100, YEL, "#1b1030", 50); texto(c, tx, 0, 17, 48, "#1b1030"); c.restore(); } }
 }
 function cenaVeredito(c, o, pack, M, k, t, cena) {
-  const v = cena.veredito || { t: "PODE", cor: GREEN, ic: "✓" }, a = back(lim(k * 2.2)), rows = (cena.linhas || []).slice(0, 3), ok = v.ic === "✓", no = v.ic === "✗", cor = no ? "#e5283c" : ok ? "#17b862" : v.cor;
+  const v = cena.veredito || { t: "VALE", cor: GREEN, ic: "✓" }, a = back(lim(k * 2.2)), rows = (cena.linhas || []).slice(0, 3), ok = v.ic === "✓", no = v.ic === "✗", cor = no ? "#e5283c" : ok ? "#17b862" : v.cor;
   c.save(); c.translate(W / 2, 450); const pul = 1 + Math.sin(t * 4) * 0.02; c.scale(a * pul, a * pul);
   c.shadowColor = rgba(mixc(cor.length === 7 ? cor : "#17b862", "#000000", 0), 0.55); c.shadowBlur = 60; c.shadowOffsetY = 26; c.fillStyle = cor; c.beginPath(); c.arc(0, 0, 175, 0, 7); c.fill(); c.shadowColor = "transparent"; c.lineWidth = 14; c.strokeStyle = "#fff"; c.stroke();
   c.strokeStyle = "#fff"; c.lineWidth = 38; c.lineCap = "round"; c.lineJoin = "round";
