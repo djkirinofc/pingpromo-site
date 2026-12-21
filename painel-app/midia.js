@@ -296,9 +296,10 @@ const MOTOR = "http://127.0.0.1:3737", LNA = { targetAddressSpace: "loopback" };
 const blobB64 = b => new Promise((ok, no) => { const f = new FileReader(); f.onload = () => ok(String(f.result).split(",")[1]); f.onerror = no; f.readAsDataURL(b); });
 async function gerarRemoto(pack, o, B, audio, progresso, cancelado) {
   const hs = pack.historinha, md = hs.modelo, PH = window.PPHistoria, v = hs.cenas.find(c => c.tipo === "veredito");
-  const modelo = md === "pode" ? "pode" : (md === "versus" && pack.versus ? "versus" : "oferta");
+  const modelo = md === "pode" ? "pode" : md === "historia" ? "historia" : (md === "versus" && pack.versus ? "versus" : "oferta");
   const of = { ...pack.oferta, nome: o.nome, nome_curto: PH.falaNome(o.nome), imagem: o.imagem || "", parcelamento: o.parcelamento || "", cupom: pack.oferta.cupom };
   const corpo = { modelo, oferta: of, falas: hs.cenas.map(c => ({ fala: c.fala, inicio_s: c.inicio_s, fim_s: c.fim_s, voz_s: c.voz_s, tipo: c.tipo })), duracao_s: hs.duracao_s };
+  if (modelo === "historia") corpo.cenas = hs.cenas.map(c => ({ fala: c.fala, inicio_s: c.inicio_s, fim_s: c.fim_s, voz_s: c.voz_s, tipo: c.tipo, titulo: c.titulo, sub: c.sub, pose: c.pose, meta: c.meta, ok: c.ok, alt: c.alt, emo: c.emo, itens: c.itens }));
   if (modelo === "versus") corpo.versus = { nome_curto: PH.falaNome(pack.versus.nome || ""), preco: pack.versus.preco, loja: pack.versus.loja, imagem: (B && B.imagem) || "" };
   if (modelo === "pode" && v) { corpo.veredito = v.veredito; corpo.linhas = v.linhas; }
   if (audio) corpo.audio_b64 = await blobB64(PPVoz.paraWav(audio));
@@ -339,7 +340,7 @@ async function abrir(o, ext = {}) {
   const fundoEl = h("div", { class: "mk-fundo", role: "presentation" }, h("div", { class: "mk card", role: "dialog", "aria-modal": "true", "aria-label": "Mídia kit", tabindex: "-1" },
     h("div", { class: "mk-topo" }, h("div", {}, h("h3", {}, "Mídia kit"), h("span", { class: "meta" }, o.nome)), h("button", { class: "btn peq", onclick: () => fechar() }, "Fechar")),
     o.status === "esgotada" ? h("div", { class: "mk-aviso" }, "Essa oferta está marcada como esgotada. Confira antes de postar.") : "",
-    grade, h("h4", {}, "Legendas prontas"), legBox, h("h4", {}, "Vídeo Reels, TikTok e Shorts (historinha com voz e música) · versão 24"), histBox, h("div", { class: "mk-rod" }, btnZip, status)));
+    grade, h("h4", {}, "Legendas prontas"), legBox, h("h4", {}, "Vídeo Reels, TikTok e Shorts (historinha com voz e música) · versão 25"), histBox, h("div", { class: "mk-rod" }, btnZip, status)));
   const tecla = e => { if (e.key === "Escape") fechar(); };
   function fechar() { fechou = true; document.removeEventListener("keydown", tecla); fundoEl.remove(); document.body.style.overflow = ""; }
   document.addEventListener("keydown", tecla); document.body.style.overflow = "hidden"; document.body.appendChild(fundoEl); fundoEl.querySelector(".mk")?.focus();
