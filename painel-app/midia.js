@@ -5,8 +5,6 @@
 "use strict";
 const SITE = "https://pingpromobr.com.br";
 const BASE_JS = (document.currentScript && document.currentScript.src ? document.currentScript.src : SITE + "/painel-app/midia.js").replace(/midia\.js.*$/, "");
-const FILA = { ocupado: false }; // uma historinha por vez, em qualquer janela
-const TEMPO_MAX_S = 300; // passou disso, desiste e fica com os cards estáticos
 const LOJAS = SITE + "/lojas/";
 const IMG_PROXY = "https://painel.pingpromobr.com.br/img?u=";
 const MUXER = "https://cdn.jsdelivr.net/npm/mp4-muxer@5.1.3/build/mp4-muxer.js";
@@ -292,30 +290,6 @@ const baixar = (blob, nome) => { const a = document.createElement("a"); a.href =
 const podeCompartilhar = (blob, nome) => { try { return !!(navigator.canShare && navigator.canShare({ files: [new File([blob], nome, { type: blob.type })] })); } catch { return false; } };
 
 /* motor Remotion local (pasta video-engine, INICIAR.bat): só funciona no navegador do próprio PC */
-const MOTOR = "http://127.0.0.1:3737", LNA = { targetAddressSpace: "loopback" }; // Chrome pede permissão "acessar apps no seu dispositivo"; é só permitir
-const blobB64 = b => new Promise((ok, no) => { const f = new FileReader(); f.onload = () => ok(String(f.result).split(",")[1]); f.onerror = no; f.readAsDataURL(b); });
-async function gerarRemoto(pack, o, B, audio, progresso, cancelado) {
-  const hs = pack.historinha, md = hs.modelo, PH = window.PPHistoria, v = hs.cenas.find(c => c.tipo === "veredito");
-  const modelo = md === "pode" ? "pode" : md === "historia" ? "historia" : (md === "versus" && pack.versus ? "versus" : "oferta");
-  const of = { ...pack.oferta, nome: o.nome, nome_curto: PH.falaNome(o.nome), imagem: o.imagem || "", parcelamento: o.parcelamento || "", cupom: pack.oferta.cupom };
-  const corpo = { modelo, oferta: of, falas: hs.cenas.map(c => ({ fala: c.fala, inicio_s: c.inicio_s, fim_s: c.fim_s, voz_s: c.voz_s, tipo: c.tipo })), duracao_s: hs.duracao_s };
-  if (modelo === "historia") corpo.cenas = hs.cenas.map(c => ({ fala: c.fala, inicio_s: c.inicio_s, fim_s: c.fim_s, voz_s: c.voz_s, tipo: c.tipo, titulo: c.titulo, sub: c.sub, pose: c.pose, meta: c.meta, ok: c.ok, alt: c.alt, emo: c.emo, itens: c.itens }));
-  if (modelo === "versus") corpo.versus = { nome_curto: PH.falaNome(pack.versus.nome || ""), preco: pack.versus.preco, loja: pack.versus.loja, imagem: (B && B.imagem) || "" };
-  if (modelo === "pode" && v) { corpo.veredito = v.veredito; corpo.linhas = v.linhas; }
-  if (audio) corpo.audio_b64 = await blobB64(PPVoz.paraWav(audio));
-  const r = await fetch(MOTOR + "/renderizar", { ...LNA, method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corpo) });
-  const j = await r.json(); if (!r.ok) return { erro: j.erro || "O motor recusou o pedido." };
-  for (;;) {
-    if (cancelado()) return null; await new Promise(ok => setTimeout(ok, 1500));
-    const s = await (await fetch(MOTOR + "/status/" + j.id, LNA)).json();
-    progresso(s.progresso || 0);
-    if (s.status === "erro") return { erro: "O motor falhou: " + s.erro };
-    if (s.status === "pronto") break;
-  }
-  const blob = await (await fetch(MOTOR + "/videos/" + j.id + ".mp4", LNA)).blob();
-  return { blob, ext: "mp4" };
-}
-
 async function abrir(o, ext = {}) {
   const toast = ext.toast || (() => {}), link = ext.link || "", base = nomeArq(o.nome);
   if (document.querySelector(".mk-fundo")) return;
@@ -335,12 +309,10 @@ async function abrir(o, ext = {}) {
     const ta = h("textarea", { readonly: "readonly", rows: "6" }); ta.value = texto;
     legBox.append(h("div", { class: "mk-leg-i" }, h("div", { class: "mk-leg-t" }, h("b", {}, titulo), h("button", { class: "btn peq", onclick: async () => { try { await navigator.clipboard.writeText(ta.value); toast("Legenda copiada"); } catch { ta.select(); toast("Copie com o menu do celular"); } } }, "Copiar")), ta));
   });
-  const histBox = h("div", { class: "mk-hist" }, h("span", { class: "meta" }, "Carregando o roteiro…"));
-  let pack = null;
   const fundoEl = h("div", { class: "mk-fundo", role: "presentation" }, h("div", { class: "mk card", role: "dialog", "aria-modal": "true", "aria-label": "Mídia kit", tabindex: "-1" },
     h("div", { class: "mk-topo" }, h("div", {}, h("h3", {}, "Mídia kit"), h("span", { class: "meta" }, o.nome)), h("button", { class: "btn peq", onclick: () => fechar() }, "Fechar")),
     o.status === "esgotada" ? h("div", { class: "mk-aviso" }, "Essa oferta está marcada como esgotada. Confira antes de postar.") : "",
-    grade, h("h4", {}, "Legendas prontas"), legBox, h("h4", {}, "Vídeo Reels, TikTok e Shorts (historinha com voz e música) · versão 26"), histBox, h("div", { class: "mk-rod" }, btnZip, status)));
+    grade, h("h4", {}, "Legendas prontas"), legBox, h("div", { class: "mk-rod" }, btnZip, status)));
   const tecla = e => { if (e.key === "Escape") fechar(); };
   function fechar() { fechou = true; document.removeEventListener("keydown", tecla); fundoEl.remove(); document.body.style.overflow = ""; }
   document.addEventListener("keydown", tecla); document.body.style.overflow = "hidden"; document.body.appendChild(fundoEl); fundoEl.querySelector(".mk")?.focus();
@@ -361,123 +333,10 @@ async function abrir(o, ext = {}) {
   btnZip.addEventListener("click", async () => {
     const lista = []; for (const [nome, blob] of Object.entries(arquivos)) lista.push({ nome, dados: new Uint8Array(await blob.arrayBuffer()) });
     const txt = legendas(o, link).map(([t, x]) => `=== ${t} ===\n${x}`).join("\n\n\n") + "\n"; lista.push({ nome: `${base}-legendas.txt`, dados: new TextEncoder().encode("\ufeff" + txt) });
-    if (pack) lista.push({ nome: `${base}-media-kit.json`, dados: new TextEncoder().encode(JSON.stringify(pack, (k, v) => (k[0] === "_" ? undefined : v), 2)) });
     baixar(fazerZip(lista), `pingpromo-${base}-midia-kit.zip`); toast("Zip baixado");
   });
 
 
-  let DIC_BASE = {}, DIC_CB = {};
-  const aplicarDic = () => window.PPHistoria.registrarPronuncias(PPVoz.vozAtual() === "chatterbox" ? { ...DIC_BASE, ...DIC_CB } : DIC_BASE);
-  async function montarHistoria() {
-    try {
-      if (!window.PPObj) await carregarScript(BASE_JS + "objetos.js?v=1");
-      if (!window.PPToon) await carregarScript(BASE_JS + "toon.js?v=8");
-      if (!window.PPHistoria) await carregarScript(BASE_JS + "historia.js?v=21");
-      if (!window.PPVoz) await carregarScript(BASE_JS + "voz.js?v=5");
-      try { const r = await fetch(BASE_JS + "taxonomia.json?t=" + Math.floor(Date.now() / 60000)); if (r.ok) window.PPHistoria.registrarTaxonomia(await r.json()); } catch { /* sem taxonomia: usa o reconhecimento antigo */ }
-      try { const r = await fetch(BASE_JS + "tipos.json?t=" + Math.floor(Date.now() / 60000)); if (r.ok) { const rep = window.PPHistoria.registrarTipos(await r.json()); if (rep.erros.length) console.warn("tipos.json com erro:", rep.erros); } } catch { /* sem tipos extras */ }
-      try { const r = await fetch(BASE_JS + "pronuncias.json?t=" + Math.floor(Date.now() / 60000)); if (r.ok) DIC_BASE = await r.json(); } catch { /* sem pronuncias extras */ }
-      try { const r = await fetch(BASE_JS + "pronuncias-chatterbox.json?t=" + Math.floor(Date.now() / 60000)); if (r.ok) DIC_CB = await r.json(); } catch { /* sem pronuncias do Chatterbox */ }
-      try { const r = await fetch(BASE_JS + "rodada3-vozes-pronuncias.json?t=" + Math.floor(Date.now() / 60000)); if (r.ok) DIC_CB = { ...(await r.json()), ...DIC_CB }; } catch { /* dicionário da rodada 3 ainda não existe */ }
-    } catch { histBox.textContent = "Não consegui carregar o gerador de historinha. As artes acima continuam valendo."; return; }
-    if (fechou) return;
-    const PH = window.PPHistoria, copia = async (txt, msg) => { try { await navigator.clipboard.writeText(txt); toast(msg); } catch { toast("Copie com o menu do celular"); } };
-    const area = (txt, rows, ro = true) => { const ta = h("textarea", { rows: String(rows) }); if (ro) ta.setAttribute("readonly", "readonly"); ta.value = txt; return ta; };
-    let modelo = "historia", variante = 0, B = null; const parInfo = h("div", { class: "meta" });
-    const todas = (ext.outras || []).filter(x => x.id !== o.id && x.preco && x.status !== "esgotada" && x.loja !== "Amazon").sort((a, c) => (c.categoria === o.categoria) - (a.categoria === o.categoria) || new Date(c.criado_em) - new Date(a.criado_em)).slice(0, 60);
-    const mesmas = todas.filter(x => PH.mesmoTipo(o, x)), outras = (mesmas.length ? mesmas : todas).slice(0, 60);
-    const sel = h("select", { class: "mk-sel" }, Object.entries(PH.modelosDisponiveis(outras.length > 0)).map(([k, v]) => h("option", { value: k }, v)));
-    const selB = h("select", { class: "mk-sel", hidden: "hidden" }, [h("option", { value: "auto" }, mesmas.length ? "Escolher sozinho (mesmo tipo)" : "Escolher sozinho (melhor par)"), ...outras.map(x => h("option", { value: x.id }, `${String(x.nome).slice(0, 48)} (${x.loja}, ${brl(x.preco)})`))]);
-    const escolheB = () => { B = selB.value === "auto" ? PH.melhorPar(o, outras) : (outras.find(x => x.id === selB.value) || null); if (modelo === "versus") parInfo.textContent = B ? `Comparando com: ${String(B.nome).slice(0, 70)} (${B.loja}, ${brl(B.preco)})` : "Não achei oferta parecida para comparar. Escolha uma na lista."; };
-    const roteiroBox = h("textarea", { rows: "9" }), info = h("div", { class: "meta" }), avisosBox = h("div"), legBoxH = h("div", { class: "mk-leg" });
-    const barra = h("i"), caixa = h("div", { class: "mk-barra", hidden: "hidden" }, barra), saida = h("div", { class: "mk-prev alto", hidden: "hidden" }), msg = h("span", { class: "meta" }, "Sai em MP4 com voz e música, só quando você pedir. Um por vez. Na primeira vez baixa a voz (dezenas de MB) e guarda no navegador.");
-    const btn = h("button", { class: "btn lima" }, "Gerar vídeo com voz e música"), btnR = h("button", { class: "btn lima" }, "Gerar com o motor do PC (Remotion)");
-    /* voz e música: o que você escolher vale para todos os vídeos até mudar */
-    const selVoz = h("select", { class: "mk-sel" }, PPVoz.OPCOES_VOZ.map(v => h("option", { value: v.id }, v.nome)));
-    selVoz.value = PPVoz.vozAtual(); selVoz.addEventListener("change", () => PPVoz.usarVoz(selVoz.value));
-    const btnVoz = h("button", { class: "btn peq" }, "Ouvir voz"), msgVoz = h("span", { class: "meta" });
-    btnVoz.addEventListener("click", async () => {
-      if (btnVoz.disabled) return; btnVoz.disabled = true; aplicarDic(); msgVoz.textContent = PPVoz.vozAtual() === "chatterbox" ? "Pedindo a voz ao seu PC…" : "Preparando a voz (a primeira vez baixa o modelo)…";
-      try {
-        const b = await PPVoz.amostra("Será que esse produto vale a pena? Vamos ver os números. Na AliExpress ele está saindo por trezentos e cinquenta reais.", PH.falar, p => { msgVoz.textContent = `Baixando a voz… ${Math.round(p * 100)}%`; });
-        const c = new (window.AudioContext || window.webkitAudioContext)(), s2 = c.createBufferSource(); s2.buffer = c.createBuffer(1, b.length, b.sampleRate); s2.buffer.copyToChannel(b.getChannelData(0), 0); s2.connect(c.destination); s2.start(); msgVoz.textContent = "Tocando…"; s2.onended = () => { msgVoz.textContent = ""; try { c.close(); } catch { /* ok */ } };
-      } catch (e) { console.warn(e); msgVoz.textContent = PPVoz.vozAtual() === "chatterbox" ? String(e.message || "A voz do PC não respondeu.") : "Essa voz não carregou neste aparelho. Use a Piper."; }
-      finally { btnVoz.disabled = false; }
-    });
-    let MUS = null; const selMus = h("select", { class: "mk-sel" }, [h("option", { value: "auto" }, "Música: automática (combina com o estilo)"), h("option", { value: "sint" }, "Música simples criada no painel"), h("option", { value: "nenhuma" }, "Sem música")]);
-    const audioPrev = h("audio", { controls: "controls", preload: "none", hidden: "hidden" }), credito = h("div", { class: "meta" });
-    PPVoz.listaMusicas(BASE_JS).then(l => { MUS = l; l.faixas.forEach(f => selMus.append(h("option", { value: f.id }, `Música: ${f.titulo} (${f.estilo})`))); }).catch(() => { /* sem lista: fica a música simples */ });
-    selMus.addEventListener("change", () => { const f = MUS && MUS.faixas.find(x => x.id === selMus.value); audioPrev.hidden = !f; if (f) { audioPrev.src = BASE_JS + f.arquivo; audioPrev.play().catch(() => {}); } else audioPrev.pause(); });
-    const btnJson = h("button", { class: "btn peq" }, "Copiar pacote (JSON)");
-    function refazer() {
-      escolheB(); pack = PH.montar(o, { link, modelo, variante, b: modelo === "versus" ? B : null }); const hs = pack.historinha;
-      roteiroBox.value = hs.linhas.map(l => l.fala).join("\n");
-      info.textContent = `${hs.palavras} palavras, cerca de ${hs.duracao_s} s. Uma fala por linha: pode editar o texto, mas mantenha ${hs.linhas.length} linhas. Voz e música: escolha abaixo.`;
-      avisosBox.textContent = ""; pack.avisos.forEach(a => avisosBox.append(h("div", { class: "mk-aviso" }, a)));
-      legBoxH.textContent = ""; Object.entries(hs.legendas).forEach(([k, v]) => legBoxH.append(h("div", { class: "mk-leg-i" }, h("div", { class: "mk-leg-t" }, h("b", {}, k[0].toUpperCase() + k.slice(1)), h("button", { class: "btn peq", onclick: () => copia(v, "Legenda copiada") }, "Copiar")), area(v, 6))));
-    }
-    sel.addEventListener("change", () => { modelo = sel.value; variante = 0; selB.hidden = modelo !== "versus"; refazer(); });
-    selB.addEventListener("change", refazer);
-    refazer();
-    btnJson.addEventListener("click", () => copia(JSON.stringify(pack, (k, v) => (k[0] === "_" ? undefined : v), 2), "Pacote copiado (JSON)"));
-    const rodar = async (remoto) => {
-      if (pack.flags.esgotada) return toast("Oferta esgotada: não vale gerar vídeo.");
-      if (FILA.ocupado) return toast("Já tem uma historinha sendo gerada. Espere terminar.");
-      const textos = roteiroBox.value.split("\n").map(x => x.trim()).filter(Boolean), base0 = pack.historinha.linhas;
-      if (textos.length !== base0.length) return toast(`Mantenha ${base0.length} falas, uma por linha.`);
-      const linhas = base0.map((l, i) => ({ ...l, fala: textos[i] }));
-      if (pack.historinha.modelo === "versus" && B) M.fotoB = await carregarFoto(B.imagem);
-      if (remoto) { try { const ok = await fetch(MOTOR + "/saude", LNA); if (!ok.ok) throw new Error("HTTP " + ok.status); } catch (e) { console.warn("motor", e); return toast("Não consegui falar com o motor do PC. Se o navegador pediu permissão para acessar dispositivos na rede local, toque em Permitir e tente de novo. [" + location.origin + " · " + (e && e.message || e) + "]"); } }
-      FILA.ocupado = true; btn.disabled = btnR.disabled = sel.disabled = selB.disabled = true; caixa.hidden = false; saida.hidden = true; saida.textContent = ""; const ini = performance.now(), cancel = () => fechou || (performance.now() - ini) / 1000 > TEMPO_MAX_S;
-      const prog = (de, ate) => p => { barra.style.width = Math.round((de + (ate - de) * p) * 100) + "%"; };
-      let bufs = null, durs = null, avisoVoz = "";
-      try {
-        aplicarDic(); msg.textContent = PPVoz.vozAtual() === "chatterbox" ? "Pedindo a voz ao seu PC…" : "Preparando a voz (a primeira vez demora mais)…";
-        for (let tent = 0; tent < 2 && !bufs; tent++) {
-          try {
-            await PPVoz.prepararVozes(linhas, (p, id) => { prog(0, 0.25)(p); msg.textContent = `Baixando a voz, só na primeira vez… ${Math.round(p * 100)}%`; });
-            if (cancel()) throw new Error("cancelado");
-            bufs = await PPVoz.sintetizar(linhas, PH.falar, p => { prog(0.25, 0.5)(p); msg.textContent = `Gravando a voz… ${Math.round(p * 100)}%`; }, cancel);
-            if (!bufs) throw new Error("cancelado"); durs = bufs.map(b => b.duration);
-          } catch (e) {
-            if (cancel()) throw e; console.warn("voz falhou", e); bufs = null; durs = null;
-            if (tent === 0 && PPVoz.vozAtual().startsWith("k-")) { PPVoz.usarVoz("piper"); selVoz.value = "piper"; avisoVoz = " A voz Kokoro não carregou neste aparelho, então usei a Piper (a escolha voltou para Piper)."; msg.textContent = "Voz Kokoro falhou, tentando a Piper…"; continue; }
-            avisoVoz = " A voz não carregou neste aparelho/rede, então saiu só com música. Tente de novo no Chrome com Wi-Fi."; break;
-          }
-        }
-        PH.aplicarLinhas(pack, linhas, durs); const hs = pack.historinha;
-        msg.textContent = "Montando música e efeitos…"; barra.style.width = "52%";
-        let musBuf = undefined, faixa = null, textoCred = "";
-        if (selMus.value === "nenhuma") musBuf = null;
-        else if (selMus.value !== "sint" && MUS) {
-          try { faixa = selMus.value === "auto" ? PPVoz.escolherMusica(MUS, pack.historinha.modelo, [...String(o.nome)].reduce((a, c) => a + c.charCodeAt(0), 0) + variante) : MUS.faixas.find(x => x.id === selMus.value); musBuf = await PPVoz.carregarMusica(MUS, faixa); textoCred = `${MUS.credito} · faixa "${faixa.titulo}"`; }
-          catch (e) { console.warn("música falhou", e); musBuf = undefined; faixa = null; avisoVoz += " A música não carregou, usei a música simples."; }
-        }
-        const audio = await PPVoz.mixar(hs.cenas, bufs, hs.duracao_s, musBuf);
-        credito.textContent = "";
-        if (textoCred) credito.append("Crédito da música (cole na legenda ou descrição): ", h("b", {}, textoCred), " ", h("button", { class: "btn peq", onclick: () => copia(textoCred, "Crédito copiado") }, "Copiar"));
-        const r = remoto ? await gerarRemoto(pack, o, B, audio, p => { prog(0.55, 1)(p); msg.textContent = `Renderizando no PC… ${Math.round(p * 100)}%`; }, cancel)
-          : await gerarVideo(o, M, p => { prog(0.55, 1)(p); msg.textContent = `Gerando o vídeo… ${Math.round(p * 100)}%`; }, cancel, { desenho: PH.desenho(pack, o, M), dur: hs.duracao_s, audio });
-        if (fechou) return;
-        if (!r || r.erro) { msg.textContent = (r && r.erro) || "Demorou demais ou foi cancelado. Use os cards e o vídeo de 15 s acima."; return; }
-        const nomeH = `${base}-video-reels-tiktok-shorts.${r.ext}`; arquivos[nomeH] = r.blob; saida.hidden = false;
-        saida.append(h("video", { src: URL.createObjectURL(r.blob), controls: "controls", playsinline: "playsinline", loop: "loop" }));
-        const acoes = h("div", { class: "mk-acoes" }, h("button", { class: "btn peq", onclick: () => baixar(r.blob, nomeH) }, "Baixar o vídeo"));
-        if (podeCompartilhar(r.blob, nomeH)) acoes.append(h("button", { class: "btn peq lima", onclick: async () => { try { await navigator.share({ files: [new File([r.blob], nomeH, { type: r.blob.type })], title: o.nome }); } catch { /* cancelou */ } } }, "Compartilhar"));
-        if (r.audioSolto) { const nomeA = `${base}-historinha-audio.wav`; arquivos[nomeA] = r.audioSolto; acoes.append(h("button", { class: "btn peq", onclick: () => baixar(r.audioSolto, nomeA) }, "Baixar o áudio")); }
-        saida.after(acoes);
-        msg.textContent = `Pronto em ${Math.round((performance.now() - ini) / 1000)} s.${avisoVoz}${r.aviso ? " " + r.aviso : ""}`; atualizarZip();
-      } catch (e) { msg.textContent = cancel() ? "Demorou demais ou foi cancelado. Use os cards e o vídeo de 15 s acima." : "Não deu certo. Use os cards e o vídeo de 15 s acima."; console.warn(e); }
-      finally { FILA.ocupado = false; caixa.hidden = true; btn.disabled = btnR.disabled = sel.disabled = selB.disabled = false; }
-    };
-    btn.addEventListener("click", () => rodar(false)); btnR.addEventListener("click", () => rodar(true));
-    histBox.textContent = "";
-    histBox.append(h("div", { class: "mk-acoes" }, h("b", {}, "Estilo do vídeo"), sel, selB, parInfo, h("button", { class: "btn peq", onclick: () => { variante++; refazer(); } }, "Variar final")),
-      avisosBox, h("div", { class: "mk-leg-t" }, h("b", {}, "Roteiro (uma fala por linha)"), h("button", { class: "btn peq", onclick: () => copia(roteiroBox.value, "Roteiro copiado") }, "Copiar")), roteiroBox, info,
-      h("div", { class: "mk-acoes" }, h("b", {}, "Voz"), selVoz, btnVoz, msgVoz), h("div", { class: "mk-acoes" }, selMus, audioPrev),
-      h("div", { class: "mk-acoes" }, btn, btnR, btnJson), caixa, msg, saida, credito,
-      h("b", {}, "Legendas da historinha"), legBoxH);
-  }
   // montar tudo
   const M = { marca: null, lojaLogo: null, foto: null, fotoB: null };
   [M.marca, M.lojaLogo, M.foto] = await Promise.all([carregar(SITE + "/logo.png").catch(() => null), LOGO[o.loja] ? carregar(LOJAS + LOGO[o.loja]).catch(() => null) : null, carregarFoto(o.imagem)]);
@@ -490,7 +349,6 @@ async function abrir(o, ext = {}) {
   if (M.foto) { const cv = document.createElement("canvas"); cv.width = M.foto.naturalWidth; cv.height = M.foto.naturalHeight; cv.getContext("2d").drawImage(M.foto, 0, 0); const b = await blobDe(cv); if (b) pronto("foto", b, `${base}-foto-produto.png`); else falhou("foto", "indisponível"); }
   else falhou("foto", "sem foto");
   atualizarZip();
-  montarHistoria(); // texto, instantâneo; o vídeo da historinha só sai quando você clicar
   // vídeo por último: demora mais
   const t0 = performance.now(); const r = await gerarVideo(o, M, p => { els.video.barra.style.width = Math.round(p * 100) + "%"; status.textContent = `Gerando o vídeo… ${Math.round(p * 100)}%`; }, () => fechou);
   if (fechou) return;
