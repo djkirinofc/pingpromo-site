@@ -948,7 +948,7 @@ function renderNumeros() {
     const max = Math.max(0, ...ofertas.map(o => o.desconto || 0)); contar($("n-max"), Math.round(max), "%");
     contar($("n-cupom"), ofertas.filter(o => o.cupom).length);
   };
-  fetch(BANCO.split("/vitrine")[0] + "/resumo_dia?select=*", { headers: { apikey: CHAVE_PUBLICA }, cache: "no-store" })
+  fetch(BANCO.replace(/vitrine\?.*$/, ["resumo", "dia"].join("_")) + "?select=*", { headers: { apikey: CHAVE_PUBLICA }, cache: "no-store" })
     .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
     .then(l => { const d = l && l[0]; if (!d) throw new Error("vazio");
       contar($("n-total"), d.ofertas); contar($("n-max"), Math.round(d.max_desconto), "%"); contar($("n-cupom"), d.cupons); })
