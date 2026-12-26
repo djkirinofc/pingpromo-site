@@ -10,7 +10,7 @@ const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const brl = n => n == null || n === "" ? "" : Number(n).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-const VERSAO = "27"; // sobe junto com painel-app/versao.json a cada publicação
+const VERSAO = "28"; // sobe junto com painel-app/versao.json a cada publicação
 /* aviso de atualização: avisa quando o site já publicou uma versão mais nova que a que está aberta */
 (function avisoVersao() {
   if (DEMO) return; let aberto = false;
@@ -43,12 +43,12 @@ const IC = {
   tag: "M20 12l-8 8-9-9V3h8zM7.5 7.5h.01", users: "M17 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8",
   user: "M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z", bot: "M12 8V4M8 4h8M5 8h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2zM9 14h.01M15 14h.01",
   click: "M9 9l5 12 1.8-5.2L21 14zM7.2 2.2L8 5M2.2 7.2L5 8M13.8 2.2L13 5M5 13.8L7.2 12", cash: "M12 1v22M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6", warn: "M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0zM12 9v4M12 17h.01",
-  check: "M20 6L9 17l-5-5", cart: "M6 6h15l-1.5 9h-12zM6 6L5 2H2M9 20a1 1 0 1 0 0 .01M18 20a1 1 0 1 0 0 .01"
+  check: "M20 6L9 17l-5-5", globe: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18", cart: "M6 6h15l-1.5 9h-12zM6 6L5 2H2M9 20a1 1 0 1 0 0 .01M18 20a1 1 0 1 0 0 .01"
 };
 const ic = n => `<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${IC[n] || ""}"/></svg>`;
 const ABAS = [["resumo", "Resumo", "grid", 0, "Visão geral do que está acontecendo"], ["postar", "Postar", "send", 0, "Cole um link e veja a prévia do post"], ["timeline", "Ao vivo", "clock", 0, "Os posts chegando em tempo real"],
   ["ofertas", "Ofertas", "box", 0, "Tudo que já foi postado, com fotos e links"], ["links", "Links", "link", 0, "Links curtos e cliques de cada um"], ["cupons", "Cupons", "tag", 1, "Cole os cupons e o painel acha os códigos"],
-  ["radar", "Radar", "click", 1, "Achados dos canais esperando você aprovar"], ["grupos", "Grupos", "users", 1, "Assunto e ritmo de cada grupo e canal"], ["bot", "Bot", "bot", 1, "Estado, comandos e registro do bot"], ["equipe", "Equipe", "user", 1, "Quem usa a central e o que cada um fez"]];
+  ["radar", "Radar", "click", 1, "Achados dos canais esperando você aprovar"], ["grupos", "Grupos", "users", 1, "Assunto e ritmo de cada grupo e canal"], ["bot", "Bot", "bot", 1, "Estado, comandos e registro do bot"], ["equipe", "Equipe", "user", 1, "Quem usa a central e o que cada um fez"], ["site", "Site", "globe", 1, "Modo de época, banner, lojas e links do site"]];
 
 let sb = null, perfil = null, ofertas = [], log = [], equipe = [], achados = [], cmds = [], cfg = {}, aba = "resumo", timer = null, ultimaAtu = 0;
 const filtro = { busca: "", status: "", loja: "", pessoa: "", ordem: "recentes", per: 7 };
@@ -178,7 +178,7 @@ function cabecalho() {
 }
 function desenhar() {
   cabecalho();
-  const f = { resumo: htmlResumo, postar: htmlPostar, timeline: htmlTimeline, ofertas: htmlOfertas, links: htmlLinks, cupons: htmlCupons, radar: htmlRadar, grupos: htmlGrupos, bot: htmlBot, equipe: htmlEquipe }[aba] || htmlResumo;
+  const f = { resumo: htmlResumo, postar: htmlPostar, timeline: htmlTimeline, ofertas: htmlOfertas, links: htmlLinks, cupons: htmlCupons, radar: htmlRadar, grupos: htmlGrupos, bot: htmlBot, equipe: htmlEquipe, site: htmlSite }[aba] || htmlResumo;
   $("#main").innerHTML = f();
   if (aba === "resumo") contar();
   if (aba === "postar") pintaPrevia();
@@ -599,6 +599,50 @@ function htmlBot() {
     <div class="card"><h3>Posts feitos · quem postou o quê</h3><div class="audit" id="audit">${htmlAudit()}</div></div></div>`;
 }
 
+/* ---------- site (o que aparece em pingpromobr.com.br) ---------- */
+const SITE_LOJAS = ["Shopee", "AliExpress", "Amazon", "Mercado Livre", "KaBuM", "Terabyte"];
+let siteCfg = null, siteCarregando = false;
+async function carregaSite() {
+  if (siteCarregando) return; siteCarregando = true;
+  try {
+    if (!window.PPModos) await new Promise((ok, no) => { const sc = document.createElement("script"); sc.src = "https://pingpromobr.com.br/modos.js?t=" + Math.floor(Date.now() / 60000); sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); });
+    const r = await sb.from("site_config").select("dados").eq("id", 1).maybeSingle();
+    if (r.error) throw r.error; siteCfg = (r.data && r.data.dados) || {};
+  } catch (e) { siteCfg = siteCfg || {}; toast("Não consegui ler a configuração do site: " + (e.message || e)); }
+  siteCarregando = false; if (aba === "site") desenhar();
+}
+function htmlSite() {
+  if (!siteCfg) { carregaSite(); return '<div class="card form" style="margin-bottom:14px"><span class="meta">Carregando…</span></div>'; }
+  const c = siteCfg, M = window.PPModos, auto = M ? M.automatico() : null, L = c.links || {}, oc = c.lojasOcultas || [];
+  const opModo = [["auto", `Automático (hoje: ${auto ? auto.nome : "nenhum"})`], ["nenhum", "Nenhum (site normal)"], ...(M ? M.LISTA.map(m => [m.id, `${m.nome} · ${M.quando(m)}`]) : [])];
+  const campo = (rot, id, val, ph = "", tipo = "text") => `<label>${rot}<input id="${id}" type="${tipo}" value="${esc(val ?? "")}" placeholder="${esc(ph)}" autocomplete="off"></label>`;
+  return `<div class="card form" style="margin-bottom:14px"><h3>Modo de época</h3>
+      <p class="meta">No automático o site troca sozinho de tema nas datas (Carnaval, Páscoa, Mães, Namorados, Pais, Crianças, 11.11, Black Friday, Natal, Ano Novo…). Escolha um para forçar, ou "Nenhum".</p>
+      <label>Modo<select id="st-modo">${opModo.map(([v, t]) => `<option value="${v}" ${(c.modo || "auto") === v ? "selected" : ""}>${esc(t)}</option>`).join("")}</select></label>
+      ${campo("Texto da faixa no topo (vazio = texto do modo)", "st-faixa", c.faixa, "Ex.: Frete grátis em tudo hoje!")}
+      <label class="chk"><input type="checkbox" id="st-faixaoff" ${c.faixaOff ? "checked" : ""}> Esconder a faixa do topo</label>
+      <label class="chk"><input type="checkbox" id="st-efeitos" ${c.efeitos === false ? "" : "checked"}> Enfeites animados do modo (neve, fogos, corações…)</label></div>
+    <div class="card form" style="margin-bottom:14px"><h3>Banner de destaques</h3>
+      <label>Ofertas que entram<select id="st-per">${[["hoje", "Maiores descontos de hoje"], ["24h", "Maiores descontos das últimas 24 h"], ["3d", "Maiores descontos dos últimos 3 dias"]].map(([v, t]) => `<option value="${v}" ${(c.heroPeriodo || "hoje") === v ? "selected" : ""}>${t}</option>`).join("")}</select></label>
+      ${campo("Máximo de slides (1 a 12)", "st-max", c.heroMax || 8, "8", "number")}
+      <label>Ofertas fixas no começo do banner (uma por linha: o link da oferta no site ou o código dela)<textarea id="st-fix" rows="3" placeholder="https://pingpromobr.com.br/#oferta/shopee-123">${esc((c.fixados || []).join("\n"))}</textarea></label></div>
+    <div class="card form" style="margin-bottom:14px"><h3>Lojas</h3><p class="meta">Lojas sem ofertas no dia já somem sozinhas. Aqui você esconde de propósito.</p>
+      <div class="acoes">${SITE_LOJAS.map(l => `<label class="chk"><input type="checkbox" class="st-oc" value="${esc(l)}" ${oc.includes(l) ? "checked" : ""}> Esconder ${esc(l)}</label>`).join("")}</div></div>
+    <div class="card form" style="margin-bottom:14px"><h3>Links das redes</h3><p class="meta">Vazio = usa o link que já está no site. Instagram e TikTok só aparecem se preencher.</p>
+      ${campo("WhatsApp (canal)", "st-wa", L.wa, "https://whatsapp.com/channel/...")}${campo("Telegram", "st-tg", L.tg, "https://t.me/pingpromobr")}${campo("Discord", "st-dc", L.dc, "https://discord.gg/...")}${campo("Instagram", "st-ig", L.ig, "https://instagram.com/...")}${campo("TikTok", "st-tt", L.tt, "https://tiktok.com/@...")}</div>
+    <div class="acoes"><button class="btn lima" data-a="salvasite">Salvar e publicar no site</button><a class="btn" href="https://pingpromobr.com.br/" target="_blank" rel="noopener">Abrir o site</a></div>`;
+}
+async function salvaSite() {
+  const v = id => ($("#" + id) || {}).value || "", lk = id => { const x = v(id).trim(); return /^https?:\/\//i.test(x) ? x : ""; };
+  const fix = v("st-fix").split(/\n+/).map(x => x.trim()).filter(Boolean).map(x => { const m = x.match(/#oferta\/([^\s?#]+)/); return m ? decodeURIComponent(m[1]) : x; }).slice(0, 12);
+  const dados = { ...siteCfg, modo: v("st-modo") || "auto", faixa: v("st-faixa").trim().slice(0, 140), faixaOff: !!($("#st-faixaoff") || {}).checked, efeitos: !!($("#st-efeitos") || {}).checked,
+    heroPeriodo: v("st-per") || "hoje", heroMax: Math.min(12, Math.max(1, parseInt(v("st-max"), 10) || 8)), fixados: fix,
+    lojasOcultas: $$(".st-oc").filter(x => x.checked).map(x => x.value), links: { wa: lk("st-wa"), tg: lk("st-tg"), dc: lk("st-dc"), ig: lk("st-ig"), tt: lk("st-tt") } };
+  const r = await sb.from("site_config").upsert({ id: 1, dados, atualizado_em: new Date().toISOString() });
+  if (r.error) return toast("Não salvou: " + r.error.message);
+  siteCfg = dados; toast("Salvo. O site já mostra (quem estiver com ele aberto vê ao recarregar).");
+}
+
 /* ---------- equipe ---------- */
 function htmlEquipe() {
   const G = ganhosDe(30), ult = pid => { const o = ofertas.find(x => pessoasDe(x).includes(pid || "dono")); return o ? rel(o.criado_em) : "nunca"; };
@@ -653,6 +697,7 @@ async function clique(e) {
     case "radpub": return acaoRadar(d.k, "radar_publicar");
     case "radign": return acaoRadar(d.k, "radar_ignorar");
     case "atualizar": await carregar(); desenhar(); return toast("Atualizado");
+    case "salvasite": return salvaSite();
     case "conta": return modalConta();
     case "fechar": return fechaModal();
     case "sair": return sair();
