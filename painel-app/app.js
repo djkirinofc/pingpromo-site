@@ -10,7 +10,8 @@ const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const brl = n => n == null || n === "" ? "" : Number(n).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-const VERSAO = "28"; // sobe junto com painel-app/versao.json a cada publicação
+const VERSAO = "29"; // sobe junto com painel-app/versao.json a cada publicação
+document.querySelectorAll('link[href*="painel-app/app.css"]').forEach(l => { l.href = l.href.split("?")[0] + "?v=" + VERSAO; }); // estilo novo sem precisar de Ctrl+F5
 /* aviso de atualização: avisa quando o site já publicou uma versão mais nova que a que está aberta */
 (function avisoVersao() {
   if (DEMO) return; let aberto = false;
@@ -160,7 +161,8 @@ function abrir() {
     <div class="corpo"><header class="topo"><h1 id="titulo"></h1><span class="meta" id="atu"></span><button class="btn peq" data-a="atualizar">Atualizar</button>
     <button class="perfilbtn" data-a="conta" aria-label="Minha conta"><span id="phf"></span><span><b id="phn"></b><small id="phr"></small></span></button></header><main id="main"></main></div>
     <nav class="tabbar" id="tabbar"></nav></div><div id="modal"></div>`;
-  $("#nav").innerHTML = abas.map(a => `<button data-k="${a[0]}">${ic(a[2])}${a[1]}</button>`).join("");
+  const GRUPOS = { resumo: "Menu principal", cupons: "Gerenciar", bot: "Configurações" };
+  $("#nav").innerHTML = abas.map(a => `${GRUPOS[a[0]] ? `<div class="grupo">${GRUPOS[a[0]]}</div>` : ""}<button data-k="${a[0]}" title="${esc(a[4])}">${ic(a[2])}<span>${a[1]}</span>${a[0] === "radar" ? '<span class="ct" id="ct-radar" hidden></span>' : ""}</button>`).join("");
   $("#tabbar").innerHTML = abas.map(a => `<button data-k="${a[0]}">${ic(a[2])}${a[1]}</button>`).join("");
   $$("#nav button,#tabbar button").forEach(b => b.onclick = () => { aba = b.dataset.k; pagOf = 0; desenhar(); window.scrollTo(0, 0); });
   $("#app").addEventListener("click", clique);
@@ -172,6 +174,7 @@ function cabecalho() {
   const a = ABAS.find(x => x[0] === aba) || ABAS[0];
   $("#titulo").innerHTML = `${esc(a[1])}<span class="sub">${esc(a[4])}</span>`;
   $$("#nav button,#tabbar button").forEach(b => b.classList.toggle("on", b.dataset.k === aba));
+  const nr = (achados || []).filter(x => x.status === "pendente").length, cr = $("#ct-radar"); if (cr) { cr.hidden = !nr; cr.textContent = nr > 99 ? "99+" : nr; }
   $("#phf").innerHTML = avatar(perfil); $("#phn").textContent = perfil.nome || "PingPromo"; $("#phr").textContent = admin() ? "Administrador" : "Equipe";
   if (admin()) { const on = botOnline(); $("#rodape").innerHTML = `<span class="pill ${on ? "on" : "off"}"><i></i>Bot ${on ? "online" : "sem sinal"}</span>`; }
   $("#atu").textContent = ultimaAtu ? "atualizado " + rel(ultimaAtu) : "";
@@ -257,7 +260,14 @@ function htmlResumo() {
   const topH = `<div class="card"><h3>Ofertas que mais deram clique</h3>${top.map(([o, n]) => `<div class="rank">${foto(o)}<div style="min-width:0"><b title="${esc(o.nome)}">${esc(o.nome)}</b><span class="meta">${logo(o.loja)} ${esc(o.loja)} · ${brl(o.preco)}</span></div><b style="color:var(--lima)">${n}</b></div>`).join("") || '<div class="vazio">Sem cliques nesse período</div>'}</div>`;
   const desemp = `<div class="card"><h3>Desempenho por loja</h3><div class="scroll"><table><tr><th>Loja</th><th class="n">Postadas</th><th class="n">Cliques</th><th class="n">Média</th></tr>${Object.entries(lojas).sort((a, b) => b[1].c - a[1].c).map(([l, v]) => `<tr><td>${logo(l)} ${esc(l)}</td><td class="n">${v.p}</td><td class="n">${v.c}</td><td class="n">${v.p ? (v.c / v.p).toFixed(1) : "–"}</td></tr>`).join("") || '<tr><td colspan="4" class="vazio">Sem dados</td></tr>'}</table></div></div>`;
   const rowC = admin() ? linha(3, desemp + V.loja + `<div class="card"><h3>Cliques por pessoa</h3>${hbarras(porPessoa)}</div>`) : linha(1, desemp);
-  return `<div class="barra"><div class="seg">${[[1, "Hoje"], [7, "7 dias"], [14, "14 dias"], [30, "30 dias"]].map(([v, t]) => `<button data-a="per" data-v="${v}" class="${p === v ? "on" : ""}">${t}</button>`).join("")}</div>
+  const hr = new Date().getHours(), saud = hr < 12 ? "Bom dia" : hr < 18 ? "Boa tarde" : "Boa noite", nome1 = String((perfil && perfil.nome) || "").trim().split(/\s+/)[0];
+  const pend = (achados || []).filter(x => x.status === "pendente").length;
+  const AT = (k, t, d, i, n) => `<button class="atalho" data-a="ir" data-k="${k}"><span class="bola">${ic(i)}</span><span><b>${t}</b><small>${d}</small></span>${n ? `<span class="ct">${n}</span>` : ""}</button>`;
+  const atalhos = [AT("postar", "Postar oferta", "Cole um link e publique", "send"), admin() ? AT("radar", "Radar", pend ? pend + " achado(s) esperando" : "Nada esperando agora", "click", pend) : "",
+    AT("ofertas", "Minhas ofertas", "Fotos, links e esgotadas", "box"), admin() ? AT("cupons", "Cupons", "Cole e publique cupons", "tag") : "", admin() ? AT("site", "Site", "Modo de época e banner", "globe") : ""].join("");
+  return `<div class="boas"><div><h2>${saud}${nome1 ? ", <span>" + esc(nome1) + "</span>" : ""}</h2><p>Aqui está o que está rolando no PingPromo.</p></div></div>
+    <div class="atalhos">${atalhos}</div>
+    <div class="barra"><div class="seg">${[[1, "Hoje"], [7, "7 dias"], [14, "14 dias"], [30, "30 dias"]].map(([v, t]) => `<button data-a="per" data-v="${v}" class="${p === v ? "on" : ""}">${t}</button>`).join("")}</div>
     <span class="meta">Os números abaixo valem para ${p === 1 ? "hoje" : "os últimos " + p + " dias"}.</span></div>
     ${linha(kp.length, kp.join(""))}
     ${linha(1, `<div class="card graf"><h3>Postagens (colunas) e cliques (linha) por dia</h3>${colunas(rot, pd, cd, "postagens", "cliques")}${semLog}</div>`)}
@@ -606,31 +616,41 @@ async function carregaSite() {
   if (siteCarregando) return; siteCarregando = true;
   try {
     if (!window.PPModos) await new Promise((ok, no) => { const sc = document.createElement("script"); sc.src = "https://pingpromobr.com.br/modos.js?t=" + Math.floor(Date.now() / 60000); sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); });
-    const r = await sb.from("site_config").select("dados").eq("id", 1).maybeSingle();
-    if (r.error) throw r.error; siteCfg = (r.data && r.data.dados) || {};
-  } catch (e) { siteCfg = siteCfg || {}; toast("Não consegui ler a configuração do site: " + (e.message || e)); }
+    if (DEMO) siteCfg = { modo: "auto" };
+    else { const r = await sb.from("site_config").select("dados").eq("id", 1).maybeSingle(); if (r.error) throw r.error; siteCfg = (r.data && r.data.dados) || {}; }
+  } catch (e) { siteCfg = siteCfg || {}; toast("Não consegui ler a configuração do site. Confira a internet e abra a aba de novo."); }
   siteCarregando = false; if (aba === "site") desenhar();
 }
+function previaFaixa() {
+  const M = window.PPModos, v = ($("#st-modo") || {}).value || "auto", txt = (($("#st-faixa") || {}).value || "").trim(), box = $("#previa-faixa"); if (!box) return;
+  const m = M ? M.escolher({ modo: v }) : null, f = (txt || (m ? m.faixa : "")).replace(/^[^\p{L}\p{N}]+/u, ""), [a, ...b] = f.split(":");
+  box.style.setProperty("--c1", m ? m.cor : "#c3f53f");
+  box.innerHTML = f && !($("#st-faixaoff") || {}).checked ? `<div>${b.length ? `<b>${esc(a)}</b>:${esc(b.join(":"))}` : esc(f)}</div>` : `<div style="color:var(--apagado)">Sem faixa no topo</div>`;
+}
 function htmlSite() {
-  if (!siteCfg) { carregaSite(); return '<div class="card form" style="margin-bottom:14px"><span class="meta">Carregando…</span></div>'; }
-  const c = siteCfg, M = window.PPModos, auto = M ? M.automatico() : null, L = c.links || {}, oc = c.lojasOcultas || [];
-  const opModo = [["auto", `Automático (hoje: ${auto ? auto.nome : "nenhum"})`], ["nenhum", "Nenhum (site normal)"], ...(M ? M.LISTA.map(m => [m.id, `${m.nome} · ${M.quando(m)}`]) : [])];
+  if (!siteCfg) { carregaSite(); return '<div class="card"><span class="meta">Carregando…</span></div>'; }
+  const c = siteCfg, M = window.PPModos, auto = M ? M.automatico() : null, L = c.links || {}, oc = c.lojasOcultas || [], modo = c.modo || "auto";
+  const cartao = (v, nome, sub, c1, c2, extra = "") => `<button type="button" class="modo" data-a="stmodo" data-v="${v}" aria-pressed="${modo === v}" style="--c1:${c1};--c2:${c2}"><div class="cor"></div><b>${esc(nome)}</b><small>${esc(sub)}</small>${extra}</button>`;
+  const cartoes = [cartao("auto", "Automático", auto ? "Agora: " + auto.nome : "Troca sozinho nas datas", "#c3f53f", "#8b5cf6", auto ? '<span class="ag">AGORA</span>' : ""), cartao("nenhum", "Nenhum", "Site sem tema", "#2a2640", "#14121d"),
+    ...(M ? M.LISTA.map(m => cartao(m.id, m.nome.replace(/^Especial /, ""), M.quando(m), m.cor, m.cor2, auto && auto.id === m.id ? '<span class="ag">NO AR</span>' : "")) : [])].join("");
   const campo = (rot, id, val, ph = "", tipo = "text") => `<label>${rot}<input id="${id}" type="${tipo}" value="${esc(val ?? "")}" placeholder="${esc(ph)}" autocomplete="off"></label>`;
-  return `<div class="card form" style="margin-bottom:14px"><h3>Modo de época</h3>
-      <p class="meta">No automático o site troca sozinho de tema nas datas (Carnaval, Páscoa, Mães, Namorados, Pais, Crianças, 11.11, Black Friday, Natal, Ano Novo…). Escolha um para forçar, ou "Nenhum".</p>
-      <label>Modo<select id="st-modo">${opModo.map(([v, t]) => `<option value="${v}" ${(c.modo || "auto") === v ? "selected" : ""}>${esc(t)}</option>`).join("")}</select></label>
-      ${campo("Texto da faixa no topo (vazio = texto do modo)", "st-faixa", c.faixa, "Ex.: Frete grátis em tudo hoje!")}
-      <label class="chk"><input type="checkbox" id="st-faixaoff" ${c.faixaOff ? "checked" : ""}> Esconder a faixa do topo</label>
-      <label class="chk"><input type="checkbox" id="st-efeitos" ${c.efeitos === false ? "" : "checked"}> Enfeites animados do modo (neve, fogos, corações…)</label></div>
+  const chave = (id, rot, sub, on) => `<label class="chave"><span>${rot}<small>${sub}</small></span><input type="checkbox" id="${id}" ${on ? "checked" : ""}></label>`;
+  setTimeout(previaFaixa, 0);
+  return `<div class="card form" style="margin-bottom:14px"><h3>Tema de época do site</h3><p class="meta" style="margin-top:-6px">Escolha um tema. No <b>Automático</b>, o site troca sozinho nas datas de cada um.</p>
+      <input type="hidden" id="st-modo" value="${esc(modo)}"><div class="modos">${cartoes}</div>
+      ${campo("Texto da faixa no topo (deixe vazio para usar o do tema)", "st-faixa", c.faixa, "Ex.: Frete grátis em tudo hoje!")}
+      <div class="previa-faixa" id="previa-faixa"></div>
+      ${chave("st-faixaoff", "Esconder a faixa do topo", "O tema continua, só some a faixa", c.faixaOff)}
+      ${chave("st-efeitos", "Efeitos animados no banner", "Neve, brilhos, confete ou corações conforme o tema", c.efeitos !== false)}</div>
     <div class="card form" style="margin-bottom:14px"><h3>Banner de destaques</h3>
-      <label>Ofertas que entram<select id="st-per">${[["hoje", "Maiores descontos de hoje"], ["24h", "Maiores descontos das últimas 24 h"], ["3d", "Maiores descontos dos últimos 3 dias"]].map(([v, t]) => `<option value="${v}" ${(c.heroPeriodo || "hoje") === v ? "selected" : ""}>${t}</option>`).join("")}</select></label>
+      <label>Quais ofertas entram<select id="st-per">${[["hoje", "Maiores descontos de hoje"], ["24h", "Maiores descontos das últimas 24 h"], ["3d", "Maiores descontos dos últimos 3 dias"]].map(([v, t]) => `<option value="${v}" ${(c.heroPeriodo || "hoje") === v ? "selected" : ""}>${t}</option>`).join("")}</select></label>
       ${campo("Máximo de slides (1 a 12)", "st-max", c.heroMax || 8, "8", "number")}
-      <label>Ofertas fixas no começo do banner (uma por linha: o link da oferta no site ou o código dela)<textarea id="st-fix" rows="3" placeholder="https://pingpromobr.com.br/#oferta/shopee-123">${esc((c.fixados || []).join("\n"))}</textarea></label></div>
-    <div class="card form" style="margin-bottom:14px"><h3>Lojas</h3><p class="meta">Lojas sem ofertas no dia já somem sozinhas. Aqui você esconde de propósito.</p>
-      <div class="acoes">${SITE_LOJAS.map(l => `<label class="chk"><input type="checkbox" class="st-oc" value="${esc(l)}" ${oc.includes(l) ? "checked" : ""}> Esconder ${esc(l)}</label>`).join("")}</div></div>
-    <div class="card form" style="margin-bottom:14px"><h3>Links das redes</h3><p class="meta">Vazio = usa o link que já está no site. Instagram e TikTok só aparecem se preencher.</p>
+      <label>Ofertas fixas no começo do banner (uma por linha: cole o link da oferta no site)<textarea id="st-fix" rows="3" placeholder="https://pingpromobr.com.br/#oferta/shopee-123">${esc((c.fixados || []).join("\n"))}</textarea></label></div>
+    <div class="card form" style="margin-bottom:14px"><h3>Lojas no site</h3><p class="meta" style="margin-top:-6px">Lojas sem oferta no dia já somem sozinhas. Toque para esconder uma de propósito.</p>
+      <div class="lojas-sel">${SITE_LOJAS.map(l => `<label><input type="checkbox" class="st-oc" value="${esc(l)}" ${oc.includes(l) ? "checked" : ""}>${logo(l)} ${esc(l)}</label>`).join("")}</div></div>
+    <div class="card form"><h3>Redes sociais</h3><p class="meta" style="margin-top:-6px">Vazio = usa o link que já está no site. Instagram e TikTok só aparecem depois de preenchidos.</p>
       ${campo("WhatsApp (canal)", "st-wa", L.wa, "https://whatsapp.com/channel/...")}${campo("Telegram", "st-tg", L.tg, "https://t.me/pingpromobr")}${campo("Discord", "st-dc", L.dc, "https://discord.gg/...")}${campo("Instagram", "st-ig", L.ig, "https://instagram.com/...")}${campo("TikTok", "st-tt", L.tt, "https://tiktok.com/@...")}</div>
-    <div class="acoes"><button class="btn lima" data-a="salvasite">Salvar e publicar no site</button><a class="btn" href="https://pingpromobr.com.br/" target="_blank" rel="noopener">Abrir o site</a></div>`;
+    <div class="salvar-fixo"><a class="btn" href="https://pingpromobr.com.br/" target="_blank" rel="noopener">Abrir o site</a><button class="btn lima" data-a="salvasite">Salvar e publicar</button></div>`;
 }
 async function salvaSite() {
   const v = id => ($("#" + id) || {}).value || "", lk = id => { const x = v(id).trim(); return /^https?:\/\//i.test(x) ? x : ""; };
@@ -638,6 +658,7 @@ async function salvaSite() {
   const dados = { ...siteCfg, modo: v("st-modo") || "auto", faixa: v("st-faixa").trim().slice(0, 140), faixaOff: !!($("#st-faixaoff") || {}).checked, efeitos: !!($("#st-efeitos") || {}).checked,
     heroPeriodo: v("st-per") || "hoje", heroMax: Math.min(12, Math.max(1, parseInt(v("st-max"), 10) || 8)), fixados: fix,
     lojasOcultas: $$(".st-oc").filter(x => x.checked).map(x => x.value), links: { wa: lk("st-wa"), tg: lk("st-tg"), dc: lk("st-dc"), ig: lk("st-ig"), tt: lk("st-tt") } };
+  if (DEMO) { siteCfg = dados; return toast("Modo demonstração: nada foi salvo."); }
   const r = await sb.from("site_config").upsert({ id: 1, dados, atualizado_em: new Date().toISOString() });
   if (r.error) return toast("Não salvou: " + r.error.message);
   siteCfg = dados; toast("Salvo. O site já mostra (quem estiver com ele aberto vê ao recarregar).");
@@ -682,6 +703,7 @@ async function reduzFoto(file) {
 
 /* ---------- eventos ---------- */
 function entrada(e) {
+  if (e.target && (e.target.id === "st-faixa" || e.target.id === "st-faixaoff")) { previaFaixa(); return; }
   const t = e.target, id = t.id;
   if (id === "pl" || id === "pc") return agendaPrevia();
   if (id === "ct") return lerCupons(true);
@@ -698,6 +720,8 @@ async function clique(e) {
     case "radign": return acaoRadar(d.k, "radar_ignorar");
     case "atualizar": await carregar(); desenhar(); return toast("Atualizado");
     case "salvasite": return salvaSite();
+    case "ir": aba = d.k; pagOf = 0; desenhar(); window.scrollTo(0, 0); return;
+    case "stmodo": { const h = $("#st-modo"); if (h) h.value = d.v; $$(".modo").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === d.v)); previaFaixa(); return; }
     case "conta": return modalConta();
     case "fechar": return fechaModal();
     case "sair": return sair();
