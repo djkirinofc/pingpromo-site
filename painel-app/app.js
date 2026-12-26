@@ -10,7 +10,7 @@ const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const brl = n => n == null || n === "" ? "" : Number(n).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-const VERSAO = "29"; // sobe junto com painel-app/versao.json a cada publicação
+const VERSAO = "30"; // sobe junto com painel-app/versao.json a cada publicação
 document.querySelectorAll('link[href*="painel-app/app.css"]').forEach(l => { l.href = l.href.split("?")[0] + "?v=" + VERSAO; }); // estilo novo sem precisar de Ctrl+F5
 /* aviso de atualização: avisa quando o site já publicou uma versão mais nova que a que está aberta */
 (function avisoVersao() {
@@ -44,18 +44,37 @@ const IC = {
   tag: "M20 12l-8 8-9-9V3h8zM7.5 7.5h.01", users: "M17 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8",
   user: "M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z", bot: "M12 8V4M8 4h8M5 8h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2zM9 14h.01M15 14h.01",
   click: "M9 9l5 12 1.8-5.2L21 14zM7.2 2.2L8 5M2.2 7.2L5 8M13.8 2.2L13 5M5 13.8L7.2 12", cash: "M12 1v22M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6", warn: "M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0zM12 9v4M12 17h.01",
-  check: "M20 6L9 17l-5-5", globe: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18", cart: "M6 6h15l-1.5 9h-12zM6 6L5 2H2M9 20a1 1 0 1 0 0 .01M18 20a1 1 0 1 0 0 .01"
+  check: "M20 6L9 17l-5-5", home: "M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10", dots: "M5 12h.01M12 12h.01M19 12h.01", refresh: "M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5", globe: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18", cart: "M6 6h15l-1.5 9h-12zM6 6L5 2H2M9 20a1 1 0 1 0 0 .01M18 20a1 1 0 1 0 0 .01"
 };
 const ic = n => `<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${IC[n] || ""}"/></svg>`;
 const ABAS = [["resumo", "Resumo", "grid", 0, "Visão geral do que está acontecendo"], ["postar", "Postar", "send", 0, "Cole um link e veja a prévia do post"], ["timeline", "Ao vivo", "clock", 0, "Os posts chegando em tempo real"],
   ["ofertas", "Ofertas", "box", 0, "Tudo que já foi postado, com fotos e links"], ["links", "Links", "link", 0, "Links curtos e cliques de cada um"], ["cupons", "Cupons", "tag", 1, "Cole os cupons e o painel acha os códigos"],
   ["radar", "Radar", "click", 1, "Achados dos canais esperando você aprovar"], ["grupos", "Grupos", "users", 1, "Assunto e ritmo de cada grupo e canal"], ["bot", "Bot", "bot", 1, "Estado, comandos e registro do bot"], ["equipe", "Equipe", "user", 1, "Quem usa a central e o que cada um fez"], ["site", "Site", "globe", 1, "Modo de época, banner, lojas e links do site"]];
 
-let sb = null, perfil = null, ofertas = [], log = [], equipe = [], achados = [], cmds = [], cfg = {}, aba = "resumo", timer = null, ultimaAtu = 0;
+// cada tela: nome curto, o que dá pra fazer nela (bem simples), cor própria
+const SECOES = {
+  inicio:   { t: "Início", ic: "home", c1: "#c3f53f", c2: "#7ddc1f", o: "Tudo o que está acontecendo, num lugar só." },
+  postar:   { t: "Postar", ic: "send", c1: "#c3f53f", c2: "#22c55e", o: "Cole o link de um produto e aperte Publicar. Pronto!", passos: ["Cole o link", "Confira a prévia", "Aperte Publicar"] },
+  radar:    { t: "Achados", ic: "click", c1: "#ffb020", c2: "#ff6b2c", o: "Ofertas que o robô achou em outros canais. Aprove as boas com um toque." },
+  ofertas:  { t: "Ofertas", ic: "box", c1: "#38bdf8", c2: "#6366f1", o: "Tudo o que já foi postado. Acabou o estoque? Toque em Esgotou." },
+  cupons:   { t: "Cupons", ic: "tag", c1: "#f472b6", c2: "#a855f7", o: "Cole os cupons de uma loja e o painel publica pra você." },
+  site:     { t: "Meu site", ic: "globe", c1: "#a78bfa", c2: "#6d28d9", o: "Mude o tema do site, o banner e os links das redes." },
+  resumo:   { t: "Números", ic: "grid", c1: "#22d3ee", c2: "#3b82f6", o: "Quantos cliques, postagens e vendas o PingPromo teve." },
+  timeline: { t: "Ao vivo", ic: "clock", c1: "#fb7185", c2: "#e11d48", o: "Os posts aparecendo na hora em que saem." },
+  links:    { t: "Cliques", ic: "link", c1: "#34d399", c2: "#059669", o: "Quantas pessoas clicaram em cada link." },
+  grupos:   { t: "Grupos", ic: "users", c1: "#60a5fa", c2: "#2563eb", o: "Escolha o assunto e o ritmo de cada grupo e canal." },
+  bot:      { t: "Robô", ic: "bot", c1: "#c084fc", c2: "#7c3aed", o: "Ligue, pause ou reinicie o robô que posta as ofertas." },
+  equipe:   { t: "Equipe", ic: "user", c1: "#fbbf24", c2: "#f59e0b", o: "Quem ajuda a postar e o que cada um fez." }
+};
+const PRINCIPAIS = ["inicio", "postar", "radar", "ofertas", "cupons", "site"];
+let trocouTela = true;
+function irPara(k) { aba = k; pagOf = 0; trocouTela = true; desenhar(); window.scrollTo({ top: 0, behavior: "smooth" }); fechaMais(); }
+function fechaMais() { const m = $("#mais"); if (m) m.classList.remove("on"); }
+let sb = null, perfil = null, ofertas = [], log = [], equipe = [], achados = [], cmds = [], cfg = {}, aba = "inicio", timer = null, ultimaAtu = 0;
 const filtro = { busca: "", status: "", loja: "", pessoa: "", ordem: "recentes", per: 7 };
 let pagOf = 0, mostrarTL = 12, selG = null, vistos = null;
 const admin = () => perfil && perfil.papel === "admin";
-function toast(m) { const t = $("#toast"); t.textContent = m; t.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("on"), 3600); }
+function toast(m) { const t = $("#toast"); t.textContent = m; if (/publicad|salvo|postad|enviad/i.test(m) && typeof festa === "function") festa(); t.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("on"), 3600); }
 const nomeDe = id => { const p = equipe.find(x => x.pessoa_id === id); return p ? (p.nome || p.email) : id === "dono" || !id ? (admin() ? (perfil.nome || "Dono") : "Dono") : id; };
 const cliquesDe = o => (o.links_curtos || []).reduce((a, l) => a + (l.cliques || 0), 0);
 const pessoasDe = o => [...new Set((o.links_curtos || []).map(l => l.pessoa || "dono"))];
@@ -155,34 +174,43 @@ async function sair() { if (sb) await sb.auth.signOut(); perfil = null; if (DEMO
 function avatar(p, c = "") { const cl = "av " + c; return p && p.foto ? `<img class="${cl}" src="${esc(p.foto)}" alt="">` : `<span class="${cl} ini">${esc(((p && (p.nome || p.email)) || "?").trim()[0] || "?").toUpperCase()}</span>`; }
 function abrir() {
   mostra("app");
-  const abas = ABAS.filter(a => !a[3] || admin());
-  $("#app").innerHTML = `<div class="shell"><aside class="side"><div class="marca"><img src="favicon.png" alt=""><div><b>PingPromo</b><small>Central</small></div></div>
-    <nav id="nav"></nav><div class="rodape" id="rodape"></div></aside>
-    <div class="corpo"><header class="topo"><h1 id="titulo"></h1><span class="meta" id="atu"></span><button class="btn peq" data-a="atualizar">Atualizar</button>
-    <button class="perfilbtn" data-a="conta" aria-label="Minha conta"><span id="phf"></span><span><b id="phn"></b><small id="phr"></small></span></button></header><main id="main"></main></div>
-    <nav class="tabbar" id="tabbar"></nav></div><div id="modal"></div>`;
-  const GRUPOS = { resumo: "Menu principal", cupons: "Gerenciar", bot: "Configurações" };
-  $("#nav").innerHTML = abas.map(a => `${GRUPOS[a[0]] ? `<div class="grupo">${GRUPOS[a[0]]}</div>` : ""}<button data-k="${a[0]}" title="${esc(a[4])}">${ic(a[2])}<span>${a[1]}</span>${a[0] === "radar" ? '<span class="ct" id="ct-radar" hidden></span>' : ""}</button>`).join("");
-  $("#tabbar").innerHTML = abas.map(a => `<button data-k="${a[0]}">${ic(a[2])}${a[1]}</button>`).join("");
-  $$("#nav button,#tabbar button").forEach(b => b.onclick = () => { aba = b.dataset.k; pagOf = 0; desenhar(); window.scrollTo(0, 0); });
+  const disp = k => k === "inicio" || ABAS.some(a => a[0] === k && (!a[3] || admin()));
+  const prin = PRINCIPAIS.filter(disp), resto = Object.keys(SECOES).filter(k => disp(k) && !prin.includes(k));
+  const B = k => { const S = SECOES[k]; return `<button data-k="${k}" style="--c1:${S.c1};--c2:${S.c2}">${ic(S.ic)}<span>${S.t}</span>${k === "radar" ? '<em class="ct" hidden></em>' : ""}</button>`; };
+  $("#app").innerHTML = `<div class="app2">
+    <header class="cab">
+      <button class="marca2" data-k="inicio" aria-label="Início"><img src="favicon.png" alt=""><b>PingPromo</b></button>
+      <nav class="pilulas" id="nav">${prin.map(B).join("")}${resto.length ? `<button class="mais-b" data-a="mais">${ic("dots")}<span>Mais</span></button>` : ""}</nav>
+      <div class="cab-d"><span id="rodape"></span><button class="ib" data-a="atualizar" title="Atualizar agora">${ic("refresh")}</button>
+        <button class="perfilbtn" data-a="conta" aria-label="Minha conta"><span id="phf"></span><span class="pt"><b id="phn"></b><small id="phr"></small></span></button></div>
+    </header>
+    <div class="mais" id="mais"><div class="mais-in"><b>Mais coisas</b>${resto.map(k => { const S = SECOES[k]; return `<button data-k="${k}" style="--c1:${S.c1};--c2:${S.c2}"><span class="bolha">${ic(S.ic)}</span><span><b>${S.t}</b><small>${S.o}</small></span></button>`; }).join("")}</div></div>
+    <main id="main"></main>
+    <nav class="doca" id="tabbar">${prin.slice(0, 5).map(B).join("")}<button data-a="mais">${ic("dots")}<span>Mais</span></button></nav>
+    <span id="titulo" hidden></span><span id="atu" hidden></span></div><div id="modal"></div><div id="festa"></div>`;
+  $("#app").addEventListener("click", e => { const b = e.target.closest("[data-k]"); if (b && !b.dataset.a && b.closest(".cab,.mais,.doca")) { e.stopPropagation(); irPara(b.dataset.k); } else if (!e.target.closest(".mais-in,[data-a=mais]")) fechaMais(); }, true);
   $("#app").addEventListener("click", clique);
   $("#app").addEventListener("input", entrada);
   $("#app").addEventListener("change", entrada);
   desenhar();
 }
 function cabecalho() {
-  const a = ABAS.find(x => x[0] === aba) || ABAS[0];
-  $("#titulo").innerHTML = `${esc(a[1])}<span class="sub">${esc(a[4])}</span>`;
-  $$("#nav button,#tabbar button").forEach(b => b.classList.toggle("on", b.dataset.k === aba));
-  const nr = (achados || []).filter(x => x.status === "pendente").length, cr = $("#ct-radar"); if (cr) { cr.hidden = !nr; cr.textContent = nr > 99 ? "99+" : nr; }
-  $("#phf").innerHTML = avatar(perfil); $("#phn").textContent = perfil.nome || "PingPromo"; $("#phr").textContent = admin() ? "Administrador" : "Equipe";
-  if (admin()) { const on = botOnline(); $("#rodape").innerHTML = `<span class="pill ${on ? "on" : "off"}"><i></i>Bot ${on ? "online" : "sem sinal"}</span>`; }
-  $("#atu").textContent = ultimaAtu ? "atualizado " + rel(ultimaAtu) : "";
+  $$("#nav button,#tabbar button,#mais button").forEach(b => b.classList.toggle("on", b.dataset.k === aba));
+  $("#phf").innerHTML = avatar(perfil); $("#phn").textContent = String(perfil.nome || "PingPromo").split(/\s+/)[0]; $("#phr").textContent = admin() ? "Administrador" : "Equipe";
+  if (admin()) { const on = botOnline(); $("#rodape").innerHTML = `<span class="estado ${on ? "on" : "off"}" title="${on ? "O robô está ligado e postando" : "O robô não dá sinal há mais de 2 minutos"}"><i></i>${on ? "Robô ligado" : "Robô parado"}</span>`; }
+  const nr = (achados || []).filter(x => x.status === "pendente").length;
+  $$(".ct").forEach(cr => { cr.hidden = !nr; cr.textContent = nr > 99 ? "99+" : nr; });
 }
 function desenhar() {
   cabecalho();
-  const f = { resumo: htmlResumo, postar: htmlPostar, timeline: htmlTimeline, ofertas: htmlOfertas, links: htmlLinks, cupons: htmlCupons, radar: htmlRadar, grupos: htmlGrupos, bot: htmlBot, equipe: htmlEquipe, site: htmlSite }[aba] || htmlResumo;
-  $("#main").innerHTML = f();
+  const f = { inicio: htmlInicio, resumo: htmlResumo, postar: htmlPostar, timeline: htmlTimeline, ofertas: htmlOfertas, links: htmlLinks, cupons: htmlCupons, radar: htmlRadar, grupos: htmlGrupos, bot: htmlBot, equipe: htmlEquipe, site: htmlSite }[aba] || htmlResumo;
+  const S = SECOES[aba] || SECOES.inicio, m = $("#main");
+  const topo = aba === "inicio" ? "" : `<section class="tela-topo" style="--c1:${S.c1};--c2:${S.c2}"><button class="voltar" data-a="ir" data-k="inicio">← Início</button>
+    <div class="tt"><span class="ico-g">${ic(S.ic)}</span><div><h1>${S.t}</h1><p>${S.o}</p></div></div>
+    ${S.passos ? `<ol class="passos">${S.passos.map((p, i) => `<li><b>${i + 1}</b>${p}</li>`).join("")}</ol>` : ""}</section>`;
+  m.className = trocouTela ? "entra" : ""; m.style.setProperty("--c1", S.c1); m.style.setProperty("--c2", S.c2);
+  m.innerHTML = topo + `<div class="miolo">${f()}</div>`; trocouTela = false;
+  if (aba === "inicio") animaInicio();
   if (aba === "resumo") contar();
   if (aba === "postar") pintaPrevia();
   if (aba === "cupons") pintaCupons();
@@ -194,7 +222,7 @@ async function tick() {
   const antes = new Set(ofertas.map(o => o.id));
   await carregar(); cabecalho();
   if (aba === "timeline") { pintaFeed(antes); }
-  else if (aba === "resumo" || aba === "ofertas" || aba === "links") { if (!document.activeElement || !/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) desenhar(); }
+  else if (aba === "inicio" || aba === "resumo" || aba === "ofertas" || aba === "links") { if (!document.activeElement || !/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) desenhar(); }
   else if (aba === "radar") { if (!document.activeElement || !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) desenhar(); }
   else if (aba === "bot") { const e = $("#audit"); if (e) e.innerHTML = htmlAudit(); const s = $("#botstat"); if (s) s.innerHTML = htmlBotStat(); }
   else if (aba === "postar") { const e = $("#meus"); if (e) e.innerHTML = htmlMeus(); }
@@ -238,6 +266,44 @@ const delta = (a, b) => { if (!b && !a) return '<span class="dl eq">sem dados</s
 function foto(o, tam = "") { return `<div class="foto" style="${o.imagem ? `background-image:url('${esc(o.imagem)}')` : ""}${tam}">${o.imagem ? "" : "sem foto"}</div>`; }
 
 /* ---------- resumo ---------- */
+function htmlInicio() {
+  const hoje = new Date().toDateString(), dHoje = x => x && new Date(x).toDateString() === hoje;
+  const oH = ofertas.filter(o => dHoje(o.criado_em)), cH = log.filter(c => dHoje(c.em)), pend = (achados || []).filter(x => x.status === "pendente"), on = botOnline();
+  const hr = new Date().getHours(), saud = hr < 12 ? "Bom dia" : hr < 18 ? "Boa tarde" : "Boa noite", nome1 = String((perfil && perfil.nome) || "").trim().split(/\s+/)[0];
+  const META = 40, pct = Math.min(1, oH.length / META), lojas = {}; oH.forEach(o => { lojas[o.loja || "?"] = (lojas[o.loja || "?"] || 0) + 1; });
+  const anel = (v, max, cor, rot, sub) => { const k = Math.min(1, v / (max || 1)), C = 2 * Math.PI * 42;
+    return `<div class="anel"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" class="trilho"/><circle cx="50" cy="50" r="42" class="arco" style="--cor:${cor}" stroke-dasharray="${C}" stroke-dashoffset="${C}" data-off="${C * (1 - k)}"/></svg><div class="anel-v"><b data-conta="${v}">0</b><small>${rot}</small></div><p>${sub}</p></div>`; };
+  const ultimos = [...ofertas].sort((a, b) => new Date(b.criado_em) - new Date(a.criado_em)).slice(0, 5);
+  const st = o => o.motivo === "golpe" ? ["golpe", "Golpe"] : o.status === "esgotada" ? ["fim", "Esgotou"] : ["ok", "No ar"];
+  const T = k => { const S = SECOES[k]; if (!S || !ABAS.some(a => a[0] === k && (!a[3] || admin()))) return "";
+    return `<button class="bloco" data-a="ir" data-k="${k}" style="--c1:${S.c1};--c2:${S.c2}"><span class="bolha">${ic(S.ic)}</span><b>${S.t}</b><small>${S.o}</small>${k === "radar" && pend.length ? `<em class="ct">${pend.length}</em>` : ""}<i class="seta">→</i></button>`; };
+  const orbita = ["Shopee", "AliExpress", "Mercado Livre", "Amazon", "KaBuM", "Terabyte"].map((l, i) => `<span class="sat" style="--i:${i}"><span>${logo(l)}</span></span>`).join("");
+  return `<section class="ola"><p class="ola-p">${esc(nome1 || "Olá")}</p><h1>${saud},<br><span>vamos achar umas ofertas?</span></h1></section>
+  <div class="painel-ini">
+    <div class="col-w">
+      <div class="w w-big"><div class="w-t"><b>Postagens de hoje</b><small>Meta do dia: ${META}</small></div>
+        <div class="medidor"><svg viewBox="0 0 200 110"><path d="M15 100 A85 85 0 0 1 185 100" class="trilho"/><path d="M15 100 A85 85 0 0 1 185 100" class="arco" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100" data-off="${100 - pct * 100}"/></svg>
+          <div class="medidor-v"><b data-conta="${oH.length}">0</b><small>ofertas postadas hoje</small></div></div>
+        <div class="lojinhas">${Object.entries(lojas).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([l, n]) => `<span>${logo(l)} <b>${n}</b></span>`).join("") || '<span class="meta">Nenhuma ainda hoje</span>'}</div></div>
+      <div class="w2">${anel(cH.length, Math.max(50, cH.length), "#38bdf8", "cliques", "pessoas que clicaram hoje")}${anel(pend.length, Math.max(10, pend.length), "#ffb020", "achados", "esperando você aprovar")}</div>
+    </div>
+    <div class="w w-hero">
+      <div class="orbita"><div class="brilho-o"></div><div class="anel-o">${orbita}</div><div class="nucleo"><img src="favicon.png" alt=""></div></div>
+      <div class="hero-t"><h2>Central<br>PingPromo</h2>
+        <div class="selos"><span class="selo ${on ? "on" : "off"}"><i></i>${on ? "Robô ligado" : "Robô parado"}</span><span class="selo">${ic("send")} ${oH.length} hoje</span><span class="selo">${ic("click")} ${cH.length} cliques</span></div></div>
+      <div class="ultimos"><div class="ult-t"><b>Últimas postagens</b><button class="lk-b" data-a="ir" data-k="ofertas">ver todas →</button></div>
+        ${ultimos.map(o => { const [c, t] = st(o); return `<div class="ult">${foto(o)}<span class="un">${esc(o.nome)}</span><span class="ul">${logo(o.loja)}</span><span class="up">${brl(o.preco) || "—"}</span><span class="estado-p ${c}">${t}</span><span class="uq">${rel(o.criado_em)}</span></div>`; }).join("") || '<p class="meta">Assim que o robô postar, aparece aqui.</p>'}</div>
+    </div>
+  </div>
+  <h2 class="sec-t">O que você quer fazer?</h2>
+  <div class="blocos">${["postar", "radar", "ofertas", "cupons", "site", "resumo", "timeline", "links", "grupos", "bot", "equipe"].map(T).join("")}</div>`;
+}
+function animaInicio() { requestAnimationFrame(() => setTimeout(() => { $$("#main .arco").forEach(a => { a.style.strokeDashoffset = a.dataset.off; }); contar(); }, 120)); }
+function festa() {
+  const box = $("#festa"); if (!box || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const cores = ["#c3f53f", "#a78bfa", "#38bdf8", "#f472b6", "#ffb020"];
+  for (let i = 0; i < 70; i++) { const q = document.createElement("i"); q.style.cssText = `left:${50 + (Math.random() - .5) * 30}%;background:${cores[i % cores.length]};--dx:${(Math.random() - .5) * 900}px;--dy:${-200 - Math.random() * 500}px;--r:${Math.random() * 720}deg;animation-delay:${Math.random() * .15}s`; box.appendChild(q); setTimeout(() => q.remove(), 1800); }
+}
 function htmlResumo() {
   const p = filtro.per, cL = log.filter(c => dentro(c.em, p)), cA = log.filter(c => dentro(c.em, p, p));
   const oP = ofertas.filter(o => dentro(o.criado_em, p)), oA = ofertas.filter(o => dentro(o.criado_em, p, p));
@@ -260,14 +326,7 @@ function htmlResumo() {
   const topH = `<div class="card"><h3>Ofertas que mais deram clique</h3>${top.map(([o, n]) => `<div class="rank">${foto(o)}<div style="min-width:0"><b title="${esc(o.nome)}">${esc(o.nome)}</b><span class="meta">${logo(o.loja)} ${esc(o.loja)} · ${brl(o.preco)}</span></div><b style="color:var(--lima)">${n}</b></div>`).join("") || '<div class="vazio">Sem cliques nesse período</div>'}</div>`;
   const desemp = `<div class="card"><h3>Desempenho por loja</h3><div class="scroll"><table><tr><th>Loja</th><th class="n">Postadas</th><th class="n">Cliques</th><th class="n">Média</th></tr>${Object.entries(lojas).sort((a, b) => b[1].c - a[1].c).map(([l, v]) => `<tr><td>${logo(l)} ${esc(l)}</td><td class="n">${v.p}</td><td class="n">${v.c}</td><td class="n">${v.p ? (v.c / v.p).toFixed(1) : "–"}</td></tr>`).join("") || '<tr><td colspan="4" class="vazio">Sem dados</td></tr>'}</table></div></div>`;
   const rowC = admin() ? linha(3, desemp + V.loja + `<div class="card"><h3>Cliques por pessoa</h3>${hbarras(porPessoa)}</div>`) : linha(1, desemp);
-  const hr = new Date().getHours(), saud = hr < 12 ? "Bom dia" : hr < 18 ? "Boa tarde" : "Boa noite", nome1 = String((perfil && perfil.nome) || "").trim().split(/\s+/)[0];
-  const pend = (achados || []).filter(x => x.status === "pendente").length;
-  const AT = (k, t, d, i, n) => `<button class="atalho" data-a="ir" data-k="${k}"><span class="bola">${ic(i)}</span><span><b>${t}</b><small>${d}</small></span>${n ? `<span class="ct">${n}</span>` : ""}</button>`;
-  const atalhos = [AT("postar", "Postar oferta", "Cole um link e publique", "send"), admin() ? AT("radar", "Radar", pend ? pend + " achado(s) esperando" : "Nada esperando agora", "click", pend) : "",
-    AT("ofertas", "Minhas ofertas", "Fotos, links e esgotadas", "box"), admin() ? AT("cupons", "Cupons", "Cole e publique cupons", "tag") : "", admin() ? AT("site", "Site", "Modo de época e banner", "globe") : ""].join("");
-  return `<div class="boas"><div><h2>${saud}${nome1 ? ", <span>" + esc(nome1) + "</span>" : ""}</h2><p>Aqui está o que está rolando no PingPromo.</p></div></div>
-    <div class="atalhos">${atalhos}</div>
-    <div class="barra"><div class="seg">${[[1, "Hoje"], [7, "7 dias"], [14, "14 dias"], [30, "30 dias"]].map(([v, t]) => `<button data-a="per" data-v="${v}" class="${p === v ? "on" : ""}">${t}</button>`).join("")}</div>
+  return `<div class="barra"><div class="seg">${[[1, "Hoje"], [7, "7 dias"], [14, "14 dias"], [30, "30 dias"]].map(([v, t]) => `<button data-a="per" data-v="${v}" class="${p === v ? "on" : ""}">${t}</button>`).join("")}</div>
     <span class="meta">Os números abaixo valem para ${p === 1 ? "hoje" : "os últimos " + p + " dias"}.</span></div>
     ${linha(kp.length, kp.join(""))}
     ${linha(1, `<div class="card graf"><h3>Postagens (colunas) e cliques (linha) por dia</h3>${colunas(rot, pd, cd, "postagens", "cliques")}${semLog}</div>`)}
@@ -720,7 +779,8 @@ async function clique(e) {
     case "radign": return acaoRadar(d.k, "radar_ignorar");
     case "atualizar": await carregar(); desenhar(); return toast("Atualizado");
     case "salvasite": return salvaSite();
-    case "ir": aba = d.k; pagOf = 0; desenhar(); window.scrollTo(0, 0); return;
+    case "ir": return irPara(d.k);
+    case "mais": { const m = $("#mais"); if (m) m.classList.toggle("on"); return; }
     case "stmodo": { const h = $("#st-modo"); if (h) h.value = d.v; $$(".modo").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === d.v)); previaFaixa(); return; }
     case "conta": return modalConta();
     case "fechar": return fechaModal();
