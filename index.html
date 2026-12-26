@@ -507,6 +507,28 @@ body.buscando #hero,body.buscando .numeros,body.buscando #sec-lojas,body.buscand
   body.buscando .filtros.aberto{display:block;position:fixed;inset:0 0 0 auto;width:min(340px,88vw);max-height:none;top:0;border-radius:0;z-index:95;box-shadow:-20px 0 60px rgba(0,0,0,.5)}
   .filtros.aberto .topo-f{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
 }
+
+/* mesmo produto em várias lojas */
+.mais-lojas{position:absolute;left:10px;bottom:10px;z-index:3;background:rgba(27,11,63,.88);color:var(--lima);font:700 .72rem var(--titulo);padding:4px 10px;border-radius:999px;border:1px solid rgba(182,242,61,.4)}
+.apartir{display:block;width:100%;color:var(--suave);font-size:.72rem;font-weight:600;margin-bottom:-2px}
+.cmp-topo{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:30px 0 10px}
+.cmp-ord{display:flex;align-items:center;gap:8px;color:var(--suave);font-size:.86rem}
+.cmp-ord select{padding:8px 12px;border-radius:12px;border:1.5px solid var(--linha);background:var(--fundo2);color:var(--texto);font:inherit}
+.cmp{display:grid;gap:10px}
+.cmp-l{position:relative;display:grid;grid-template-columns:64px minmax(0,1fr) auto auto;align-items:center;gap:14px;background:var(--cartao);border:1.5px solid var(--linha);border-radius:18px;padding:14px 16px}
+.cmp-l.barato{border-color:#14b8a6}
+.cmp-l.aqui{box-shadow:inset 3px 0 0 var(--lima)}
+.cmp-l .tag{position:absolute;left:14px;top:-10px;background:#14b8a6;color:#fff;font:700 .7rem var(--titulo);padding:3px 10px;border-radius:999px}
+.cmp-f{width:64px;height:64px;border-radius:12px;background:#fff;overflow:hidden;display:grid;place-items:center}
+.cmp-f img{width:100%;height:100%;object-fit:contain}
+.cmp-p b{font:800 1.25rem var(--titulo)}
+.cmp-p small{color:var(--suave)}
+.cmp-p .parc{color:var(--suave);font-size:.82rem}
+.cmp-p .cupom{margin-top:6px;max-width:260px}
+.cmp-p .quando{display:block;font-size:.72rem;margin-top:4px}
+.cmp-loja{display:flex;align-items:center;gap:8px}
+.cmp-ir{background:var(--lima);color:var(--tinta);font-weight:800;padding:11px 22px;border-radius:12px;white-space:nowrap}
+@media (max-width:640px){.cmp-l{grid-template-columns:56px minmax(0,1fr);}.cmp-loja{grid-column:2}.cmp-ir{grid-column:1/-1;text-align:center}.cmp-f{width:56px;height:56px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}.rev{opacity:1;transform:none}}
 </style>
 </head>
@@ -860,9 +882,42 @@ async function ler() {
     const r = await fetch("./vitrine.json?t=" + Date.now(), { cache: "no-store" });
     lista = await r.json();
   }
-  return lista.map(o => { o.loja = CANON[semAcento(o.loja)] || o.loja; o.criado_em = o.criado_em || paraISO(o.timestamp); classificar(o); return o; });
+  return agrupar(lista.map(o => { o.loja = CANON[semAcento(o.loja)] || o.loja; o.criado_em = o.criado_em || paraISO(o.timestamp); classificar(o); return o; }));
 }
-const contagens = k => { const c = {}; ofertas.forEach(o => { if (o[k]) c[o[k]] = (c[o[k]] || 0) + 1; }); return c; };
+/* ---------- mesmo produto: junta anúncios repetidos e o mesmo item em lojas diferentes ---------- */
+const RUIDO = new Set("novo nova novos original originais oficial promocao promo oferta lacrado lacrada envio imediato pronta entrega frete gratis gratuito com sem de da do das dos para pra e em a o as os kit unidade unidades un brasil br".split(" "));
+function tokensProd(nome) { return semAcento(nome).replace(/(\d)[,.](\d)/g, "$1$2").replace(/[^a-z0-9]+/g, " ").split(" ").filter(w => w && !RUIDO.has(w) && !/^\d{1,3}$/.test(w) && (w.length > 1)); }
+const UNID = /^\d+(gb|tb|mb|mhz|ghz|hz|w|mah|mm|cm|m|v|a|pol|k|p|fps|ms|l|ml|kg|g)$/, GEN = /^(g?ddr\d|usb\d+|pc\d|wifi\d+e?|bt\d|\dg|lpddr\d+x?|gen\d|x\d|\d+bits?|\d+a\d+a|[abhxz]\d{3}[me]?|rtx\d+|gtx\d+|rx\d+|i\d|\d+x\d+|\d+p\d*|pcie\d)$/;
+const modelos = o => [...o._spec].filter(w => w.length >= 5 && /\d.*[a-z]|[a-z].*\d.*\d/.test(w) && !UNID.test(w) && !GEN.test(w));
+const caps = o => [...o._spec].filter(w => /^\d+(gb|tb)$/.test(w)).sort().join(",");
+function mesmoProduto(a, b) {
+  // mesmo código de modelo (ex.: 24ms500 e 24ms500-b) e mesma capacidade: é o mesmo produto, mesmo com títulos bem diferentes
+  const ma = modelos(a), mb = modelos(b);
+  if (ma.length && mb.length && caps(a) === caps(b) && ma.some(x => mb.some(y => x === y || (x.length >= 6 && y.startsWith(x)) || (y.length >= 6 && x.startsWith(y))))) {
+    let c = 0; a._tok.forEach(t => { if (b._tok.has(t)) c++; }); if (c / Math.min(a._tok.size, b._tok.size) >= 0.3) return true;
+  }
+  const ea = a._spec, eb = b._spec;
+  if (ea.size !== eb.size || [...ea].some(t => !eb.has(t))) return false; // modelo, capacidade, frequência... tudo igual
+  let comum = 0; a._tok.forEach(t => { if (b._tok.has(t)) comum++; });
+  const jac = comum / (a._tok.size + b._tok.size - comum || 1);
+  return ea.size ? jac >= 0.6 : jac >= 0.85;
+}
+function agrupar(lista) {
+  lista.forEach(o => { const t = tokensProd(o.nome || ""); o._tok = new Set(t); o._spec = new Set(t.filter(w => /[a-z]/.test(w) && /\d/.test(w))); });
+  const pai = lista.map((_, i) => i), acha = i => pai[i] === i ? i : (pai[i] = acha(pai[i]));
+  for (let i = 0; i < lista.length; i++) for (let j = i + 1; j < lista.length; j++) if (acha(i) !== acha(j) && mesmoProduto(lista[i], lista[j])) pai[acha(j)] = acha(i);
+  const grupos = {}; lista.forEach((o, i) => (grupos[acha(i)] ||= []).push(o));
+  const melhor = (a, b) => (a.preco == null) - (b.preco == null) || (a.preco ?? 0) - (b.preco ?? 0) || (b.nota || 0) - (a.nota || 0) || (b.vendas || 0) - (a.vendas || 0) || new Date(b.criado_em) - new Date(a.criado_em); // mesmo preço: melhor avaliado e mais vendido primeiro
+  Object.values(grupos).forEach(g => {
+    g.sort(melhor);
+    const porLoja = {}; g.forEach(o => { o._lojaRep = !porLoja[o.loja]; porLoja[o.loja] ||= o; o._rep = false; });
+    g[0]._rep = true;
+    const lojas = Object.values(porLoja).sort(melhor);
+    g.forEach(o => { o._grupo = lojas; });
+  });
+  return lista;
+}
+const contagens = k => { const c = {}; ofertas.filter(o => o._lojaRep).forEach(o => { if (o[k]) c[o[k]] = (c[o[k]] || 0) + 1; }); return c; };
 function cupons() {
   const m = new Map();
   ofertas.forEach(o => { if (!o.cupom) return; const k = o.loja + "|" + o.cupom; if (!m.has(k)) m.set(k, { loja: o.loja, codigo: o.cupom, itens: [] }); m.get(k).itens.push(o); });
@@ -935,7 +990,7 @@ const ehHoje = d => !!d && diaBR(d) === diaBR(Date.now());
 function heroLista() {
   // maiores descontos do dia (horário de Brasília); fixados no painel vêm primeiro; o banner tem tantos slides quanto houver (até o limite)
   const max = Math.min(12, Math.max(1, Number(CFG.heroMax) || 8)), per = CFG.heroPeriodo || "hoje";
-  const base = ofertas.filter(o => o.desconto > 0 && o.preco != null);
+  const base = ofertas.filter(o => o._rep && o.desconto > 0 && o.preco != null);
   const fix = (CFG.fixados || []).map(id => ofertas.find(o => chave(o) === String(id))).filter(Boolean).map(o => Object.assign(o, { _fixo: true }));
   const janela = { hoje: o => ehHoje(o.criado_em), "24h": o => Date.now() - new Date(o.criado_em) < 864e5, "3d": () => true }[per] || (o => ehHoje(o.criado_em));
   let l = base.filter(janela); if (!l.length) l = base.filter(o => Date.now() - new Date(o.criado_em) < 864e5); if (!l.length) l = base;
@@ -969,12 +1024,12 @@ function textoZap(o) { return encodeURIComponent(`${o.nome}\nPor ${reais(o.preco
 function card(o, i) {
   const m = marca(o.loja), k = chave(o), tem = o.preco_antigo && o.preco_antigo > o.preco, s = salvos.has(k);
   return `<article class="card" style="--i:${i};--cor:${m.cor}">
-    <div class="foto${seguro(o.imagem) ? "" : " quebrada"}${ehAmazon(o) ? " amz" : ""}">${foto(o)}<a class="abre" href="${hrefOferta(o)}" aria-label="Abrir oferta: ${esc(o.nome)}"></a>${o.desconto > 0 ? `<span class="desc">-${Math.round(o.desconto)}%</span>` : ""}<span class="loja">${esc(o.loja)}</span>
+    <div class="foto${seguro(o.imagem) ? "" : " quebrada"}${ehAmazon(o) ? " amz" : ""}">${foto(o)}<a class="abre" href="${hrefOferta(o)}" aria-label="Abrir oferta: ${esc(o.nome)}"></a>${o.desconto > 0 ? `<span class="desc">-${Math.round(o.desconto)}%</span>` : ""}<span class="loja">${esc(o.loja)}</span>${!lojaAtiva && o._grupo && o._grupo.length > 1 ? `<a class="mais-lojas" href="${hrefOferta(o)}">+${o._grupo.length - 1} ${o._grupo.length === 2 ? "loja" : "lojas"} · comparar</a>` : ""}
       <button class="coracao${s ? " on" : ""}" type="button" data-salvar="${esc(k)}" aria-pressed="${s}" aria-label="${s ? "Remover dos salvos" : "Salvar oferta"}">${coracaoSvg}</button></div>
     <div class="corpo">
       <div class="meta"><span class="ponto"></span>${ehNova(o) ? "Nova · " : ""}${ha(o.criado_em)}</div>
       <h2><a href="${hrefOferta(o)}">${esc(o.nome)}</a></h2>
-      <div class="preco">${tem ? `<s>${reais(o.preco_antigo)}</s>` : ""}<b class="${o.preco == null && ehAmazon(o) ? "amz-p" : ""}">${precoDe(o)}</b>${tem ? `<span class="econ">-${reais(o.preco_antigo - o.preco)}</span>` : ""}</div>
+      <div class="preco">${tem ? `<s>${reais(o.preco_antigo)}</s>` : ""}${!lojaAtiva && o._grupo && o._grupo.length > 1 && o.preco != null ? `<small class="apartir">a partir de</small>` : ""}<b class="${o.preco == null && ehAmazon(o) ? "amz-p" : ""}">${precoDe(o)}</b>${tem ? `<span class="econ">-${reais(o.preco_antigo - o.preco)}</span>` : ""}</div>
       ${o.parcelamento ? `<div class="parc">${esc(o.parcelamento)}</div>` : ""}
       ${o.cupom ? `<button class="cupom" type="button" data-cupom="${esc(o.cupom)}"><span>Cupom <code>${esc(o.cupom)}</code></span><small>copiar</small></button>` : ""}
       <div class="acoes"><a class="cta" href="${esc(seguro(o.link))}" target="_blank" rel="noopener noreferrer">Ver promoção</a>
@@ -983,7 +1038,7 @@ function card(o, i) {
 }
 function filtrar() {
   const nq = semAcento(q.trim());
-  const l = ofertas.filter(o => (!nq || semAcento(o.nome + " " + o.loja + " " + o._cat + " " + o._sub).includes(nq)) && (!catAtiva || o._cat === catAtiva) && (!subAtiva || o._sub === subAtiva) && (!lojaAtiva || o.loja === lojaAtiva) && (!soCupom || o.cupom) && (!cupomFiltro || o.cupom === cupomFiltro) && (!soSalvos || salvos.has(chave(o))) && (precoMin == null || (o.preco != null && o.preco >= precoMin)) && (precoMax == null || (o.preco != null && o.preco <= precoMax)) && (!descMin || (o.desconto || 0) >= descMin) && (!soHoje || ehHoje(o.criado_em)));
+  const l = ofertas.filter(o => (lojaAtiva ? o._lojaRep : o._rep)).filter(o => (!nq || semAcento(o.nome + " " + o.loja + " " + o._cat + " " + o._sub).includes(nq)) && (!catAtiva || o._cat === catAtiva) && (!subAtiva || o._sub === subAtiva) && (!lojaAtiva || o.loja === lojaAtiva) && (!soCupom || o.cupom) && (!cupomFiltro || o.cupom === cupomFiltro) && (!soSalvos || salvos.has(chave(o))) && (precoMin == null || (o.preco != null && o.preco >= precoMin)) && (precoMax == null || (o.preco != null && o.preco <= precoMax)) && (!descMin || (o.desconto || 0) >= descMin) && (!soHoje || ehHoje(o.criado_em)));
   const por = { recentes: (a, b) => new Date(b.criado_em) - new Date(a.criado_em), desconto: (a, b) => (b.desconto || 0) - (a.desconto || 0), menor: (a, b) => a.preco - b.preco, maior: (a, b) => b.preco - a.preco }[ordem];
   return l.sort(por);
 }
@@ -1028,7 +1083,7 @@ function renderOfertas() {
 function buscando() { return rotaAtual === "ofertas" && !!(q.trim() || lojaAtiva || catAtiva || cupomFiltro || precoMin != null || precoMax != null || descMin || soHoje || soCupom); }
 function renderFiltros() {
   const ativo = buscando(); document.body.classList.toggle("buscando", ativo); if (!ativo) { $("filtros").classList.remove("aberto"); return; }
-  const nq = semAcento(q.trim()), base = ofertas.filter(o => !nq || semAcento(o.nome + " " + o.loja + " " + o._cat + " " + o._sub).includes(nq));
+  const nq = semAcento(q.trim()), base = ofertas.filter(o => o._lojaRep).filter(o => !nq || semAcento(o.nome + " " + o.loja + " " + o._cat + " " + o._sub).includes(nq));
   const conta = k => { const c = {}; base.forEach(o => { if (o[k]) c[o[k]] = (c[o[k]] || 0) + 1; }); return Object.entries(c).sort((a, b) => b[1] - a[1]); };
   const op = (attrs, on, rot, n) => `<button class="op" type="button" ${attrs} aria-pressed="${on}">${rot}${n != null ? `<small>${n}</small>` : ""}</button>`;
   const rapP = [[null, 100], [null, 300], [null, 1000], [1000, null]];
@@ -1090,7 +1145,7 @@ function renderOferta(id) {
   }
   document.title = o.nome.slice(0, 70) + " · PingPromo";
   const m = marca(o.loja), k = chave(o), s = salvos.has(k), tem = o.preco_antigo && o.preco_antigo > o.preco, u = seguro(o.imagem);
-  const rel = ofertas.filter(x => chave(x) !== k && x._cat === o._cat).sort((a, b) => (b._sub === o._sub) - (a._sub === o._sub) || (b.desconto || 0) - (a.desconto || 0)).slice(0, 4);
+  const rel = ofertas.filter(x => x._rep && !(o._grupo || []).includes(x) && chave(x) !== k && x._cat === o._cat).sort((a, b) => (b._sub === o._sub) - (a._sub === o._sub) || (b.desconto || 0) - (a.desconto || 0)).slice(0, 4);
   const linhas = [
     ["Loja", `${esc(o.loja)}${m.dom ? " · " + m.dom : ""}`],
     ["Categoria", `<button type="button" data-cat="${esc(o._cat)}" data-sub="">${esc(o._cat)}</button>${o._sub ? ` › <button type="button" data-cat="${esc(o._cat)}" data-sub="${esc(o._sub)}">${esc(o._sub)}</button>` : ""}`],
@@ -1121,6 +1176,9 @@ function renderOferta(id) {
         <p class="aviso-p">Preço e estoque podem mudar a qualquer momento. Confira o valor final na página da loja.</p>
       </div>
     </div>
+    ${o._grupo && o._grupo.length > 1 ? `<div class="cmp-topo"><h2 class="t" style="font-family:var(--titulo);font-size:1.4rem">Compare em ${o._grupo.length} lojas</h2>
+      <label class="cmp-ord">Ordenar por <select id="cmp-ord"><option value="preco">Menor preço</option><option value="desconto">Maior desconto</option><option value="recente">Mais recente</option><option value="cupom">Com cupom primeiro</option><option value="parcela">Parcelado primeiro</option></select></label></div>
+      <div class="cmp" id="cmp" data-k="${esc(k)}">${htmlComparar(o, "preco")}</div>` : ""}
     <h2 class="t" style="font-family:var(--titulo);font-size:1.4rem;margin:30px 0 10px">Histórico de preços</h2>
     <div class="hist" id="hist-box"><div class="hist-graf"><p class="nota-p">Carregando histórico…</p></div></div>
     ${fichaHtml(o)}
@@ -1131,6 +1189,19 @@ function renderOferta(id) {
   carregaHist(o);
 }
 
+
+function htmlComparar(o, ord) {
+  const k = chave(o), menor = Math.min(...o._grupo.filter(x => x.preco != null).map(x => x.preco));
+  const fs = { preco: (a, b) => (a.preco == null) - (b.preco == null) || a.preco - b.preco || (b.nota || 0) - (a.nota || 0) || (b.vendas || 0) - (a.vendas || 0), desconto: (a, b) => (b.desconto || 0) - (a.desconto || 0), recente: (a, b) => new Date(b.criado_em) - new Date(a.criado_em),
+    cupom: (a, b) => !!b.cupom - !!a.cupom || a.preco - b.preco, parcela: (a, b) => !!b.parcelamento - !!a.parcelamento || a.preco - b.preco };
+  return [...o._grupo].sort(fs[ord] || fs.preco).map(x => { const u = seguro(x.imagem), barato = x.preco != null && x.preco === menor;
+    return `<div class="cmp-l${barato ? " barato" : ""}${chave(x) === k ? " aqui" : ""}">${barato ? `<span class="tag">Menor preço</span>` : ""}
+      <a class="cmp-f" href="${hrefOferta(x)}">${u ? `<img src="${esc(u)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}</a>
+      <div class="cmp-p"><b>${precoDe(x)}</b>${x.preco != null ? ` <small>à vista</small>` : ""}${x.parcelamento ? `<div class="parc">${esc(x.parcelamento)}</div>` : ""}${x.cupom ? `<button class="cupom" type="button" data-cupom="${esc(x.cupom)}"><span>Cupom <code>${esc(x.cupom)}</code></span><small>copiar</small></button>` : ""}<small class="quando">${x.nota ? "★ " + (x.nota / 20).toFixed(1).replace(".", ",") + " · " : ""}${x.vendas ? Number(x.vendas).toLocaleString("pt-BR") + " vendidos · " : ""}${ha(x.criado_em)}</small></div>
+      <div class="cmp-loja">${bol(x.loja)}<b>${esc(x.loja)}</b></div>
+      <a class="cmp-ir" href="${esc(seguro(x.link))}" target="_blank" rel="noopener noreferrer">Ir à loja</a></div>`; }).join("");
+}
+document.addEventListener("change", e => { if (e.target.id !== "cmp-ord") return; const box = $("cmp"), o = ofertas.find(x => chave(x) === box.dataset.k); if (o) box.innerHTML = htmlComparar(o, e.target.value); });
 
 /* ---------- ficha tecnica (lida do titulo do anuncio) ---------- */
 const MARCAS_PROD = ["Acer","Samsung","Xiaomi","Apple","Kingston","Corsair","Redragon","Logitech","Razer","HyperX","AMD","Intel","NVIDIA","Asus","Gigabyte","MSI","Zotac","Galax","PNY","Lenovo","Dell","HP","LG","AOC","Philips","TP-Link","Baseus","Ugreen","Anker","JBL","Sony","Motorola","Semp","TCL","Gamemax","Pichau","Mancer","Husky","Fifine","Western Digital","Seagate","Crucial","Lexar","Colorful","Maxsun","Juhor","Haylou","Amazon","Rise Mode","Ajazz","Smailwolf","Mchose","Hinode","Havit","Multilaser","Positivo","Nintendo","Microsoft","Realme","Poco","Tecno","Oppo"];
@@ -1311,7 +1382,7 @@ function fecharSug() { $("sug").hidden = true; sugIdx = -1; }
 function montarSug() {
   const nq = semAcento(q.trim()); if (nq.length < 2) return fecharSug();
   const termos = nq.split(/\s+/).filter(Boolean), bate = t => { const ps = t.split(/[^a-z0-9]+/); return termos.every(w => ps.some(x => x.startsWith(w))); };
-  const prods = ofertas.filter(o => bate(semAcento(o.nome + " " + o.loja))).sort((a, b) => (b.desconto || 0) - (a.desconto || 0)).slice(0, 6);
+  const prods = ofertas.filter(o => o._rep && bate(semAcento(o.nome + " " + o.loja))).sort((a, b) => (b.desconto || 0) - (a.desconto || 0)).slice(0, 6);
   const cats = [...new Set(ofertas.filter(o => bate(semAcento(o._cat + " " + o._sub))).map(o => o._sub ? o._cat + "|" + o._sub : o._cat + "|"))].slice(0, 3);
   const lojas = lojasLista().filter(([l]) => bate(semAcento(l))).slice(0, 3);
   if (!prods.length && !cats.length && !lojas.length) { $("sug").innerHTML = `<h4>Nada com "${esc(q.trim())}" agora</h4><button type="button" data-abrir-alertas>Criar alerta para quando aparecer</button>`; $("sug").hidden = false; return; }
