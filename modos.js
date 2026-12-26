@@ -26,7 +26,7 @@
       janela: a => [D(a, 11, 7), D(a, 11, 11)] },
     { id: "black-friday", nome: "Black Friday", faixa: "🖤 Black Friday PingPromo: só desconto de verdade, com histórico de preço", cor: "#b6f23d", cor2: "#111111", deco: ["🖤", "💸"], efeito: "sobe", escuro: true,
       janela: a => { const b = blackFriday(a); return [D(a, 11, 12), somaDias(b, 3)]; } }, // vai até a Cyber Monday
-    { id: "natal", nome: "Especial Natal", faixa: "🎄 Natal PingPromo: presentes com os menores preços", cor: "#ef4444", cor2: "#22c55e", deco: ["❄", "❅", "❆"], efeito: "neve",
+    { id: "natal", nome: "Especial Natal", faixa: "Natal PingPromo: presentes com os menores preços", cor: "#ef4444", cor2: "#22c55e", deco: ["❄", "❅", "❆"], efeito: "neve",
       janela: a => [D(a, 12, 1), D(a, 12, 25)] },
     { id: "ano-novo", nome: "Especial Ano Novo", faixa: "🎆 Ano novo, preço novo: comece o ano economizando", cor: "#ffd23f", cor2: "#ffffff", deco: ["✨", "🎆", "🥂"], efeito: "sobe",
       janela: a => [D(a, 12, 26), D(a + 1, 1, 6)] },

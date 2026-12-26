@@ -201,7 +201,7 @@ a.slide{color:inherit;text-decoration:none;cursor:pointer}
 .rev{opacity:0;transform:translateY(22px);transition:opacity .6s,transform .6s cubic-bezier(.2,.9,.3,1)}
 .rev.on{opacity:1;transform:none}
 
-.marcas{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}
+.marcas{display:grid;grid-template-columns:repeat(var(--n,6),minmax(0,1fr));gap:12px}
 .marca{position:relative;overflow:hidden;border:0;border-radius:18px;padding:16px;text-align:left;min-height:96px;display:flex;flex-direction:column;justify-content:space-between;background:var(--cor);color:var(--txt,#fff);transition:transform .25s cubic-bezier(.3,1.5,.5,1),box-shadow .25s,opacity .25s}
 .marca::before{content:"";position:absolute;inset:0;background:linear-gradient(135deg,rgba(255,255,255,.28),transparent 55%)}
 .marca::after{content:"";position:absolute;width:120px;height:120px;border-radius:50%;right:-30px;bottom:-50px;background:rgba(255,255,255,.18);transition:transform .4s}
@@ -400,7 +400,7 @@ footer a:hover{color:var(--lima)}
   .nav{display:none}.menu-btn{display:grid}.subnav{display:none}
   .grade{grid-template-columns:repeat(3,minmax(0,1fr))}
   .slide{padding:26px 70px 54px}.pontos{left:70px}
-  .marcas{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .marcas{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
   .det{grid-template-columns:1fr}.det-img{position:static;max-width:520px;margin:0 auto;width:100%}
 }
 @media (max-width:760px){
@@ -419,7 +419,7 @@ footer a:hover{color:var(--lima)}
   .cupom{flex-direction:column;align-items:flex-start;gap:2px}
   .cta{padding:10px;font-size:.85rem}.zap-b{width:40px}
   .grade.lista{grid-template-columns:1fr}.grade.lista .foto{width:120px}.grade.lista .acoes{max-width:none}
-  .marcas{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .marcas{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}
   .painel-drop{min-width:0}
   .tool-l{gap:8px}.ferr{flex-wrap:wrap}.abas{overflow-x:auto;max-width:100%;scrollbar-width:none}
   .cup .lado{width:84px}
@@ -454,17 +454,21 @@ footer a:hover{color:var(--lima)}
 .bolinha.ic{background:#fff;overflow:hidden;padding:0}
 .bolinha.ic img{width:100%;height:100%;object-fit:cover;display:block}
 /* modos de época */
-#faixa-modo{display:flex;align-items:center;justify-content:center;gap:10px;padding:7px 14px;font:700 .86rem var(--titulo);text-align:center;color:var(--tinta);background:linear-gradient(90deg,var(--modo,#b6f23d),var(--modo2,#ffd23f));}
+#faixa-modo{position:relative;display:flex;align-items:center;justify-content:center;gap:10px;padding:8px 16px;font:600 .84rem var(--titulo);letter-spacing:.01em;color:var(--texto);background:linear-gradient(90deg,rgba(0,0,0,.35),color-mix(in srgb,var(--modo,#b6f23d) 18%,#120828),rgba(0,0,0,.35));border-bottom:1px solid color-mix(in srgb,var(--modo,#b6f23d) 35%,transparent)}
+#faixa-modo::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:linear-gradient(90deg,transparent,var(--modo),var(--modo2),var(--modo),transparent);background-size:200% 100%;animation:faixaBrilho 6s linear infinite;opacity:.9}
+#faixa-modo svg{width:16px;height:16px;flex:none;color:var(--modo)}
+#faixa-modo b{color:var(--modo);font-weight:800}
 #faixa-modo[hidden]{display:none}
-html[data-modo] .hero .selo{background:color-mix(in srgb,var(--modo) 30%,transparent);border-color:var(--modo)}
-html[data-modo] .hero .grande{color:var(--modo)}
-html[data-modo] .barra-prog i{background:var(--modo)}
+@keyframes faixaBrilho{to{background-position:-200% 0}}
+html[data-modo] .hero{border-color:color-mix(in srgb,var(--modo) 45%,var(--linha));box-shadow:0 0 0 1px color-mix(in srgb,var(--modo) 12%,transparent),0 30px 80px -30px color-mix(in srgb,var(--modo) 55%,transparent)}
+html[data-modo] .hero::before{content:"";position:absolute;inset:0;background:radial-gradient(600px 300px at 18% 0%,color-mix(in srgb,var(--modo) 22%,transparent),transparent 70%),radial-gradient(500px 280px at 100% 100%,color-mix(in srgb,var(--modo2) 14%,transparent),transparent 70%);pointer-events:none;z-index:0}
+html[data-modo] .slide{z-index:1}
+html[data-modo] .hero .selo{background:color-mix(in srgb,var(--modo) 16%,rgba(0,0,0,.25));border:1px solid color-mix(in srgb,var(--modo) 45%,transparent);color:var(--texto)}
+html[data-modo] .hero .selo .vivo{background:var(--modo);box-shadow:none}
+html[data-modo] .barra-prog i{background:linear-gradient(90deg,var(--modo),var(--modo2))}
 html[data-escuro] body{background:#07050c}
-.deco{position:fixed;inset:0;pointer-events:none;z-index:5;overflow:hidden}
-.deco i{position:absolute;top:-40px;font-style:normal;opacity:.75;animation:decoCai linear infinite}
-.deco.sobe i{top:auto;bottom:-40px;animation-name:decoSobe}
-@keyframes decoCai{to{transform:translate3d(var(--dx,20px),110vh,0) rotate(220deg)}}
-@keyframes decoSobe{0%{opacity:0}15%{opacity:.8}to{transform:translate3d(var(--dx,20px),-110vh,0);opacity:0}}
+#hero-fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
+.deco{display:none}
 /* busca: sugestões */
 .sug{position:absolute;left:0;right:0;top:calc(100% + 6px);background:var(--fundo2);border:1.5px solid var(--linha);border-radius:18px;box-shadow:0 24px 60px rgba(0,0,0,.45);padding:8px;z-index:70;max-height:min(70vh,520px);overflow:auto}
 .sug[hidden]{display:none}
@@ -1098,6 +1102,7 @@ function renderFiltros() {
     <button class="limpa" type="button" data-limpar>Limpar filtros</button>`;
 }
 function renderMarcas() {
+  $("marcas").style.setProperty("--n", Math.max(1, lojasLista().length));
   $("marcas").innerHTML = lojasLista().map(([l, n]) => { const m = marca(l);
     return `<button class="marca${n ? "" : " vazia"}${temLogo(l) ? " comlogo" : ""}" type="button" data-loja="${esc(l)}" style="--cor:${m.cor};${m.txt ? "--txt:" + m.txt : ""}${temLogo(l) ? ";--fl:" + fundoLogo(l) : ""}" aria-label="Ver ofertas de ${esc(l)}"><span class="nome">${logoLoja(l)}</span><small>${n ? n + (n === 1 ? " oferta" : " ofertas") : "sem ofertas agora"}</small></button>`; }).join("");
 }
@@ -1407,6 +1412,50 @@ async function lerConfig() {
   try { const r = await fetch(REST + "/site_config?select=dados&id=eq.1", { headers: { apikey: CHAVE_PUBLICA }, cache: "no-store" }); if (r.ok) { const l = await r.json(); CFG = (l[0] && l[0].dados) || {}; } } catch (_) { CFG = {}; }
   aplicarConfig();
 }
+const ICO_MODO = {
+  natal: '<path d="M12 2l3 5h-2l3 5h-2l4 6H6l4-6H8l3-5H9z"/><path d="M12 18v4"/>',
+  "ano-novo": '<path d="M12 2v4M12 18v4M2 12h4M18 12h4M5 5l2.5 2.5M16.5 16.5L19 19M5 19l2.5-2.5M16.5 7.5L19 5"/><circle cx="12" cy="12" r="2.5"/>',
+  carnaval: '<path d="M3 8c3-2 6-2 9 0 3-2 6-2 9 0-1 6-4 9-9 9S4 14 3 8z"/><circle cx="8" cy="10" r="1"/><circle cx="16" cy="10" r="1"/>',
+  pascoa: '<path d="M12 3c4 0 7 6 7 11a7 7 0 0 1-14 0c0-5 3-11 7-11z"/><path d="M6 13l3-2 3 2 3-2 3 2"/>',
+  maes: '<path d="M12 21s-7-4.5-9-9a5 5 0 0 1 9-3 5 5 0 0 1 9 3c-2 4.5-9 9-9 9z"/>',
+  namorados: '<path d="M12 21s-7-4.5-9-9a5 5 0 0 1 9-3 5 5 0 0 1 9 3c-2 4.5-9 9-9 9z"/>',
+  pais: '<path d="M8 3l4 3 4-3 3 4-3 2v12H8V9L5 7z"/>',
+  criancas: '<circle cx="12" cy="9" r="5"/><path d="M12 14v8M9 18h6"/>',
+  "11-11": '<path d="M6 6h15l-1.5 9h-12zM6 6L5 2H2"/><circle cx="9" cy="20" r="1"/><circle cx="18" cy="20" r="1"/>',
+  "black-friday": '<path d="M20 12l-8 8-9-9V3h8z"/><circle cx="7.5" cy="7.5" r="1.5"/>',
+  consumidor: '<path d="M20 12l-8 8-9-9V3h8z"/><circle cx="7.5" cy="7.5" r="1.5"/>',
+  "volta-aulas": '<path d="M4 19V5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2zM8 7h6"/>'
+};
+let fxRaf = 0;
+function efeitoHero(m) {
+  cancelAnimationFrame(fxRaf); let cv = $("hero-fx");
+  if (!m || CFG.efeitos === false || reduz) { if (cv) cv.remove(); return; }
+  if (!cv) { cv = document.createElement("canvas"); cv.id = "hero-fx"; $("hero").appendChild(cv); }
+  const ctx = cv.getContext("2d"), dpr = Math.min(2, devicePixelRatio || 1);
+  const tam = () => { cv.width = cv.clientWidth * dpr; cv.height = cv.clientHeight * dpr; };
+  tam(); addEventListener("resize", tam);
+  const tipo = { natal: "neve", "ano-novo": "brilho", carnaval: "confete", maes: "coracao", namorados: "coracao", "black-friday": "brilho" }[m.id] || "brilho";
+  const cores = [m.cor, m.cor2, "#ffffff"], N = tipo === "neve" ? 70 : tipo === "confete" ? 45 : 28;
+  const ps = Array.from({ length: N }, () => ({ x: Math.random(), y: Math.random(), r: Math.random(), v: .2 + Math.random() * .8, f: Math.random() * 6.28, c: cores[Math.floor(Math.random() * cores.length)] }));
+  const coracao = (x, y, s) => { ctx.beginPath(); ctx.moveTo(x, y + s * .3); ctx.bezierCurveTo(x, y, x - s * .5, y, x - s * .5, y + s * .3); ctx.bezierCurveTo(x - s * .5, y + s * .6, x, y + s * .8, x, y + s); ctx.bezierCurveTo(x, y + s * .8, x + s * .5, y + s * .6, x + s * .5, y + s * .3); ctx.bezierCurveTo(x + s * .5, y, x, y, x, y + s * .3); ctx.fill(); };
+  let t0 = performance.now();
+  (function quadro(t) {
+    const dt = Math.min(50, t - t0) / 16; t0 = t; const W = cv.width, H = cv.height; ctx.clearRect(0, 0, W, H);
+    for (const p of ps) {
+      p.f += .03 * dt;
+      if (tipo === "neve") { p.y += .0016 * p.v * dt; p.x += Math.sin(p.f) * .0004 * dt; if (p.y > 1.02) { p.y = -.02; p.x = Math.random(); }
+        ctx.globalAlpha = .25 + p.r * .55; ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(p.x * W, p.y * H, (1 + p.r * 2.4) * dpr, 0, 6.28); ctx.fill(); }
+      else if (tipo === "confete") { p.y += .002 * p.v * dt; if (p.y > 1.02) { p.y = -.02; p.x = Math.random(); }
+        ctx.save(); ctx.globalAlpha = .7; ctx.fillStyle = p.c; ctx.translate(p.x * W, p.y * H); ctx.rotate(p.f); ctx.fillRect(-3 * dpr, -1.5 * dpr, 6 * dpr * (.5 + Math.abs(Math.sin(p.f))), 3 * dpr); ctx.restore(); }
+      else if (tipo === "coracao") { p.y -= .0012 * p.v * dt; p.x += Math.sin(p.f) * .0003 * dt; if (p.y < -.05) { p.y = 1.05; p.x = Math.random(); }
+        ctx.globalAlpha = .18 + p.r * .35; ctx.fillStyle = p.c; coracao(p.x * W, p.y * H, (8 + p.r * 10) * dpr); }
+      else { const a = Math.max(0, Math.sin(p.f * (.6 + p.r))); if (a < .02 && Math.random() < .02) { p.x = Math.random(); p.y = Math.random(); }
+        const r = (1.5 + p.r * 3) * dpr * a, x = p.x * W, y = p.y * H; ctx.globalAlpha = .85 * a; ctx.fillStyle = p.c;
+        ctx.beginPath(); ctx.moveTo(x, y - r * 2.2); ctx.quadraticCurveTo(x, y, x + r * 2.2, y); ctx.quadraticCurveTo(x, y, x, y + r * 2.2); ctx.quadraticCurveTo(x, y, x - r * 2.2, y); ctx.quadraticCurveTo(x, y, x, y - r * 2.2); ctx.fill(); }
+    }
+    ctx.globalAlpha = 1; fxRaf = requestAnimationFrame(quadro);
+  })(t0);
+}
 function aplicarConfig() {
   const L = CFG.links || {};
   for (const k of ["wa", "tg", "dc"]) if (L[k]) LINKS[k] = L[k];
@@ -1416,15 +1465,12 @@ function aplicarConfig() {
   const html = document.documentElement;
   if (MODO) { html.dataset.modo = MODO.id; html.style.setProperty("--modo", MODO.cor); html.style.setProperty("--modo2", MODO.cor2); if (MODO.escuro) html.dataset.escuro = "1"; else delete html.dataset.escuro; }
   else { delete html.dataset.modo; delete html.dataset.escuro; }
-  const faixa = (CFG.faixa || "").trim() || (MODO ? MODO.faixa : "");
-  $("faixa-modo").textContent = faixa; $("faixa-modo").hidden = !faixa || CFG.faixaOff === true;
-  const d = $("deco"); d.innerHTML = ""; d.className = "deco";
-  if (MODO && CFG.efeitos !== false && !reduz) {
-    d.classList.toggle("sobe", MODO.efeito === "sobe");
-    const n = MODO.efeito === "neve" ? 22 : 12;
-    for (let i = 0; i < n; i++) { const el = document.createElement("i"); el.textContent = MODO.deco[i % MODO.deco.length];
-      el.style.cssText = `left:${(i * 97) % 100}%;font-size:${12 + (i * 7) % 16}px;animation-duration:${9 + (i * 3) % 9}s;animation-delay:-${(i * 1.7) % 12}s;--dx:${((i % 5) - 2) * 25}px${MODO.efeito === "neve" ? ";color:#fff" : ""}`; d.appendChild(el); }
-  }
+  const faixa = ((CFG.faixa || "").trim() || (MODO ? MODO.faixa : "")).replace(/^[^\p{L}\p{N}]+/u, "");
+  const ico = MODO && ICO_MODO[MODO.id] ? `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICO_MODO[MODO.id]}</svg>` : "";
+  const [t1, ...t2] = faixa.split(":");
+  $("faixa-modo").innerHTML = faixa ? `${ico}<span>${t2.length ? `<b>${esc(t1)}</b>:${esc(t2.join(":"))}` : esc(faixa)}</span>` : "";
+  $("faixa-modo").hidden = !faixa || CFG.faixaOff === true;
+  efeitoHero(MODO);
   medirTopo();
 }
 
