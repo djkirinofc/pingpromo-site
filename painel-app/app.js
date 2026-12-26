@@ -10,7 +10,7 @@ const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const brl = n => n == null || n === "" ? "" : Number(n).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-const VERSAO = "30"; // sobe junto com painel-app/versao.json a cada publicação
+const VERSAO = "31"; // sobe junto com painel-app/versao.json a cada publicação
 document.querySelectorAll('link[href*="painel-app/app.css"]').forEach(l => { l.href = l.href.split("?")[0] + "?v=" + VERSAO; }); // estilo novo sem precisar de Ctrl+F5
 /* aviso de atualização: avisa quando o site já publicou uma versão mais nova que a que está aberta */
 (function avisoVersao() {
@@ -224,7 +224,7 @@ async function tick() {
   if (aba === "timeline") { pintaFeed(antes); }
   else if (aba === "inicio" || aba === "resumo" || aba === "ofertas" || aba === "links") { if (!document.activeElement || !/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) desenhar(); }
   else if (aba === "radar") { if (!document.activeElement || !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) desenhar(); }
-  else if (aba === "bot") { const e = $("#audit"); if (e) e.innerHTML = htmlAudit(); const s = $("#botstat"); if (s) s.innerHTML = htmlBotStat(); }
+  else if (aba === "bot") { if (!document.activeElement || document.activeElement.id !== "bw") desenhar(); }
   else if (aba === "postar") { const e = $("#meus"); if (e) e.innerHTML = htmlMeus(); }
 }
 
@@ -372,7 +372,6 @@ function filtrar() {
 function barraFiltros(ordem) {
   const lojas = [...new Set(ofertas.map(o => o.loja).filter(Boolean))].sort();
   return `<div class="barra"><input type="search" id="fb" placeholder="Buscar por nome ou loja" value="${esc(filtro.busca)}">
-    <select id="fs"><option value="">Todos os status</option><option value="ativa" ${filtro.status === "ativa" ? "selected" : ""}>No ar</option><option value="esgotada" ${filtro.status === "esgotada" ? "selected" : ""}>Esgotadas</option><option value="golpe" ${filtro.status === "golpe" ? "selected" : ""}>Golpes</option></select>
     <select id="fl"><option value="">Todas as lojas</option>${lojas.map(l => `<option ${filtro.loja === l ? "selected" : ""}>${esc(l)}</option>`).join("")}</select>
     ${admin() ? `<select id="fp"><option value="">Todas as pessoas</option>${[...new Set(ofertas.flatMap(pessoasDe))].map(p => `<option value="${esc(p)}" ${filtro.pessoa === p ? "selected" : ""}>${esc(nomeDe(p))}</option>`).join("")}</select>` : ""}
     ${ordem ? `<select id="fo"><option value="recentes">Mais recentes</option><option value="cliques" ${filtro.ordem === "cliques" ? "selected" : ""}>Mais cliques</option><option value="menor" ${filtro.ordem === "menor" ? "selected" : ""}>Menor preço</option><option value="desconto" ${filtro.ordem === "desconto" ? "selected" : ""}>Maior desconto</option></select><button class="btn" data-a="csv">Baixar CSV</button>` : ""}</div>`;
@@ -425,12 +424,23 @@ function pintaFeed(antes) {
 function htmlOfertas() {
   const todas = filtrar(), P = 30, paginas = Math.max(1, Math.ceil(todas.length / P)); pagOf = Math.min(pagOf, paginas - 1);
   const v = todas.slice(pagOf * P, pagOf * P + P);
-  return `${barraFiltros(true)}<div class="galeria">${v.map(o => { const cl = cliquesDe(o); return `<div class="card of"><div class="foto" style="${o.imagem ? `background-image:url('${esc(o.imagem)}')` : ""}">${o.imagem ? "" : "sem foto"}${logo(o.loja)}${chipStatus(o)}</div>
-    <div class="corpo2"><div class="meta">${dataCurta(o.criado_em)} ${hora(o.criado_em)}${admin() ? " · " + esc(pessoasDe(o).map(nomeDe).join(", ")) : ""}</div><h4 title="${esc(o.nome)}">${esc(o.nome)}</h4>
-    <div class="pr">${brl(o.preco)}${o.preco_antigo ? `<s>${brl(o.preco_antigo)}</s>` : ""}</div><div>${chipsRedes(o)}<span class="chip">${cl} cliques</span></div><div class="acoes">${botoesOferta(o)}</div></div></div>`; }).join("") || '<div class="card vazio" style="grid-column:1/-1">Nenhuma oferta com esse filtro.</div>'}</div>
-    <div class="pag"><button class="btn" data-a="ant" ${pagOf === 0 ? "disabled" : ""}>Anterior</button><span>Página ${pagOf + 1} de ${paginas} · ${todas.length} ofertas</span><button class="btn" data-a="prox" ${pagOf >= paginas - 1 ? "disabled" : ""}>Próxima</button></div>`;
+  const n = st => ofertas.filter(o => st === "golpe" ? o.motivo === "golpe" : st === "esgotada" ? o.status === "esgotada" && o.motivo !== "golpe" : o.status === "ativa").length;
+  const abas = [["", "Todas", ofertas.length], ["ativa", "No ar", n("ativa")], ["esgotada", "Esgotadas", n("esgotada")], ["golpe", "Golpe", n("golpe")]];
+  return `<div class="abas-st">${abas.map(([v2, t, q]) => `<button data-a="fstatus" data-v="${v2}" class="${(filtro.status || "") === v2 ? "on" : ""}">${t}<em>${q}</em></button>`).join("")}</div>
+    ${barraFiltros(true)}
+    <div class="galeria2">${v.map(o => { const cl = cliquesDe(o), fimO = o.status === "esgotada", golpe = o.motivo === "golpe", link = (o.links_curtos || [])[0];
+      const desc = o.preco_antigo && o.preco ? Math.round((1 - o.preco / o.preco_antigo) * 100) : 0;
+      return `<article class="ofc ${fimO ? "fim" : ""} ${golpe ? "golpe" : ""}">
+        <div class="ofc-foto">${o.imagem ? `<img src="${esc(o.imagem)}" alt="" loading="lazy">` : '<span class="sf">sem foto</span>'}<span class="ofc-loja">${logo(o.loja)}</span>${desc > 0 ? `<span class="ofc-desc">-${desc}%</span>` : ""}<span class="ofc-st ${golpe ? "golpe" : fimO ? "fim" : "ok"}">${golpe ? "Golpe" : fimO ? "Esgotou" : "No ar"}</span></div>
+        <div class="ofc-c"><h4 title="${esc(o.nome)}">${esc(o.nome)}</h4>
+          <div class="ofc-p"><b>${brl(o.preco) || "—"}</b>${o.preco_antigo ? `<s>${brl(o.preco_antigo)}</s>` : ""}</div>
+          <div class="ofc-m"><span>${ic("clock")} ${rel(o.criado_em)}</span><span>${ic("click")} ${cl}</span>${admin() ? `<span title="Quem postou">${ic("user")} ${esc(pessoasDe(o).map(nomeDe).join(", ").split(" ")[0])}</span>` : ""}</div>
+          <div class="ofc-a">${fimO ? `<button class="btn lima peq" data-a="repostar" data-i="${esc(o.id)}">Postar de novo</button>${admin() ? `<button class="btn peq" data-a="reativar" data-i="${esc(o.id)}">Reativar</button>` : ""}`
+            : `<button class="btn peq amar" data-a="esgotar" data-i="${esc(o.id)}">Esgotou</button>${link ? `<button class="btn peq" data-a="copiar" data-s="${esc(link.slug)}">${ic("link")} Copiar</button>` : ""}`}
+            <details class="mais-of"><summary class="btn peq" aria-label="Mais ações">${ic("dots")}</summary><div class="menu-of">${golpe ? "" : `<button data-a="midia" data-i="${esc(o.id)}">Mídia kit</button>`}${o.link_afiliado ? `<a href="${esc(o.link_afiliado)}" target="_blank" rel="noopener">Abrir na loja ↗</a>` : ""}${!fimO && admin() ? `<button class="perigo" data-a="golpe" data-i="${esc(o.id)}">Marcar como golpe</button>` : ""}<div class="redes-of">${chipsRedes(o)}</div></div></details></div>
+        </div></article>`; }).join("") || '<div class="vazio-g" style="grid-column:1/-1">Nenhuma oferta com esse filtro.</div>'}</div>
+    <div class="pag"><button class="btn" data-a="ant" ${pagOf === 0 ? "disabled" : ""}>← Anterior</button><span>Página ${pagOf + 1} de ${paginas} · ${todas.length} ofertas</span><button class="btn" data-a="prox" ${pagOf >= paginas - 1 ? "disabled" : ""}>Próxima →</button></div>`;
 }
-
 /* ---------- links ---------- */
 function htmlLinks() {
   const b = filtro.busca.toLowerCase();
@@ -446,13 +456,17 @@ const PV = { link: "", cupom: "", estado: "vazio", dados: null, texto: "", pub: 
 let tPrev = null;
 const linkOk = s => /^https:\/\/\S{6,}$/.test(s);
 function htmlPostar() {
-  return `<div class="dividido"><div class="card form"><h3>Novo post</h3>
-    <label>Link do produto<input id="pl" placeholder="Cole o link aqui" inputmode="url" autocomplete="off" value="${esc(PV.link)}"></label>
-    <label>Cupom (opcional)<input id="pc" maxlength="40" placeholder="ex.: PING10" autocomplete="off" value="${esc(PV.cupom)}"></label>
-    <div class="acoes"><button class="btn lima" id="bpub" data-a="publicar" disabled>Publicar agora</button><button class="btn" data-a="limparpost">Limpar</button></div>
-    <div class="meta">A prévia aparece sozinha assim que o link é colado. ${admin() ? "" : "O post sai com o seu link de afiliado."}</div></div>
-    <div><div id="pvbox"></div></div></div>
-    <h3 class="t" style="margin-top:22px">Meus últimos pedidos</h3><div id="meus">${htmlMeus()}</div>`;
+  return `<div class="post-g">
+    <div class="compositor">
+      <div class="campo-link"><span class="cl-ico">${ic("link")}</span><input id="pl" placeholder="Cole aqui o link do produto (Shopee, Mercado Livre, Amazon…)" inputmode="url" autocomplete="off" value="${esc(PV.link)}">
+        <button class="cl-colar" data-a="colarlink" type="button">Colar</button></div>
+      <div class="cl-linha"><label class="cupom-mini">${ic("tag")}<input id="pc" maxlength="40" placeholder="Cupom (opcional)" autocomplete="off" value="${esc(PV.cupom)}"></label>
+        <div class="cl-bts"><button class="btn" data-a="limparpost">Limpar</button><button class="btn lima grande" id="bpub" data-a="publicar" disabled>${ic("send")} Publicar agora</button></div></div>
+      <p class="cl-dica">${admin() ? "Depois de colar, o robô lê o produto e mostra como o post vai ficar." : "Depois de colar, o robô lê o produto. O post sai com o SEU link de afiliado."}</p>
+      <div class="hist-t"><b>Últimos envios</b></div><div id="meus">${htmlMeus()}</div>
+    </div>
+    <div class="previa-col"><div class="celular"><div class="cel-topo"><span></span></div><div class="cel-tela"><div class="cel-chat"><div class="cel-cab"><img src="favicon.png" alt=""><div><b>PingPromo</b><small>canal de ofertas</small></div></div><div id="pvbox"></div></div></div></div></div>
+  </div>`;
 }
 function mockPost(d, cupom) {
   return `<div class="mp"><div class="mp-h">${logo(d.loja)}<b>PingPromo</b><span class="meta">hoje às ${hora(Date.now())}</span></div>
@@ -465,8 +479,8 @@ function mockPost(d, cupom) {
 function pintaPrevia() {
   const e = $("#pvbox"); if (!e) return;
   let h = "";
-  if (PV.estado === "vazio") h = '<div class="card vazio">Cole um link do produto e a prévia do post aparece aqui.</div>';
-  else if (PV.estado === "espera" || PV.estado === "lendo") h = `<div class="card vazio"><span class="spin"></span>${PV.estado === "lendo" ? "O bot está lendo o produto…" : "Pronto pra ler…"}</div>`;
+  if (PV.estado === "vazio") h = `<div class="cel-vazio">${ic("send")}<b>A prévia aparece aqui</b><small>Cole um link ao lado para ver como o post vai ficar.</small></div>`;
+  else if (PV.estado === "espera" || PV.estado === "lendo") h = `<div class="cel-vazio"><span class="spin"></span><b>${PV.estado === "lendo" ? "Lendo o produto…" : "Pronto pra ler…"}</b><small>Leva uns segundos.</small></div>`;
   else if (PV.estado === "erro") h = `<div class="faixa err">Não consegui montar a prévia.<br><span class="meta" style="white-space:pre-wrap">${esc(PV.texto)}</span></div>`;
   else if (PV.dados) h = `${mockPost(PV.dados, PV.cupom || PV.dados.cupom)}<div class="faixa pre">Prévia aproximada. O post real pode ter pequenas diferenças de layout.</div>`;
   else h = `<div class="card"><pre style="white-space:pre-wrap;margin:0" class="meta">${esc(PV.texto)}</pre></div><div class="faixa pre">Prévia em texto (o bot ainda não mandou os detalhes; reinicie o bot pra ativar a prévia completa).</div>`;
@@ -500,33 +514,33 @@ async function publicarPost() {
 }
 function htmlMeus() {
   const l = cmds.filter(c => c.tipo === "postar" && (c.payload || {}).prever !== true).slice(0, 6);
-  return l.length ? l.map(c => `<div class="card" style="margin-bottom:8px;padding:12px"><span class="chip ${c.status === "ok" ? "ok" : c.status === "erro" ? "golpe" : "fim"}">${c.status === "ok" ? "Publicado" : c.status === "erro" ? "Erro" : "Em andamento"}</span> <span class="meta">${hora(c.criado_em)} · ${esc(((c.payload || {}).link || "").slice(0, 70))}</span></div>`).join("") : '<div class="meta">Nada publicado ainda.</div>';
+  const st = c => c.status === "ok" ? ["ok", "Publicado"] : c.status === "erro" ? ["err", "Deu erro"] : ["and", "Enviando…"];
+  return l.length ? `<div class="envios">${l.map(c => { const [k, t] = st(c), u = (c.payload || {}).link || ""; let host = ""; try { host = new URL(u).hostname.replace(/^www\./, ""); } catch { }
+    return `<div class="envio"><span class="pt-st ${k}"></span><div class="ev-t"><b>${esc(host || "link")}</b><small>${esc(u.replace(/^https?:\/\/(www\.)?/, "").slice(0, 64))}</small></div><span class="ev-s ${k}">${t}</span><span class="ev-h">${hora(c.criado_em)}</span></div>`; }).join("")}</div>`
+    : '<div class="vazio-m">Você ainda não publicou nada por aqui.</div>';
 }
-
 /* ---------- radar ---------- */
 function cardAchado(a) {
   const manual = a.tipo === "manual", k = esc(a.chave);
-  const dif = a.preco_loja && a.preco_post && Math.abs(a.preco_loja - a.preco_post) > 1;
-  return `<div class="card" style="margin-bottom:12px"><div style="display:flex;gap:12px">
-    ${a.imagem ? `<img src="${esc(a.imagem)}" alt="" style="width:84px;height:84px;object-fit:contain;border-radius:10px;background:#fff1;flex:none">` : ""}
-    <div style="min-width:0;flex:1"><div class="meta">@${esc(a.canal)} · ${esc(a.loja || "")} · ${rel(a.criado_em)}</div>
-      <b style="display:block;margin:2px 0 6px">${esc(a.titulo || "(sem título)")}</b>
-      ${a.preco_loja ? `<div>Na loja agora: <b>${brl(a.preco_loja)}</b></div>` : ""}
-      ${a.preco_post ? `<div class="meta">No post deles: ${brl(a.preco_post)}${dif ? ' <span style="color:var(--amar)">(diferente da loja)</span>' : ""}</div>` : ""}
-      ${a.cupom ? `<div>Cupom: <b>${esc(a.cupom)}</b></div>` : ""}
-      ${a.aviso ? `<div class="faixa err" style="margin-top:8px">${esc(a.aviso)}</div>` : ""}
-      <div style="margin-top:6px"><a class="chip" href="${esc(a.link)}" target="_blank" rel="noopener noreferrer">Abrir o produto</a></div></div></div>
-    ${manual ? `<label style="display:block;margin-top:10px">Seu link${a.loja ? " de " + esc(a.loja) : ""} (troca o deles)<input id="rl-${k}" placeholder="Cole o SEU link aqui" inputmode="url" autocomplete="off"></label>` : ""}
-    <div class="acoes" style="margin-top:10px"><button class="btn lima" data-a="radpub" data-k="${k}">${manual ? "Publicar com meu link" : "Publicar"}</button>
-      ${!manual && !a.imagem ? "" : ""}<button class="btn" data-a="radign" data-k="${k}">Ignorar</button></div></div>`;
+  const dif = a.preco_loja && a.preco_post && Math.abs(a.preco_loja - a.preco_post) > 1, preco = a.preco_loja || a.preco_post;
+  return `<article class="achado">
+    <div class="ach-foto">${a.imagem ? `<img src="${esc(a.imagem)}" alt="">` : `<span>${logo(a.loja)}</span>`}</div>
+    <div class="ach-info"><div class="ach-meta">${logo(a.loja)}<span>${esc(a.loja || "Loja")}</span><span class="pontinho"></span><span>de @${esc(a.canal)}</span><span class="pontinho"></span><span>${rel(a.criado_em)}</span></div>
+      <h3>${esc(a.titulo || "(sem título)")}</h3>
+      <div class="ach-preco">${preco ? `<b>${brl(preco)}</b>` : "<b>—</b>"}${a.preco_loja && a.preco_post && dif ? `<span class="aviso-p">no post deles: ${brl(a.preco_post)}</span>` : ""}${a.cupom ? `<span class="cup-p">${ic("tag")} ${esc(a.cupom)}</span>` : ""}</div>
+      ${a.aviso ? `<div class="ach-aviso">${esc(a.aviso)}</div>` : ""}
+      ${manual ? `<div class="ach-link"><span>${ic("link")}</span><input id="rl-${k}" placeholder="Cole aqui o SEU link ${a.loja ? "do " + esc(a.loja) : ""}" inputmode="url" autocomplete="off"><button class="cl-colar" data-a="colarrl" data-k="${k}" type="button">Colar</button></div>` : ""}
+    </div>
+    <div class="ach-acoes"><button class="btn lima" data-a="radpub" data-k="${k}">${ic("check")} Publicar</button><a class="btn" href="${esc(a.link)}" target="_blank" rel="noopener noreferrer">Ver produto</a><button class="btn fantasma" data-a="radign" data-k="${k}">Ignorar</button></div>
+  </article>`;
 }
 function htmlRadar() {
   const pend = achados.filter(a => a.status === "pendente" && Date.now() - new Date(a.criado_em) < 60 * 60000), fim = achados.filter(a => a.status !== "pendente").slice(0, 8);
-  const rot = { publicada: "Publicado", ignorada: "Ignorado", vencida: "Venceu" };
-  return `<div class="faixa info" style="margin:0 0 14px">Quando o radar acha algo nos canais, aparece aqui e no Telegram. Aprovar em um lugar resolve nos dois.
-    Achados "na mão" (ex.: Mercado Livre) pedem o seu link de afiliado ao lado.</div>
-    ${pend.length ? pend.map(cardAchado).join("") : '<div class="card vazio">Nada esperando agora. Quando o radar achar algo, aparece aqui.</div>'}
-    ${fim.length ? `<h3 class="t" style="margin-top:22px">Resolvidos há pouco</h3>` + fim.map(a => `<div class="card" style="margin-bottom:8px;padding:12px"><span class="chip ${a.status === "publicada" ? "ok" : "fim"}">${rot[a.status] || a.status}</span> ${esc((a.titulo || "").slice(0, 90))} <span class="meta">· @${esc(a.canal)} · ${rel(a.resolvido_em || a.criado_em)}</span></div>`).join("") : ""}`;
+  const rot = { publicada: ["ok", "Publicado"], ignorada: ["and", "Ignorado"], vencida: ["err", "Venceu"] }, man = pend.filter(a => a.tipo === "manual").length;
+  return `<div class="faixa-num"><div><b>${pend.length}</b><span>esperando você</span></div><div><b>${man}</b><span>pedem o seu link</span></div><div><b>${fim.filter(a => a.status === "publicada").length}</b><span>publicados há pouco</span></div>
+      <p>Aprovar aqui ou no Telegram dá no mesmo. Achados do Mercado Livre pedem o seu link antes.</p></div>
+    ${pend.length ? `<div class="achados">${pend.map(cardAchado).join("")}</div>` : `<div class="vazio-g">${ic("click")}<b>Tudo em dia!</b><small>Quando o robô achar uma oferta boa nos canais, ela aparece aqui.</small></div>`}
+    ${fim.length ? `<h3 class="sub-t">Resolvidos há pouco</h3><div class="envios">${fim.map(a => { const [k, t] = rot[a.status] || ["and", a.status]; return `<div class="envio"><span class="pt-st ${k}"></span><div class="ev-t"><b>${esc((a.titulo || "").slice(0, 80))}</b><small>@${esc(a.canal)} · ${esc(a.loja || "")}</small></div><span class="ev-s ${k}">${t}</span><span class="ev-h">${rel(a.resolvido_em || a.criado_em)}</span></div>`; }).join("")}</div>` : ""}`;
 }
 async function acaoRadar(chave, tipo) {
   const manual = chave.startsWith("m"), payload = { chave };
@@ -657,17 +671,24 @@ function htmlAudit() {
       ${foto(d, "width:72px;height:72px;flex:none")}<span class="chip ${c.status === "ok" ? "ok" : c.status === "erro" ? "golpe" : "fim"}">${c.status === "ok" ? "publicado" : c.status}</span></div>`; }).join("");
 }
 function htmlBot() {
-  const bl = (cfg.grupos && cfg.grupos.bloqueadas) || [];
+  const bl = (cfg.grupos && cfg.grupos.bloqueadas) || [], on = botOnline(), h = cfg.heartbeat || {};
   const B = (t, tipo, extra = "", c = "") => `<button class="btn ${c}" data-a="cmd" data-t="${tipo}" ${extra}>${t}</button>`;
-  return `<div class="perfil"><div class="card lado"><img class="av g" src="favicon.png" alt="" style="border-radius:24px"><b style="font-size:18px">PingPromo Bot</b><div id="botstat" style="display:grid;gap:8px;justify-items:center;width:100%">${htmlBotStat()}</div>
-    <div class="acoes" style="justify-content:center;width:100%">${B("Pausar tudo", "pausar", 'data-alvo="tudo" data-v="1"', "amar")}${B("Voltar tudo", "pausar", 'data-alvo="tudo" data-v="0"', "lima")}</div>
-    <div class="acoes" style="justify-content:center;width:100%">${B("Pausar Telegram", "pausar", 'data-alvo="telegram" data-v="1"')}${B("Voltar Telegram", "pausar", 'data-alvo="telegram" data-v="0"')}${B("Pausar Discord", "pausar", 'data-alvo="discord" data-v="1"')}${B("Voltar Discord", "pausar", 'data-alvo="discord" data-v="0"')}</div>
-    <div class="acoes" style="justify-content:center;width:100%">${B("Testar agora", "testar")}${B("Reiniciar bot", "reiniciar", "", "perigo")}</div>
-    <div style="width:100%;text-align:left"><h3 class="t">Palavras bloqueadas</h3><div>${bl.map(w => `<span class="chip">${esc(w)} <a href="#" data-a="bloq" data-w="${esc(w)}" style="text-decoration:none" aria-label="Liberar ${esc(w)}">✕</a></span>`).join("") || '<span class="meta">Nenhuma.</span>'}</div>
-    <div class="acoes" style="margin-top:8px"><input id="bw" maxlength="40" placeholder="nova palavra" style="flex:1"><button class="btn" data-a="bloq" data-w="">Bloquear</button></div></div></div>
-    <div class="card"><h3>Posts feitos · quem postou o quê</h3><div class="audit" id="audit">${htmlAudit()}</div></div></div>`;
+  const rede = (nome, alvo, ok, cor) => `<div class="rede-t" style="--cr:${cor}"><div class="rt-c"><span class="rt-ico">${nome[0]}</span><div><b>${nome}</b><small>${ok == null ? "" : ok ? "conectado" : "desconectado"}</small></div></div>
+    <div class="seg"><button data-a="cmd" data-t="pausar" data-alvo="${alvo}" data-v="1">Pausar</button><button data-a="cmd" data-t="pausar" data-alvo="${alvo}" data-v="0">Ligar</button></div></div>`;
+  return `<div class="robo-g">
+    <div class="robo-st ${on ? "on" : "off"}"><div class="pulso"><span></span><span></span><img src="favicon.png" alt=""></div>
+      <h2>${on ? "O robô está ligado" : "O robô está parado"}</h2><p>${cfg.heartbeat_em ? "Último sinal " + rel(cfg.heartbeat_em) : "Ainda sem sinal. Ligue o PingPromo no PC."}${on ? (h.ocupado ? " · trabalhando num pedido agora" : " · esperando ofertas") : ""}</p>
+      <div class="robo-bt">${B(ic("check") + " Ligar tudo", "pausar", 'data-alvo="tudo" data-v="0"', "lima")}${B("Pausar tudo", "pausar", 'data-alvo="tudo" data-v="1"')}</div>
+      <div class="robo-bt2">${B("Fazer um teste", "testar", "", "fantasma")}${B("Reiniciar", "reiniciar", "", "fantasma perigo")}</div></div>
+    <div class="robo-d">
+      <div class="card"><h3>Onde ele posta</h3><div class="redes-g">${rede("Telegram", "telegram", !!h.telegram, "#29a9eb")}${rede("Discord", "discord", null, "#5865f2")}</div></div>
+      <div class="card"><h3>Palavras bloqueadas</h3><p class="meta">Ofertas com essas palavras no nome nunca são postadas.</p>
+        <div class="tags-b">${bl.map(w => `<span class="tag-b">${esc(w)}<button data-a="bloq" data-w="${esc(w)}" aria-label="Liberar ${esc(w)}">×</button></span>`).join("") || '<span class="meta">Nenhuma ainda.</span>'}</div>
+        <div class="add-b"><input id="bw" maxlength="40" placeholder="Digite uma palavra, ex.: réplica"><button class="btn" data-a="bloq" data-w="">Bloquear</button></div></div>
+    </div>
+  </div>
+  <div class="card" style="margin-top:16px"><h3>Últimos posts e quem postou</h3><div class="audit" id="audit">${htmlAudit()}</div></div>`;
 }
-
 /* ---------- site (o que aparece em pingpromobr.com.br) ---------- */
 const SITE_LOJAS = ["Shopee", "AliExpress", "Amazon", "Mercado Livre", "KaBuM", "Terabyte"];
 let siteCfg = null, siteCarregando = false;
@@ -683,7 +704,7 @@ async function carregaSite() {
 function previaFaixa() {
   const M = window.PPModos, v = ($("#st-modo") || {}).value || "auto", txt = (($("#st-faixa") || {}).value || "").trim(), box = $("#previa-faixa"); if (!box) return;
   const m = M ? M.escolher({ modo: v }) : null, f = (txt || (m ? m.faixa : "")).replace(/^[^\p{L}\p{N}]+/u, ""), [a, ...b] = f.split(":");
-  box.style.setProperty("--c1", m ? m.cor : "#c3f53f");
+  const mk = box.closest(".mock") || box; mk.style.setProperty("--c1", m ? m.cor : "#c3f53f"); mk.style.setProperty("--c2", m ? m.cor2 : "#8b5cf6"); mk.classList.toggle("sem-tema", !m);
   box.innerHTML = f && !($("#st-faixaoff") || {}).checked ? `<div>${b.length ? `<b>${esc(a)}</b>:${esc(b.join(":"))}` : esc(f)}</div>` : `<div style="color:var(--apagado)">Sem faixa no topo</div>`;
 }
 function htmlSite() {
@@ -695,10 +716,13 @@ function htmlSite() {
   const campo = (rot, id, val, ph = "", tipo = "text") => `<label>${rot}<input id="${id}" type="${tipo}" value="${esc(val ?? "")}" placeholder="${esc(ph)}" autocomplete="off"></label>`;
   const chave = (id, rot, sub, on) => `<label class="chave"><span>${rot}<small>${sub}</small></span><input type="checkbox" id="${id}" ${on ? "checked" : ""}></label>`;
   setTimeout(previaFaixa, 0);
-  return `<div class="card form" style="margin-bottom:14px"><h3>Tema de época do site</h3><p class="meta" style="margin-top:-6px">Escolha um tema. No <b>Automático</b>, o site troca sozinho nas datas de cada um.</p>
+  const mock = `<aside class="site-p"><div class="mock"><div class="mk-bar"><i></i><i></i><i></i><span>pingpromobr.com.br</span></div><div class="previa-faixa" id="previa-faixa"></div>
+    <div class="mk-cab"><img src="favicon.png" alt=""><b>PingPromo</b><span></span><span></span><span></span></div>
+    <div class="mk-hero"><div><small class="mk-selo">Maior desconto do dia</small><b class="mk-pct">-60%</b><p>Smart TV 32" Full HD</p><em>R$ 887,99</em></div><div class="mk-img"></div></div>
+    <div class="mk-lojas"><i></i><i></i><i></i><i></i><i></i></div></div><p class="meta" style="text-align:center;margin-top:10px">Prévia de como o site fica com o tema escolhido</p></aside>`;
+  return `<div class="site-g"><div class="site-f"><div class="card form" style="margin-bottom:14px"><h3>Tema de época do site</h3><p class="meta" style="margin-top:-6px">Escolha um tema. No <b>Automático</b>, o site troca sozinho nas datas de cada um.</p>
       <input type="hidden" id="st-modo" value="${esc(modo)}"><div class="modos">${cartoes}</div>
       ${campo("Texto da faixa no topo (deixe vazio para usar o do tema)", "st-faixa", c.faixa, "Ex.: Frete grátis em tudo hoje!")}
-      <div class="previa-faixa" id="previa-faixa"></div>
       ${chave("st-faixaoff", "Esconder a faixa do topo", "O tema continua, só some a faixa", c.faixaOff)}
       ${chave("st-efeitos", "Efeitos animados no banner", "Neve, brilhos, confete ou corações conforme o tema", c.efeitos !== false)}</div>
     <div class="card form" style="margin-bottom:14px"><h3>Banner de destaques</h3>
@@ -709,7 +733,7 @@ function htmlSite() {
       <div class="lojas-sel">${SITE_LOJAS.map(l => `<label><input type="checkbox" class="st-oc" value="${esc(l)}" ${oc.includes(l) ? "checked" : ""}>${logo(l)} ${esc(l)}</label>`).join("")}</div></div>
     <div class="card form"><h3>Redes sociais</h3><p class="meta" style="margin-top:-6px">Vazio = usa o link que já está no site. Instagram e TikTok só aparecem depois de preenchidos.</p>
       ${campo("WhatsApp (canal)", "st-wa", L.wa, "https://whatsapp.com/channel/...")}${campo("Telegram", "st-tg", L.tg, "https://t.me/pingpromobr")}${campo("Discord", "st-dc", L.dc, "https://discord.gg/...")}${campo("Instagram", "st-ig", L.ig, "https://instagram.com/...")}${campo("TikTok", "st-tt", L.tt, "https://tiktok.com/@...")}</div>
-    <div class="salvar-fixo"><a class="btn" href="https://pingpromobr.com.br/" target="_blank" rel="noopener">Abrir o site</a><button class="btn lima" data-a="salvasite">Salvar e publicar</button></div>`;
+    <div class="salvar-fixo"><a class="btn" href="https://pingpromobr.com.br/" target="_blank" rel="noopener">Abrir o site</a><button class="btn lima" data-a="salvasite">Salvar e publicar</button></div></div>${mock}</div>`;
 }
 async function salvaSite() {
   const v = id => ($("#" + id) || {}).value || "", lk = id => { const x = v(id).trim(); return /^https?:\/\//i.test(x) ? x : ""; };
@@ -726,19 +750,15 @@ async function salvaSite() {
 /* ---------- equipe ---------- */
 function htmlEquipe() {
   const G = ganhosDe(30), ult = pid => { const o = ofertas.find(x => pessoasDe(x).includes(pid || "dono")); return o ? rel(o.criado_em) : "nunca"; };
-  const linhas = equipe.map(p => { const pid = p.pessoa_id || "", c30 = log.filter(c => dentro(c.em, 30) && (c.pessoa || "dono") === (pid || "dono")).length, o30 = ofertas.filter(o => dentro(o.criado_em, 30) && pessoasDe(o).includes(pid || "dono")).length;
+  const cards = equipe.map(p => { const pid = p.pessoa_id || "", c30 = log.filter(c => dentro(c.em, 30) && (c.pessoa || "dono") === (pid || "dono")).length, o30 = ofertas.filter(o => dentro(o.criado_em, 30) && pessoasDe(o).includes(pid || "dono")).length;
     const com = G.ok ? G.soma("shopee", 30, 0, pid || "dono") : null, eu = p.user_id === perfil.user_id;
-    return `<div class="pessoa ${p.ativo ? "" : "off"}"><div class="quem">${avatar(p, "m")}<div class="pn"><b>${esc(p.nome || "—")}</b><span class="meta">${esc(p.email)}</span>
-      <div><span class="chip ${p.papel === "admin" ? "rx" : ""}">${p.papel === "admin" ? "Administrador" : "Equipe"}</span><span class="chip ${p.ativo ? "ok" : "golpe"}">${p.ativo ? "liberado" : "bloqueado"}</span></div></div></div>
-      <div class="num"><b>${o30}</b><span class="meta">posts em 30 dias</span></div><div class="num"><b>${c30}</b><span class="meta">cliques</span></div>
-      <div class="num"><b>${com && com.tem ? brl(com.v) : "–"}</b><span class="meta">comissão Shopee</span></div>
-      <div class="num"><b>${ult(pid)}</b><span class="meta">último post</span></div>
-      <div class="meta idtg">Telegram: <b>${esc(p.pessoa_id || "não ligado")}</b></div>
-      <div class="acoes"><button class="btn peq" data-a="renomear" data-u="${esc(p.user_id)}">Nome</button><button class="btn peq" data-a="idtg" data-u="${esc(p.user_id)}">ID Telegram</button>
-      ${eu ? "" : `<button class="btn peq ${p.ativo ? "amar" : "lima"}" data-a="acesso" data-u="${esc(p.user_id)}" data-v="${p.ativo ? "0" : "1"}">${p.ativo ? "Bloquear" : "Liberar"}</button><button class="btn peq perigo" data-a="removerpessoa" data-u="${esc(p.user_id)}">Remover</button>`}</div></div>`; }).join("");
-  return `<div class="barra"><button class="btn lima" data-a="novapessoa">+ Adicionar pessoa</button><span class="meta">${equipe.length} pessoa(s). Cada uma vê só as próprias ofertas e posta com o link de afiliado dela.</span></div><div class="card lista-eq">${linhas}</div>`;
+    return `<article class="pessoa2 ${p.ativo ? "" : "off"}"><div class="p2-cab">${avatar(p, "m")}<div><b>${esc(p.nome || "—")}${eu ? ' <small class="voce">você</small>' : ""}</b><small>${esc(p.email)}</small></div></div>
+      <div class="p2-tags"><span class="tg ${p.papel === "admin" ? "adm" : ""}">${p.papel === "admin" ? "Administrador" : "Equipe"}</span><span class="tg ${p.ativo ? "ok" : "no"}">${p.ativo ? "Liberado" : "Bloqueado"}</span><span class="tg">Telegram: ${esc(p.pessoa_id || "não ligado")}</span></div>
+      <div class="p2-num"><div><b>${o30}</b><small>posts (30 d)</small></div><div><b>${c30}</b><small>cliques</small></div><div><b>${com && com.tem ? brl(com.v) : "–"}</b><small>comissão</small></div><div><b>${ult(pid)}</b><small>último post</small></div></div>
+      <div class="p2-a"><button class="btn peq" data-a="renomear" data-u="${esc(p.user_id)}">Mudar nome</button><button class="btn peq" data-a="idtg" data-u="${esc(p.user_id)}">ID do Telegram</button>
+      ${eu ? "" : `<button class="btn peq ${p.ativo ? "amar" : "lima"}" data-a="acesso" data-u="${esc(p.user_id)}" data-v="${p.ativo ? "0" : "1"}">${p.ativo ? "Bloquear" : "Liberar"}</button><button class="btn peq perigo" data-a="removerpessoa" data-u="${esc(p.user_id)}">Remover</button>`}</div></article>`; }).join("");
+  return `<div class="equipe-g">${cards}<button class="add-pessoa" data-a="novapessoa"><span>+</span><b>Adicionar pessoa</b><small>Ela posta com o próprio link de afiliado e vê só as ofertas dela.</small></button></div>`;
 }
-
 /* ---------- modais ---------- */
 function abreModal(h) { const m = $("#modal"); m.innerHTML = `<div class="janela" role="dialog">${h}</div>`; m.classList.add("on"); m.onclick = e => { if (e.target === m) fechaModal(); }; }
 function fechaModal() { const m = $("#modal"); m.classList.remove("on"); m.innerHTML = ""; }
@@ -780,6 +800,9 @@ async function clique(e) {
     case "atualizar": await carregar(); desenhar(); return toast("Atualizado");
     case "salvasite": return salvaSite();
     case "ir": return irPara(d.k);
+    case "colarlink": try { const t = await navigator.clipboard.readText(); $("#pl").value = t.trim(); agendaPrevia(); } catch { $("#pl").focus(); toast("Aperte Ctrl+V no campo do link"); } return;
+    case "colarrl": try { const t = await navigator.clipboard.readText(); const i = $("#rl-" + CSS.escape(d.k)); if (i) i.value = t.trim(); } catch { toast("Aperte Ctrl+V no campo"); } return;
+    case "fstatus": filtro.status = d.v; pagOf = 0; return desenhar();
     case "mais": { const m = $("#mais"); if (m) m.classList.toggle("on"); return; }
     case "stmodo": { const h = $("#st-modo"); if (h) h.value = d.v; $$(".modo").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === d.v)); previaFaixa(); return; }
     case "conta": return modalConta();
