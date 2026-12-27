@@ -756,3 +756,19 @@ input,select,textarea{border-radius:10px}
 .ach-link{min-width:0;max-width:100%}.ach-link input{min-width:0;flex:1}
 .tr2>*{min-width:0}
 @media (max-width:700px){.chips2{flex-wrap:nowrap;overflow-x:auto;width:100%;padding-bottom:2px}.chips2 button{flex:none}.tt2{flex-wrap:wrap}.tt2 .btn{display:none}}
+/* v36: correções de encaixe */
+.ini3{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) minmax(0,.85fr)}
+.ini3>.col,.bot2>*,.ach2>*,.pg2>*{min-width:0}
+.rs{grid-template-columns:minmax(0,1fr)}.rs>*{min-width:0}.rsi em{flex:none}
+.lji{min-width:0}.lji span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lji .lg{flex:none;max-width:70px;object-fit:contain}
+.lo-t small .lg,.chips2 .lg,.td-l .lg{max-width:60px;object-fit:contain}
+.salvar-fixo{position:static;margin-top:16px;background:none;border:0;box-shadow:none;padding:0;backdrop-filter:none}
+.subs{display:inline-flex;gap:4px;margin-top:14px;padding:4px;border-radius:12px;background:var(--painel);border:1px solid var(--linha)}
+.subs button{border:0;background:none;color:var(--suave);font:600 13.5px "Figtree";padding:8px 14px;border-radius:9px;cursor:pointer}
+.subs button.on{background:#2a2f3b;color:var(--texto)}
+.sec2{margin:26px 0 14px}.sec2 h2{margin:0;font:700 20px var(--titulo)}.sec2 p{margin:4px 0 0;color:var(--suave);font-size:14px}
+@media (max-width:1200px){.ini3{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+@media (max-width:700px){.ini3{grid-template-columns:minmax(0,1fr)}}
+.pilulas button{white-space:nowrap;padding:8px 12px}
+.cab{gap:12px}.pilulas{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.pilulas::-webkit-scrollbar{display:none}
+@media (max-width:1280px){.pilulas button span{font-size:13px}.pilulas button{padding:8px 10px}.perfilbtn .pt{display:none}}

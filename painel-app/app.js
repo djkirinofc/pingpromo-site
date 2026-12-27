@@ -10,7 +10,7 @@ const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const brl = n => n == null || n === "" ? "" : Number(n).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-const VERSAO = "35"; // sobe junto com painel-app/versao.json a cada publicação
+const VERSAO = "36"; // sobe junto com painel-app/versao.json a cada publicação
 document.querySelectorAll('link[href*="painel-app/app.css"]').forEach(l => { l.href = l.href.split("?")[0] + "?v=" + VERSAO; }); // estilo novo sem precisar de Ctrl+F5
 /* aviso de atualização: avisa quando o site já publicou uma versão mais nova que a que está aberta */
 (function avisoVersao() {
@@ -67,7 +67,10 @@ const SECOES = {
   bot:      { t: "Robô", ic: "bot", c1: "#c084fc", c2: "#7c3aed", o: "Ligue, pause ou reinicie o robô que posta as ofertas." },
   equipe:   { t: "Equipe", ic: "user", c1: "#fbbf24", c2: "#f59e0b", o: "Quem ajuda a postar e o que cada um fez." }
 };
-const PRINCIPAIS = ["inicio", "postar", "radar", "ofertas", "lojas", "cupons", "site"];
+const PRINCIPAIS = ["inicio", "postar", "radar", "ofertas", "lojas", "cupons", "site", "bot", "equipe"];
+// telas que agora moram dentro de outra (aparecem como abinhas no topo da tela-mãe)
+const PAI = { links: "ofertas", grupos: "bot", resumo: "inicio", timeline: "inicio" };
+const SUBS = { ofertas: [["ofertas", "Ofertas"], ["links", "Links e cliques"]], bot: [["bot", "Robô"], ["grupos", "Grupos e canais"]] };
 let trocouTela = true;
 function irPara(k) { aba = k; pagOf = 0; trocouTela = true; desenhar(); window.scrollTo({ top: 0, behavior: "smooth" }); fechaMais(); }
 function fechaMais() { const m = $("#mais"); if (m) m.classList.remove("on"); }
@@ -186,18 +189,18 @@ function avatar(p, c = "") { const cl = "av " + c; return p && p.foto ? `<img cl
 function abrir() {
   mostra("app");
   const disp = k => k === "inicio" || ABAS.some(a => a[0] === k && pode(a));
-  const prin = PRINCIPAIS.filter(disp), resto = Object.keys(SECOES).filter(k => disp(k) && !prin.includes(k));
+  const prin = PRINCIPAIS.filter(disp), resto = prin.slice(5);
   const B = k => { const S = SECOES[k]; return `<button data-k="${k}" style="--c1:${S.c1};--c2:${S.c2}">${ic(S.ic)}<span>${S.t}</span>${k === "radar" ? '<em class="ct" hidden></em>' : ""}</button>`; };
   $("#app").innerHTML = `<div class="app2">
     <header class="cab">
       <button class="marca2" data-k="inicio" aria-label="Início"><img src="favicon.png" alt=""><b>PingPromo</b></button>
-      <nav class="pilulas" id="nav">${prin.map(B).join("")}${resto.length ? `<button class="mais-b" data-a="mais">${ic("dots")}<span>Mais</span></button>` : ""}</nav>
+      <nav class="pilulas" id="nav">${prin.map(B).join("")}</nav>
       <div class="cab-d"><span id="rodape"></span><button class="ib" data-a="atualizar" title="Atualizar agora">${ic("refresh")}</button>
         <button class="perfilbtn" data-a="conta" aria-label="Minha conta"><span id="phf"></span><span class="pt"><b id="phn"></b><small id="phr"></small></span></button></div>
     </header>
     <div class="mais" id="mais"><div class="mais-in"><b>Mais coisas</b>${resto.map(k => { const S = SECOES[k]; return `<button data-k="${k}" style="--c1:${S.c1};--c2:${S.c2}"><span class="bolha">${ic(S.ic)}</span><span><b>${S.t}</b><small>${S.o}</small></span></button>`; }).join("")}</div></div>
     <main id="main"></main>
-    <nav class="doca" id="tabbar">${prin.slice(0, 5).map(B).join("")}<button data-a="mais">${ic("dots")}<span>Mais</span></button></nav>
+    <nav class="doca" id="tabbar">${prin.slice(0, 5).map(B).join("")}${resto.length ? `<button data-a="mais">${ic("dots")}<span>Mais</span></button>` : ""}</nav>
     <span id="titulo" hidden></span><span id="atu" hidden></span></div><div id="modal"></div><div id="festa"></div>`;
   $("#app").addEventListener("click", e => { const b = e.target.closest("[data-k]"); if (b && !b.dataset.a && b.closest(".cab,.mais,.doca")) { e.stopPropagation(); irPara(b.dataset.k); } else if (!e.target.closest(".mais-in,[data-a=mais]")) fechaMais(); }, true);
   $("#app").addEventListener("click", clique);
@@ -206,7 +209,7 @@ function abrir() {
   desenhar();
 }
 function cabecalho() {
-  $$("#nav button,#tabbar button,#mais button").forEach(b => b.classList.toggle("on", b.dataset.k === aba));
+  $$("#nav button,#tabbar button,#mais button").forEach(b => b.classList.toggle("on", b.dataset.k === (PAI[aba] || aba)));
   $("#phf").innerHTML = avatar(perfil); $("#phn").textContent = String(perfil.nome || "PingPromo").split(/\s+/)[0]; $("#phr").textContent = admin() ? "Administrador" : "Equipe";
   if (admin()) { const on = botOnline(); $("#rodape").innerHTML = `<span class="estado ${on ? "on" : "off"}" title="${on ? "O robô está ligado e postando" : "O robô não dá sinal há mais de 2 minutos"}"><i></i>${on ? "Robô ligado" : "Robô parado"}</span>`; }
   const nr = (achados || []).filter(x => x.status === "pendente").length;
@@ -215,12 +218,13 @@ function cabecalho() {
 function desenhar() {
   cabecalho();
   const f = { inicio: htmlInicio, resumo: htmlResumo, postar: htmlPostar, timeline: htmlTimeline, ofertas: htmlOfertas, links: htmlLinks, cupons: htmlCupons, radar: htmlRadar, grupos: htmlGrupos, bot: htmlBot, equipe: htmlEquipe, site: htmlSite, lojas: htmlLojas }[aba] || htmlResumo;
-  const S = SECOES[aba] || SECOES.inicio, m = $("#main");
-  const topo = aba === "inicio" ? "" : `<header class="tt2"><div><h1>${S.t}</h1><p>${S.o}</p></div>${aba === "radar" || aba === "ofertas" ? `<button class="btn lima" data-a="ir" data-k="postar">${ic("send")} Postar um link</button>` : ""}</header>`;
+  if (aba === "resumo" || aba === "timeline") aba = "inicio";
+  const S = SECOES[PAI[aba] || aba] || SECOES.inicio, m = $("#main"), sub = SUBS[PAI[aba] || aba];
+  const topo = aba === "inicio" ? "" : `<header class="tt2"><div><h1>${S.t}</h1><p>${S.o}</p>${sub ? `<div class="subs">${sub.map(([k, t]) => `<button class="${aba === k ? "on" : ""}" data-a="ir" data-k="${k}">${t}</button>`).join("")}</div>` : ""}</div>${aba === "radar" || aba === "ofertas" ? `<button class="btn lima" data-a="ir" data-k="postar">${ic("send")} Postar um link</button>` : ""}</header>`;
   m.className = trocouTela ? "entra" : ""; m.style.setProperty("--c1", S.c1); m.style.setProperty("--c2", S.c2);
   m.innerHTML = topo + `<div class="miolo">${f()}</div>`; trocouTela = false;
   if (aba === "inicio") animaInicio();
-  if (aba === "resumo") contar();
+  if (aba === "inicio") contar();
   if (aba === "postar") pintaPrevia();
   if (aba === "cupons") pintaCupons();
 }
@@ -675,7 +679,8 @@ function htmlInicio() {
   const lj = {}; oH.forEach(o => lj[o.loja || "?"] = (lj[o.loja || "?"] || 0) + 1); const lojas = Object.entries(lj).sort((a, b) => b[1] - a[1]);
   const lojasH = cxa("Lojas de hoje", "", lojas.length ? `<div class="lj">${lojas.map(([l, n]) => `<div class="lji">${logo(l)}<span>${esc(l)}</span><b>${n}</b></div>`).join("")}</div>` : '<p class="vazio-p">Sem postagens hoje.</p>');
   return `<div class="ola2"><h1>${hr < 12 ? "Bom dia" : hr < 18 ? "Boa tarde" : "Boa noite"}${nome1 ? ", " + esc(nome1) : ""}</h1><p>Resumo de hoje no PingPromo.</p></div>${kp}
-    <div class="ini3"><div class="col">${feed}</div><div class="col">${robo}${grupos || lojasH}</div><div class="col">${eq}${grupos ? lojasH : ""}</div></div>`;
+    <div class="ini3"><div class="col">${feed}</div><div class="col">${robo}${grupos || lojasH}</div><div class="col">${eq}${grupos ? lojasH : ""}</div></div>
+    <div class="sec2"><h2>Números</h2><p>Cliques, postagens e vendas do período.</p></div>${htmlResumo()}`;
 }
 function linhaGrupo(s) { const p = s.d && s.d.pausado; return `<div class="gli">${avG(s.foto, s.rede, s.nome)}<div><b>${esc(s.nome)}</b><small>${s.rede === "t" ? "Telegram" : "Discord" + (s.sub ? " · " + esc(s.sub) : "")}</small></div><span class="st2 ${p ? "off" : "on"}"><i></i>${p ? "Pausado" : "Postando"}</span>${admin() ? `<button class="btn peq" data-a="ajgrupo" data-k="${esc(s.k)}">Ajustar</button>` : ""}</div>`; }
 function animaInicio() { }
