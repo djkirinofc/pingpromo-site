@@ -10,7 +10,7 @@ const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const brl = n => n == null || n === "" ? "" : Number(n).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-const VERSAO = "44"; // sobe junto com painel-app/versao.json a cada publicação
+const VERSAO = "45"; // sobe junto com painel-app/versao.json a cada publicação
 document.querySelectorAll('link[href*="painel-app/app.css"]').forEach(l => { l.href = l.href.split("?")[0] + "?v=" + VERSAO; }); // estilo novo sem precisar de Ctrl+F5
 /* aviso de atualização: avisa quando o site já publicou uma versão mais nova que a que está aberta */
 (function avisoVersao() {
@@ -715,7 +715,7 @@ function htmlInicio2() {
   const ult = [...ofertas].sort((a, b) => new Date(b.criado_em) - new Date(a.criado_em)).slice(0, 6);
   const feed = cxa(`<span class="vivo"></span>Últimas ofertas`, verMais("ofertas"), ult.length ? `<div class="los">${ult.map(linhaOferta).join("")}</div>` : '<p class="vazio-p">Assim que o robô postar, aparece aqui.</p>');
   const robo = cxa("Robô PingPromoBR", `<span class="st2 ${on ? "on" : "off"}"><i></i>${on ? "Ligado" : "Parado"}</span>`,
-    `<p class="cx-p">${cfg.heartbeat_em ? "Último sinal " + rel(cfg.heartbeat_em) : "Sem sinal. Abra o PingPromo no PC."}${on ? (h.ocupado ? " · trabalhando num pedido" : " · esperando ofertas") : ""}</p>
+    `<p class="cx-p">${cfg.heartbeat_em ? "Último sinal " + rel(cfg.heartbeat_em) : "Sem sinal. Abra o PingPromo no PC."}${on ? (h.ocupado ? " · trabalhando num pedido" : " · esperando ofertas") : ""}</p>${h.whatsapp ? `<p class="cx-p">WhatsApp: ${h.whatsapp.ligado ? `${h.whatsapp.hoje} post${h.whatsapp.hoje === 1 ? "" : "s"} no canal hoje` : "pausado"}</p>` : ""}
     ${admin() ? `<div class="cx-bts"><button class="btn peq" data-a="cmd" data-t="pausar" data-alvo="tudo" data-v="1">Pausar</button><button class="btn peq" data-a="cmd" data-t="pausar" data-alvo="tudo" data-v="0">Ligar</button><button class="btn peq" data-a="cmd" data-t="reiniciar">Reiniciar</button><button class="vm" data-a="ir" data-k="bot">Configurar</button></div>` : ""}`);
   const GT = listaGrupos(), G = GT.slice(0, 4), grupos = admin() ? cxa("Grupos e canais", `<button class="vm" data-a="ir" data-k="grupos">Ver todos (${GT.length})</button>`, G.length ? `<div class="gl">${G.map(linhaGrupo).join("")}</div>` : '<p class="vazio-p">Reinicie o robô para listar os grupos.</p>') : "";
   const porP = {}; oH.forEach(o => pessoasDe(o).forEach(p => porP[p] = (porP[p] || 0) + 1));
@@ -738,7 +738,7 @@ function htmlPostar() {
       <p class="dica2">${admin() ? "O robô troca pelo seu link de afiliado sozinho." : "O robô troca pelo SEU link de afiliado sozinho."}</p>
       <label class="rot">Cupom <span>(opcional)</span></label><input id="pc" class="cup2" maxlength="40" placeholder="Ex.: PINGPROMO10" autocomplete="off" value="${esc(PV.cupom)}">
       <div id="pvinfo"></div>
-      <label class="rot">Vai para</label><div class="destinos">${["Telegram", "Discord", "Site"].map(n => `<span class="dest">${ic("check")} ${n}</span>`).join("")}</div>
+      <label class="rot">Vai para</label><div class="destinos">${["Telegram", "Discord", "WhatsApp", "Site"].map(n => `<span class="dest">${ic("check")} ${n}</span>`).join("")}</div>
     </section>
     <aside class="pg2-d"><section class="cx"><div class="cx-h"><h3>Pré-visualização</h3><span class="meta">como chega no canal</span></div><div class="tgprev"><div class="tg-cab"><img src="favicon.png?v=2" alt=""><div><b>PingPromoBR</b><small>canal de ofertas</small></div></div><div id="pvbox"></div></div>
       <div class="pub-bts"><button class="btn" data-a="limparpost">Limpar</button><button class="btn lima" id="bpub" data-a="publicar" disabled>${ic("send")} Publicar agora</button></div></section>
@@ -775,14 +775,14 @@ function htmlRadar() {
 
 /* Robô */
 function htmlBot() {
-  const g = cfg.grupos || {}, bl = g.bloqueadas || [], on = botOnline(), h = cfg.heartbeat || {}, P = g.padrao || {};
+  const g = cfg.grupos || {}, bl = g.bloqueadas || [], on = botOnline(), h = cfg.heartbeat || {}, P = g.padrao || {}, W = h.whatsapp, HR = h.horario;
   const hoje = diasAtras(0), oH = ofertas.filter(o => new Date(o.criado_em) >= hoje).length, cH = log.filter(c => new Date(c.em) >= hoje).length, G = listaGrupos();
   const kp = `<div class="kpis2"><div class="kpi2 st-k ${on ? "on" : "off"}" style="--k:${on ? "#34d399" : "#ff5c7a"}"><div class="k2-t"><span class="k2-i">${ic("bot")}</span>Status do robô</div><div class="k2-v"><b class="k2-st"><i></i>${on ? "Funcionando" : "Parado"}</b></div><div class="k2-s"><span class="neutro">${cfg.heartbeat_em ? "último sinal " + rel(cfg.heartbeat_em) : "sem sinal"}</span></div></div>
-    ${kpi("send", "#5eead4", "Posts hoje", oH, '<span class="neutro">em todos os canais</span>')}${kpi("click", "#38bdf8", "Cliques hoje", cH, '<span class="neutro">nos links curtos</span>')}${kpi("users", "#34d399", "Canais conectados", G.length, `<span class="neutro">${(g.telegram || []).length} Telegram · ${G.filter(x => x.rede === "d").length} Discord</span>`)}</div>`;
+    ${kpi("send", "#5eead4", "Posts hoje", oH, '<span class="neutro">em todos os canais</span>')}${kpi("click", "#38bdf8", "Cliques hoje", cH, '<span class="neutro">nos links curtos</span>')}${kpi("users", "#34d399", "Canais conectados", G.length + (W ? 1 : 0), `<span class="neutro">${(g.telegram || []).length} Telegram · ${G.filter(x => x.rede === "d").length} Discord${W ? " · 1 WhatsApp" : ""}</span>`)}</div>`;
   const cfgR = `<section class="cx"><div class="cx-h"><h3>${ic("bot")} Robô PingPromoBR</h3><div class="cx-bts"><button class="btn peq" data-a="cmd" data-t="pausar" data-alvo="tudo" data-v="1">Pausar tudo</button><button class="btn peq lima" data-a="cmd" data-t="pausar" data-alvo="tudo" data-v="0">Ligar tudo</button><button class="btn peq" data-a="cmd" data-t="testar">Fazer teste</button><button class="btn peq" data-a="cmd" data-t="reiniciar">Reiniciar</button></div></div>
-    <div class="cfg3"><div><small>Ritmo padrão</small><b>${P.por_hora ? P.por_hora + " posts por hora" : "—"}</b></div><div><small>Horário</small><b>${P.inicio != null ? P.inicio + "h às " + P.fim + "h" : "—"}</b></div><div><small>Telegram</small><b>${h.telegram ? "Conectado" : "Desligado"}</b></div></div>
+    <div class="cfg3"><div><small>Ritmo padrão</small><b>${P.por_hora ? P.por_hora + " posts por hora" : "—"}</b></div><div><small>Horário das automáticas</small><b>${HR ? (HR[0] === HR[1] ? "o dia todo" : HR[0] + "h à " + HR[1] + "h") : P.inicio != null ? P.inicio + "h às " + P.fim + "h" : "—"}</b></div><div><small>Telegram</small><b>${h.telegram ? "Conectado" : "Desligado"}</b></div></div>
     <div class="cx-sep"></div><div class="cx-h"><h3>Pausar por rede</h3></div>
-    <div class="redes3">${[["Telegram", "telegram", "#29a9eb"], ["Discord", "discord", "#5865f2"]].map(([n, a, c]) => `<div class="rede3"><span class="rt-ico" style="--cr:${c}">${n[0]}</span><b>${n}</b><div class="seg2"><button data-a="cmd" data-t="pausar" data-alvo="${a}" data-v="1">Pausar</button><button data-a="cmd" data-t="pausar" data-alvo="${a}" data-v="0">Ligar</button></div></div>`).join("")}</div>
+    <div class="redes3">${[["Telegram", "telegram", "#29a9eb"], ["Discord", "discord", "#5865f2"], ...(W ? [["WhatsApp", "whatsapp", "#25d366"]] : [])].map(([n, a, c]) => `<div class="rede3"><span class="rt-ico" style="--cr:${c}">${n[0]}</span><b>${n}${a === "whatsapp" ? `<small class="w-info">${W.ligado ? (W.ponte ? "Postando no canal" : "Sem ponte") : "Pausado"} · ${W.hoje} hoje · ${W.horario[0]}h às ${W.horario[1]}h</small>` : ""}</b><div class="seg2"><button data-a="cmd" data-t="pausar" data-alvo="${a}" data-v="1">Pausar</button><button data-a="cmd" data-t="pausar" data-alvo="${a}" data-v="0">Ligar</button></div></div>`).join("")}</div>
     <div class="cx-sep"></div><div class="cx-h"><h3>Palavras bloqueadas</h3><span class="meta">ofertas com elas nunca saem</span></div>
     <div class="tags-b">${bl.map(w => `<span class="tag-b">${esc(w)}<button data-a="bloq" data-w="${esc(w)}" aria-label="Liberar ${esc(w)}">×</button></span>`).join("") || '<span class="meta">Nenhuma ainda.</span>'}</div>
     <div class="add-b"><input id="bw" maxlength="40" placeholder="Digite uma palavra, ex.: réplica"><button class="btn" data-a="bloq" data-w="">Bloquear</button></div></section>`;

@@ -857,3 +857,4 @@ input,select,textarea{border-radius:10px}
 .cal-i i{width:14px;height:14px;border-radius:4px;flex:none}.cal-i span{flex:1;font-weight:600;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cal-i small{color:var(--apagado);white-space:nowrap}
 .cal-i.normal{background:none;border-style:dashed}.cal-i.normal i{border:1px dashed var(--linha2)}.cal-i.normal span{color:var(--apagado);font-weight:500}
 .cal-i.agora{border-color:rgba(52,211,153,.5)}.cal-i em{font-style:normal;font:700 10.5px "Figtree";color:var(--lima);padding:2px 7px;border-radius:99px;background:rgba(52,211,153,.12)}
+.w-info{display:block;font:500 12px "Figtree";color:var(--apagado);margin-top:2px}
