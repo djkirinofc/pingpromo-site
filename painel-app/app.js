@@ -10,7 +10,7 @@ const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const brl = n => n == null || n === "" ? "" : Number(n).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-const VERSAO = "43"; // sobe junto com painel-app/versao.json a cada publicação
+const VERSAO = "44"; // sobe junto com painel-app/versao.json a cada publicação
 document.querySelectorAll('link[href*="painel-app/app.css"]').forEach(l => { l.href = l.href.split("?")[0] + "?v=" + VERSAO; }); // estilo novo sem precisar de Ctrl+F5
 /* aviso de atualização: avisa quando o site já publicou uma versão mais nova que a que está aberta */
 (function avisoVersao() {
@@ -812,9 +812,13 @@ function previaFaixa() {
 function htmlSite() {
   if (!siteCfg) { carregaSite(); return '<div class="card"><span class="meta">Carregando…</span></div>'; }
   const c = siteCfg, M = window.PPModos, auto = M ? M.automatico() : null, L = c.links || {}, oc = c.lojasOcultas || [], modo = c.modo || "auto";
-  const cartao = (v, nome, sub, c1, c2, extra = "") => `<button type="button" class="modo" data-a="stmodo" data-v="${v}" aria-pressed="${modo === v}" style="--c1:${c1};--c2:${c2}"><div class="cor"></div><b>${esc(nome)}</b><small>${esc(sub)}</small>${extra}</button>`;
+  const ARCO = "linear-gradient(135deg,#e40303,#ff8c00,#ffed00,#008026,#24408e,#732982)";
+  const cartao = (v, nome, sub, c1, c2, extra = "", arco = false) => `<button type="button" class="modo" data-a="stmodo" data-v="${v}" aria-pressed="${modo === v}" style="--c1:${c1};--c2:${c2}"><div class="cor"${arco ? ` style="background:${ARCO}"` : ""}></div><b>${esc(nome)}</b><small>${esc(sub)}</small>${extra}</button>`;
   const cartoes = [cartao("auto", "Automático", auto ? "Agora: " + auto.nome : "Troca sozinho nas datas", "#34d399", "#0d9488", auto ? '<span class="ag">AGORA</span>' : ""), cartao("nenhum", "Nenhum", "Site sem tema", "#2a2f3b", "#14121d"),
-    ...(M ? M.LISTA.map(m => cartao(m.id, m.nome.replace(/^Especial /, ""), M.quando(m), m.cor, m.cor2, auto && auto.id === m.id ? '<span class="ag">NO AR</span>' : "")) : [])].join("");
+    ...(M ? (M.ordenados ? M.ordenados() : M.LISTA).map(m => cartao(m.id, m.nome.replace(/^Especial /, ""), M.quando(m) + (m.campanha ? " · " + m.campanha : ""), m.cor, m.cor2, auto && auto.id === m.id ? '<span class="ag">NO AR</span>' : "", m.arco)) : [])].join("");
+  const fd = d => d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" }), hj = new Date(); hj.setHours(0, 0, 0, 0);
+  const cal = M && M.calendario ? `<div class="cal"><b class="cal-t">Como fica o ano no Automático</b><p class="meta">Em ordem. Onde diz "Site normal", o site fica sem tema.</p>${M.calendario().map(r => { const agora = hj >= r.ini && hj <= r.fim;
+    return `<div class="cal-i ${r.modo ? "" : "normal"} ${agora ? "agora" : ""}"><i style="${r.modo ? (r.modo.arco ? "background:" + ARCO : `background:linear-gradient(135deg,${r.modo.cor},${r.modo.cor2})`) : ""}"></i><span>${r.modo ? esc(r.modo.nome.replace(/^Especial /, "")) : "Site normal"}</span><small>${fd(r.ini)}${+r.ini === +r.fim ? "" : " a " + fd(r.fim)}</small>${agora ? '<em>agora</em>' : ""}</div>`; }).join("")}</div>` : "";
   const campo = (rot, id, val, ph = "", tipo = "text") => `<label>${rot}<input id="${id}" type="${tipo}" value="${esc(val ?? "")}" placeholder="${esc(ph)}" autocomplete="off"></label>`;
   const chave = (id, rot, sub, on) => `<label class="chave"><span>${rot}<small>${sub}</small></span><input type="checkbox" id="${id}" ${on ? "checked" : ""}></label>`;
   setTimeout(previaFaixa, 0);
@@ -823,7 +827,7 @@ function htmlSite() {
     <div class="mk-hero"><div><small class="mk-selo">Maior desconto do dia</small><b class="mk-pct">-60%</b><p>Smart TV 32" Full HD</p><em>R$ 887,99</em></div><div class="mk-img"></div></div>
     <div class="mk-lojas"><i></i><i></i><i></i><i></i><i></i></div></div><p class="meta" style="text-align:center;margin-top:10px">Prévia de como o site fica com o tema escolhido</p></aside>`;
   return `<div class="site-g"><div class="site-f"><div class="card form" style="margin-bottom:14px"><h3>Tema de época do site</h3><p class="meta" style="margin-top:-6px">Escolha um tema. No <b>Automático</b>, o site troca sozinho nas datas de cada um.</p>
-      <input type="hidden" id="st-modo" value="${esc(modo)}"><div class="modos">${cartoes}</div>
+      <input type="hidden" id="st-modo" value="${esc(modo)}"><div class="modos">${cartoes}</div>${cal}
       ${campo("Texto da faixa no topo (deixe vazio para usar o do tema)", "st-faixa", c.faixa, "Ex.: Frete grátis em tudo hoje!")}
       ${chave("st-faixaoff", "Esconder a faixa do topo", "O tema continua, só some a faixa", c.faixaOff)}
       ${chave("st-efeitos", "Efeitos animados no banner", "Neve, brilhos, confete ou corações conforme o tema", c.efeitos !== false)}</div>

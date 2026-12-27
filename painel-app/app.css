@@ -850,3 +850,10 @@ input,select,textarea{border-radius:10px}
 .pf-a{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .pf-novo{margin-top:14px;min-height:130px;width:100%}
 @media (max-width:800px){.pf{grid-template-columns:1fr}.pf-img{max-width:260px}}
+/* calendário dos temas */
+.cal{margin-top:18px;padding-top:16px;border-top:1px solid var(--linha);display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:6px}
+.cal-t,.cal>.meta{grid-column:1/-1;margin:0}.cal-t{font:600 15px var(--titulo)}.cal>.meta{margin-bottom:6px;font-size:13px}
+.cal-i{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;background:var(--painel2);border:1px solid var(--linha);font-size:13.5px}
+.cal-i i{width:14px;height:14px;border-radius:4px;flex:none}.cal-i span{flex:1;font-weight:600;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cal-i small{color:var(--apagado);white-space:nowrap}
+.cal-i.normal{background:none;border-style:dashed}.cal-i.normal i{border:1px dashed var(--linha2)}.cal-i.normal span{color:var(--apagado);font-weight:500}
+.cal-i.agora{border-color:rgba(52,211,153,.5)}.cal-i em{font-style:normal;font:700 10.5px "Figtree";color:var(--lima);padding:2px 7px;border-radius:99px;background:rgba(52,211,153,.12)}

@@ -535,6 +535,8 @@ body.buscando #hero,body.buscando .numeros,body.buscando #sec-lojas,body.buscand
 @media (max-width:640px){.cmp-l{grid-template-columns:56px minmax(0,1fr);}.cmp-loja{grid-column:2}.cmp-ir{grid-column:1/-1;text-align:center}.cmp-f{width:56px;height:56px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}.rev{opacity:1;transform:none}}
 .logo .br{font-style:normal;color:var(--lima);margin-left:1px}
+html[data-arco] #faixa-modo::after,html[data-arco] .barra-prog i{background:linear-gradient(90deg,#e40303,#ff8c00,#ffed00,#008026,#24408e,#732982,#e40303);background-size:200% 100%}
+html[data-arco] .hero{border-image:linear-gradient(90deg,#e40303,#ff8c00,#ffed00,#008026,#24408e,#732982) 1}
 </style>
 </head>
 <body>
@@ -1464,8 +1466,8 @@ function aplicarConfig() {
   [["c-ig", L.ig], ["c-tt", L.tt]].forEach(([i, u]) => { $(i).hidden = !seguro(u); if (seguro(u)) $(i).href = u; });
   MODO = window.PPModos ? PPModos.escolher(CFG) : null;
   const html = document.documentElement;
-  if (MODO) { html.dataset.modo = MODO.id; html.style.setProperty("--modo", MODO.cor); html.style.setProperty("--modo2", MODO.cor2); if (MODO.escuro) html.dataset.escuro = "1"; else delete html.dataset.escuro; }
-  else { delete html.dataset.modo; delete html.dataset.escuro; }
+  if (MODO) { html.dataset.modo = MODO.id; html.style.setProperty("--modo", MODO.cor); html.style.setProperty("--modo2", MODO.cor2); if (MODO.escuro) html.dataset.escuro = "1"; else delete html.dataset.escuro; if (MODO.arco) html.dataset.arco = "1"; else delete html.dataset.arco; }
+  else { delete html.dataset.modo; delete html.dataset.escuro; delete html.dataset.arco; }
   const faixa = ((CFG.faixa || "").trim() || (MODO ? MODO.faixa : "")).replace(/^[^\p{L}\p{N}]+/u, "");
   const ico = MODO && ICO_MODO[MODO.id] ? `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICO_MODO[MODO.id]}</svg>` : "";
   const [t1, ...t2] = faixa.split(":");
