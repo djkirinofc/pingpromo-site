@@ -10,7 +10,7 @@ const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const brl = n => n == null || n === "" ? "" : Number(n).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-const VERSAO = "45"; // sobe junto com painel-app/versao.json a cada publicação
+const VERSAO = "46"; // sobe junto com painel-app/versao.json a cada publicação
 document.querySelectorAll('link[href*="painel-app/app.css"]').forEach(l => { l.href = l.href.split("?")[0] + "?v=" + VERSAO; }); // estilo novo sem precisar de Ctrl+F5
 /* aviso de atualização: avisa quando o site já publicou uma versão mais nova que a que está aberta */
 (function avisoVersao() {
@@ -788,7 +788,18 @@ function htmlBot() {
     <div class="add-b"><input id="bw" maxlength="40" placeholder="Digite uma palavra, ex.: réplica"><button class="btn" data-a="bloq" data-w="">Bloquear</button></div></section>`;
   const pausados = G.filter(x => x.d && x.d.pausado).length;
   const grupos = cxa("Grupos e canais", `<button class="vm" data-a="ir" data-k="grupos">Ver todos (${G.length})</button>`, G.length ? `<p class="cx-p" style="margin-bottom:10px">${G.length - pausados} postando${pausados ? ` · ${pausados} pausado${pausados > 1 ? "s" : ""}` : ""}</p><div class="gl">${G.slice(0, 6).map(linhaGrupo).join("")}</div>${G.length > 6 ? `<button class="btn mais-g" data-a="ir" data-k="grupos">Ver os outros ${G.length - 6} grupos e canais</button>` : ""}` : '<p class="vazio-p">Reinicie o robô para listar os grupos.</p>');
-  return `${kp}<div class="bot2"><div>${cfgR}</div><div>${grupos}</div></div>${cxa("Atividade recente", "", `<div class="audit" id="audit">${htmlAudit()}</div>`, "mt")}`;
+  const M = h.ml;
+  const ml = `<section class="cx" id="ml-box"><div class="cx-h"><h3>${logo("Mercado Livre")} Mercado Livre automático</h3>${M ? `<span class="st2 ${M.sessao && M.playwright && M.etiqueta ? "on" : "off"}"><i></i>${!M.playwright ? "Falta instalar" : !M.sessao ? "Falta o login" : !M.etiqueta ? "Falta a etiqueta" : "Pronto"}</span>` : ""}</div>
+    ${!M ? '<p class="cx-p">Reinicie o PingPromo no PC para aparecer aqui.</p>' : `
+    <ol class="ml-passos"><li class="${M.playwright ? "ok" : ""}">Reiniciar o PingPromo (ele instala o necessário sozinho)</li><li class="${M.sessao ? "ok" : ""}">Dar dois cliques no <b>ML-LOGIN.bat</b> na pasta do robô, entrar na sua conta de afiliado e fechar o Chrome</li><li class="${M.etiqueta ? "ok" : ""}">Colar aqui a "Etiqueta em uso" do Linkbuilder</li></ol>
+    <div class="ml-g"><label class="rot">Etiqueta em uso (Linkbuilder)</label><div class="lnk"><input id="ml-et" placeholder="${M.etiqueta ? "já salva — digite só se quiser trocar" : "ex.: seunome"}" autocomplete="off"></div>
+      <div class="ml-sw">${[["link", "Gerar o meu link quando eu colar um link do ML", "No Postar e no Telegram: cole o link normal do produto e sai com o seu meli.la."], ["radar", "Achados do radar sem precisar do meu link", "Os achados de Mercado Livre dos outros canais saem sozinhos, como as outras lojas."], ["ofertas", "Buscar as Ofertas do dia", "Lê mercadolivre.com.br/ofertas a cada 20 min (e logo depois das 9h e da meia-noite) e posta as melhores."]].map(([k, t, d]) => `<label class="chave lc-sw ml-op"><input type="checkbox" data-ml="${k}" ${M[k] ? "checked" : ""}><span></span><em><b>${t}</b><small>${d}</small></em></label>`).join("")}</div>
+      <div class="ml-n"><label>Desconto mínimo <select id="ml-desc">${[10, 15, 20, 25, 30, 40].map(v => `<option value="${v}" ${v === M.desconto_min ? "selected" : ""}>${v}%</option>`).join("")}</select></label><label>Por rodada <select id="ml-rod">${[1, 2, 3, 5, 8].map(v => `<option value="${v}" ${v === M.por_rodada ? "selected" : ""}>${v}</option>`).join("")}</select></label></div>
+      <div class="cx-bts"><button class="btn lima peq" data-a="mlsalva">Salvar</button><button class="btn peq" data-a="mlroda">Buscar ofertas agora</button></div>
+      <label class="rot">Testar: cole um link de produto do ML</label><div class="lnk"><input id="ml-teste" placeholder="https://www.mercadolivre.com.br/..." inputmode="url"><button class="btn" data-a="mlteste">Gerar link</button></div>
+      <p class="cx-p" style="margin-top:10px">${M.links_hoje} link(s) gerado(s) hoje${M.ultima_rodada ? " · última busca: " + esc(M.ultima_rodada) : ""}</p>${M.ultimo_erro ? `<p class="ml-err">${esc(M.ultimo_erro)}</p>` : ""}
+      <p class="cx-p">Não é um recurso oficial do Mercado Livre: se ele reclamar ou mudar a página, é só desligar aqui.</p></div>`}</section>`;
+  return `${kp}<div class="bot2"><div>${cfgR}${ml}</div><div>${grupos}</div></div>${cxa("Atividade recente", "", `<div class="audit" id="audit">${htmlAudit()}</div>`, "mt")}`;
 }
 
 /* ---------- site (o que aparece em pingpromobr.com.br) ---------- */
@@ -928,6 +939,16 @@ async function clique(e) {
     case "limparpost": PV.link = ""; PV.cupom = ""; PV.estado = "vazio"; PV.dados = null; PV.pub = null; return desenhar();
     case "publicar": return publicarPost();
     case "pfcfg": case "pfnovo": case "pfsalva": case "pfdel": case "pfsobe": case "pfdesce": case "pfenvia": return acaoPost(d);
+    case "mlsalva": case "mlroda": case "mlteste": {
+      const pl = {}; $$("[data-ml]").forEach(x => pl[x.dataset.ml] = x.checked);
+      const et = ($("#ml-et") || {}).value; if (et && et.trim()) pl.etiqueta = et.trim();
+      pl.desconto_min = Number(($("#ml-desc") || {}).value || 20); pl.por_rodada = Number(($("#ml-rod") || {}).value || 3);
+      if (d.a === "mlroda") pl.rodar_agora = true;
+      if (d.a === "mlteste") { const t = (($("#ml-teste") || {}).value || "").trim(); if (!/^https:\/\/.*mercadoli/.test(t)) return toast("Cole um link de produto do Mercado Livre"); pl.testar = t; }
+      const id = await pedido("ml_config", pl); if (!id) return; toast(d.a === "mlsalva" ? "Salvando…" : "O robô está abrindo o Chrome…");
+      const r = await esperaCmd(id, 150); const msg = r ? (r.resultado || "Pronto") : "O robô não respondeu. Ele está ligado?";
+      if (d.a === "mlteste") alert(msg); else toast(msg.split("\n")[0]); await carregar(); return desenhar();
+    }
     case "escopo": escopo = d.v; return desenhar();
     case "numeros": numAberto = !numAberto; desenhar(); if (numAberto) setTimeout(() => { const n = $(".num-b"); if (n) n.scrollIntoView({ behavior: "smooth", block: "start" }); }, 50); return;
     case "achloja": achLoja = d.v; return desenhar();
