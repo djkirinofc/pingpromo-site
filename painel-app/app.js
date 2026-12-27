@@ -10,7 +10,7 @@ const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const brl = n => n == null || n === "" ? "" : Number(n).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-const VERSAO = "32"; // sobe junto com painel-app/versao.json a cada publicação
+const VERSAO = "33"; // sobe junto com painel-app/versao.json a cada publicação
 document.querySelectorAll('link[href*="painel-app/app.css"]').forEach(l => { l.href = l.href.split("?")[0] + "?v=" + VERSAO; }); // estilo novo sem precisar de Ctrl+F5
 /* aviso de atualização: avisa quando o site já publicou uma versão mais nova que a que está aberta */
 (function avisoVersao() {
@@ -49,7 +49,7 @@ const IC = {
 const ic = n => `<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${IC[n] || ""}"/></svg>`;
 const ABAS = [["resumo", "Resumo", "grid", 0, "Visão geral do que está acontecendo"], ["postar", "Postar", "send", 0, "Cole um link e veja a prévia do post"], ["timeline", "Ao vivo", "clock", 0, "Os posts chegando em tempo real"],
   ["ofertas", "Ofertas", "box", 0, "Tudo que já foi postado, com fotos e links"], ["links", "Links", "link", 0, "Links curtos e cliques de cada um"], ["cupons", "Cupons", "tag", 1, "Cole os cupons e o painel acha os códigos"],
-  ["radar", "Radar", "click", 1, "Achados dos canais esperando você aprovar"], ["grupos", "Grupos", "users", 1, "Assunto e ritmo de cada grupo e canal"], ["bot", "Bot", "bot", 1, "Estado, comandos e registro do bot"], ["equipe", "Equipe", "user", 1, "Quem usa a central e o que cada um fez"], ["site", "Site", "globe", 1, "Modo de época, banner, lojas e links do site"]];
+  ["radar", "Radar", "click", 0, "Achados dos canais esperando você aprovar"], ["grupos", "Grupos", "users", 1, "Assunto e ritmo de cada grupo e canal"], ["bot", "Bot", "bot", 1, "Estado, comandos e registro do bot"], ["equipe", "Equipe", "user", 1, "Quem usa a central e o que cada um fez"], ["site", "Site", "globe", 1, "Modo de época, banner, lojas e links do site"]];
 
 // cada tela: nome curto, o que dá pra fazer nela (bem simples), cor própria
 const SECOES = {
@@ -75,7 +75,7 @@ const filtro = { busca: "", status: "", loja: "", pessoa: "", ordem: "recentes",
 let pagOf = 0, mostrarTL = 12, selG = null, vistos = null;
 const admin = () => perfil && perfil.papel === "admin";
 function toast(m) { const t = $("#toast"); t.textContent = m; if (/publicad|salvo|postad|enviad/i.test(m) && typeof festa === "function") festa(); t.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("on"), 3600); }
-const nomeDe = id => { const p = equipe.find(x => x.pessoa_id === id); return p ? (p.nome || p.email) : id === "dono" || !id ? (admin() ? (perfil.nome || "Dono") : "Dono") : id; };
+const nomeDe = id => { const p = equipe.find(x => x.pessoa_id === id); return p ? (p.nome || p.email || "ID " + id) : id === "dono" || !id ? (admin() ? (perfil.nome || "Dono") : "Dono") : "ID " + id; };
 const cliquesDe = o => (o.links_curtos || []).reduce((a, l) => a + (l.cliques || 0), 0);
 const pessoasDe = o => [...new Set((o.links_curtos || []).map(l => l.pessoa || "dono"))];
 const redesDe = o => { const c = {}; (o.mensagens || []).forEach(m => { c[m.plataforma] = (c[m.plataforma] || 0) + 1; }); return c; };
@@ -111,9 +111,10 @@ async function carregar() {
     [ofertas, log] = await Promise.all([
       paginas(() => sb.from("ofertas").select("id,nome,imagem,preco,preco_antigo,desconto,categoria,loja,status,motivo,editada,criado_em,mensagens,link_afiliado,cupom,links_curtos(slug,pessoa,cliques,loja,criado_em)").order("criado_em", { ascending: false }), 1),
       paginas(() => sb.from("cliques_log").select("oferta_id,loja,pessoa,em").gte("em", desde).order("em", { ascending: false }), 6)]);
+    const rr = await sb.from("radar_achados").select("*").order("criado_em", { ascending: false }).limit(60); achados = segura(rr.data || []);
+    if (!admin()) { const n = await sb.rpc("equipe_nomes"); equipe = n.data || []; const s = await sb.rpc("bot_sinal"); cfg = { heartbeat_em: s.error ? null : s.data }; }
     if (admin()) {
       const p = await sb.from("perfis").select("*").order("criado_em"); equipe = p.data || [];
-      const rr = await sb.from("radar_achados").select("*").order("criado_em", { ascending: false }).limit(60); achados = segura(rr.data || []);
       const c = await sb.from("config_bot").select("chave,valor,atualizado_em").in("chave", ["heartbeat", "grupos", "ganhos"]);
       const novo = {}; (c.data || []).forEach(r => { novo[r.chave] = r.valor; novo[r.chave + "_em"] = r.atualizado_em; }); cfg = novo;
     } else { const s = await sb.rpc("bot_sinal"); cfg = { heartbeat_em: s.error ? null : s.data }; }
@@ -121,13 +122,15 @@ async function carregar() {
   } catch (e) { toast("Não consegui atualizar: " + (e.message || e)); }
 }
 async function carregaAchados() {
-  if (DEMO || !admin()) return;
+  if (DEMO) return;
   const r = await sb.from("radar_achados").select("*").order("criado_em", { ascending: false }).limit(60);
   if (!r.error) achados = segura(r.data || []);
 }
 // achado que você já publicou/ignorou não volta para a lista enquanto o bot ainda não gravou o resultado no banco
+let ocultos = new Set(); try { ocultos = new Set(JSON.parse(localStorage.getItem("pp_ocultos") || "[]")); } catch {}
 function segura(lista) {
   const agora = Date.now();
+  if (!admin()) lista = lista.filter(a => !ocultos.has(a.chave));
   for (const [k, v] of resolvendo) if (agora - v.em > 6 * 60000) resolvendo.delete(k);
   return lista.map(a => { const v = resolvendo.get(a.chave); if (!v) return a; if (a.status !== "pendente") { resolvendo.delete(a.chave); return a; } return { ...a, status: v.status, resolvido_em: new Date(v.em).toISOString() }; });
 }
@@ -281,18 +284,18 @@ function htmlInicio() {
   return `<section class="ola"><p class="ola-p">${esc(nome1 || "Olá")}</p><h1>${saud},<br><span>vamos achar umas ofertas?</span></h1></section>
   <div class="painel-ini">
     <div class="col-w">
-      <div class="w w-big"><div class="w-t"><b>${admin() ? "Postagens de hoje" : "Suas postagens de hoje"}</b><small>${admin() ? "Meta do dia: " + META : "Contando só as suas"}</small></div>
+      <div class="w w-big"><div class="w-t"><b>Postagens de hoje</b><small>Meta do dia: ${META}</small></div>
         <div class="medidor"><svg viewBox="0 0 200 110"><path d="M15 100 A85 85 0 0 1 185 100" class="trilho"/><path d="M15 100 A85 85 0 0 1 185 100" class="arco" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100" data-off="${100 - pct * 100}"/></svg>
-          <div class="medidor-v"><b data-conta="${oH.length}">0</b><small>${admin() ? "ofertas postadas hoje" : "ofertas que você postou"}</small></div></div>
+          <div class="medidor-v"><b data-conta="${oH.length}">0</b><small>ofertas postadas hoje</small></div></div>
         <div class="lojinhas">${Object.entries(lojas).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([l, n]) => `<span>${logo(l)} <b>${n}</b></span>`).join("") || '<span class="meta">Nenhuma ainda hoje</span>'}</div></div>
-      <div class="w2">${anel(cH.length, Math.max(50, cH.length), "#38bdf8", "cliques", admin() ? "pessoas que clicaram hoje" : "cliques nos seus links hoje")}${admin() ? anel(pend.length, Math.max(10, pend.length), "#ffb020", "achados", "esperando você aprovar") : anel(ofertas.length, Math.max(30, ofertas.length), "#a78bfa", "no total", "ofertas que você já postou")}</div>
+      <div class="w2">${anel(cH.length, Math.max(50, cH.length), "#38bdf8", "cliques", admin() ? "pessoas que clicaram hoje" : "cliques nos seus links hoje")}${anel(pend.length, Math.max(10, pend.length), "#ffb020", "achados", "esperando você aprovar")}</div>
     </div>
     <div class="w w-hero">
       <div class="orbita"><div class="brilho-o"></div><div class="anel-o">${orbita}</div><div class="nucleo"><img src="favicon.png" alt=""></div></div>
       <div class="hero-t"><h2>Central<br>PingPromo</h2>
         <div class="selos"><span class="selo ${on ? "on" : "off"}"><i></i>${on ? "Robô ligado" : "Robô parado"}</span><span class="selo">${ic("send")} ${oH.length} hoje</span><span class="selo">${ic("click")} ${cH.length} cliques</span></div></div>
-      <div class="ultimos"><div class="ult-t"><b>${admin() ? "Últimas postagens" : "Suas últimas postagens"}</b><button class="lk-b" data-a="ir" data-k="ofertas">ver todas →</button></div>
-        ${ultimos.map(o => { const [c, t] = st(o); return `<div class="ult">${foto(o)}<span class="un">${esc(o.nome)}</span><span class="ul">${logo(o.loja)}</span><span class="up">${brl(o.preco) || "—"}</span><span class="estado-p ${c}">${t}</span><span class="uq">${rel(o.criado_em)}</span></div>`; }).join("") || (admin() ? '<p class="meta">Assim que o robô postar, aparece aqui.</p>' : '<p class="meta">Você ainda não postou nada. Toque em <b>Postar</b>, cole o link de um produto e ele aparece aqui.</p>')}</div>
+      <div class="ultimos"><div class="ult-t"><b>Últimas postagens</b><button class="lk-b" data-a="ir" data-k="ofertas">ver todas →</button></div>
+        ${ultimos.map(o => { const [c, t] = st(o); return `<div class="ult">${foto(o)}<span class="un">${esc(o.nome)}</span><span class="ul">${logo(o.loja)}</span><span class="up">${brl(o.preco) || "—"}</span><span class="estado-p ${c}">${t}</span><span class="uq">${esc(String(pessoasDe(o).map(nomeDe)[0] || "").split(" ")[0])} · ${rel(o.criado_em)}</span></div>`; }).join("") || '<p class="meta">Assim que o robô postar, aparece aqui.</p>'}</div>
     </div>
   </div>
   <h2 class="sec-t">O que você quer fazer?</h2>
@@ -373,7 +376,7 @@ function barraFiltros(ordem) {
   const lojas = [...new Set(ofertas.map(o => o.loja).filter(Boolean))].sort();
   return `<div class="barra"><input type="search" id="fb" placeholder="Buscar por nome ou loja" value="${esc(filtro.busca)}">
     <select id="fl"><option value="">Todas as lojas</option>${lojas.map(l => `<option ${filtro.loja === l ? "selected" : ""}>${esc(l)}</option>`).join("")}</select>
-    ${admin() ? `<select id="fp"><option value="">Todas as pessoas</option>${[...new Set(ofertas.flatMap(pessoasDe))].map(p => `<option value="${esc(p)}" ${filtro.pessoa === p ? "selected" : ""}>${esc(nomeDe(p))}</option>`).join("")}</select>` : ""}
+    ${true ? `<select id="fp"><option value="">Todas as pessoas</option>${[...new Set(ofertas.flatMap(pessoasDe))].map(p => `<option value="${esc(p)}" ${filtro.pessoa === p ? "selected" : ""}>${esc(nomeDe(p))}</option>`).join("")}</select>` : ""}
     ${ordem ? `<select id="fo"><option value="recentes">Mais recentes</option><option value="cliques" ${filtro.ordem === "cliques" ? "selected" : ""}>Mais cliques</option><option value="menor" ${filtro.ordem === "menor" ? "selected" : ""}>Menor preço</option><option value="desconto" ${filtro.ordem === "desconto" ? "selected" : ""}>Maior desconto</option></select><button class="btn" data-a="csv">Baixar CSV</button>` : ""}</div>`;
 }
 function linkPost(m) {
@@ -402,7 +405,7 @@ function htmlTimeline() {
 function itemFeed(o, nova) {
   const golpe = o.motivo === "golpe", fim = o.status === "esgotada", cl = cliquesDe(o);
   return `<div class="item ${golpe ? "golpe" : fim ? "fim" : "no"} ${nova ? "nova" : ""}">${foto(o)}<div style="min-width:0">
-    <div class="meta">${hora(o.criado_em)} · ${rel(o.criado_em)} · ${logo(o.loja)} ${esc(o.loja || "")}${admin() ? " · " + esc(pessoasDe(o).map(nomeDe).join(", ")) : ""}</div>
+    <div class="meta">${hora(o.criado_em)} · ${rel(o.criado_em)} · ${logo(o.loja)} ${esc(o.loja || "")} · ${esc(pessoasDe(o).map(nomeDe).join(", "))}</div>
     <h4>${esc(o.nome)}</h4><div class="pr">${brl(o.preco)}${o.preco_antigo ? `<s>${brl(o.preco_antigo)}</s>` : ""}${o.desconto ? ` <span class="chip ok">-${o.desconto}%</span>` : ""}</div>
     <div style="margin:6px 0 2px">${chipStatus(o)}${chipsRedes(o)}<span class="chip">${cl} clique${cl === 1 ? "" : "s"}</span>${o.cupom ? `<span class="chip fim">cupom ${esc(o.cupom)}</span>` : ""}</div>
     <div class="acoes">${botoesOferta(o)}</div></div></div>`;
@@ -434,7 +437,7 @@ function htmlOfertas() {
         <div class="ofc-foto">${o.imagem ? `<img src="${esc(o.imagem)}" alt="" loading="lazy">` : '<span class="sf">sem foto</span>'}<span class="ofc-loja">${logo(o.loja)}</span>${desc > 0 ? `<span class="ofc-desc">-${desc}%</span>` : ""}<span class="ofc-st ${golpe ? "golpe" : fimO ? "fim" : "ok"}">${golpe ? "Golpe" : fimO ? "Esgotou" : "No ar"}</span></div>
         <div class="ofc-c"><h4 title="${esc(o.nome)}">${esc(o.nome)}</h4>
           <div class="ofc-p"><b>${brl(o.preco) || "—"}</b>${o.preco_antigo ? `<s>${brl(o.preco_antigo)}</s>` : ""}</div>
-          <div class="ofc-m"><span>${ic("clock")} ${rel(o.criado_em)}</span><span>${ic("click")} ${cl}</span>${admin() ? `<span title="Quem postou">${ic("user")} ${esc(pessoasDe(o).map(nomeDe).join(", ").split(" ")[0])}</span>` : ""}</div>
+          <div class="ofc-m"><span>${ic("clock")} ${rel(o.criado_em)}</span><span>${ic("click")} ${cl}</span><span title="De quem é o link">${ic("user")} ${esc(pessoasDe(o).map(nomeDe).map(n => String(n).split(" ")[0]).join(", "))}</span></div>
           <div class="ofc-a">${fimO ? `<button class="btn lima peq" data-a="repostar" data-i="${esc(o.id)}">Postar de novo</button>${admin() ? `<button class="btn peq" data-a="reativar" data-i="${esc(o.id)}">Reativar</button>` : ""}`
             : `<button class="btn peq amar" data-a="esgotar" data-i="${esc(o.id)}">Esgotou</button>${link ? `<button class="btn peq" data-a="copiar" data-s="${esc(link.slug)}">${ic("link")} Copiar</button>` : ""}`}
             <details class="mais-of"><summary class="btn peq" aria-label="Mais ações">${ic("dots")}</summary><div class="menu-of">${golpe ? "" : `<button data-a="midia" data-i="${esc(o.id)}">Mídia kit</button>`}${o.link_afiliado ? `<a href="${esc(o.link_afiliado)}" target="_blank" rel="noopener">Abrir na loja ↗</a>` : ""}${!fimO && admin() ? `<button class="perigo" data-a="golpe" data-i="${esc(o.id)}">Marcar como golpe</button>` : ""}<div class="redes-of">${chipsRedes(o)}</div></div></details></div>
@@ -447,7 +450,7 @@ function htmlLinks() {
   const l = ofertas.flatMap(o => (o.links_curtos || []).map(k => ({ ...k, o }))).filter(k => !b || k.slug.includes(b) || (k.o.nome || "").toLowerCase().includes(b)).sort((a, c) => (c.cliques || 0) - (a.cliques || 0));
   const tot = l.reduce((a, k) => a + (k.cliques || 0), 0), P = 20, np = Math.max(1, Math.ceil(l.length / P)); pagOf = Math.min(pagOf, np - 1);
   return `<div class="barra"><input type="search" id="fb" placeholder="Buscar link ou oferta" value="${esc(filtro.busca)}"><span class="meta">${l.length} links · ${num(tot)} cliques</span></div>
-    <div class="card scroll"><table><tr><th>Link</th><th>Oferta</th><th>Loja</th>${admin() ? "<th>Pessoa</th>" : ""}<th class="n">Cliques</th><th></th></tr>${l.slice(pagOf * P, pagOf * P + P).map(k => `<tr><td><code>/o/${esc(k.slug)}</code></td><td>${esc((k.o.nome || "").slice(0, 46))}</td><td>${logo(k.o.loja)}</td>${admin() ? `<td>${esc(nomeDe(k.pessoa || "dono"))}</td>` : ""}<td class="n">${k.cliques || 0}</td><td><button class="btn peq" data-a="copiar" data-s="${esc(k.slug)}">Copiar</button></td></tr>`).join("") || '<tr><td colspan="6" class="vazio">Nenhum link.</td></tr>'}</table></div>
+    <div class="card scroll"><table><tr><th>Link</th><th>Oferta</th><th>Loja</th><th>De quem</th><th class="n">Cliques</th><th></th></tr>${l.slice(pagOf * P, pagOf * P + P).map(k => `<tr><td><code>/o/${esc(k.slug)}</code></td><td>${esc((k.o.nome || "").slice(0, 46))}</td><td>${logo(k.o.loja)}</td><td>${esc(nomeDe(k.pessoa || "dono"))}</td><td class="n">${k.cliques || 0}</td><td><button class="btn peq" data-a="copiar" data-s="${esc(k.slug)}">Copiar</button></td></tr>`).join("") || '<tr><td colspan="6" class="vazio">Nenhum link.</td></tr>'}</table></div>
     <div class="pag"><button class="btn" data-a="ant" ${pagOf === 0 ? "disabled" : ""}>Anterior</button><span>Página ${pagOf + 1} de ${np}</span><button class="btn" data-a="prox" ${pagOf >= np - 1 ? "disabled" : ""}>Próxima</button></div>`;
 }
 
@@ -543,6 +546,7 @@ function htmlRadar() {
     ${fim.length ? `<h3 class="sub-t">Resolvidos há pouco</h3><div class="envios">${fim.map(a => { const [k, t] = rot[a.status] || ["and", a.status]; return `<div class="envio"><span class="pt-st ${k}"></span><div class="ev-t"><b>${esc((a.titulo || "").slice(0, 80))}</b><small>@${esc(a.canal)} · ${esc(a.loja || "")}</small></div><span class="ev-s ${k}">${t}</span><span class="ev-h">${rel(a.resolvido_em || a.criado_em)}</span></div>`; }).join("")}</div>` : ""}`;
 }
 async function acaoRadar(chave, tipo) {
+  if (!admin() && tipo === "radar_ignorar") { ocultos.add(chave); try { localStorage.setItem("pp_ocultos", JSON.stringify([...ocultos].slice(-300))); } catch {} achados = achados.filter(a => a.chave !== chave); toast("Ignorado (só pra você)"); return desenhar(); }
   const manual = chave.startsWith("m"), payload = { chave };
   if (tipo === "radar_publicar" && manual) { const l = ($("#rl-" + CSS.escape(chave)) || {}).value || ""; payload.link = l.trim(); if (!payload.link) return toast("Cole o seu link antes"); }
   if (tipo === "radar_publicar" && !confirm("Publicar agora nos grupos e servidores?")) return;
