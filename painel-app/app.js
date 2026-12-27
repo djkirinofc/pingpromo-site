@@ -10,7 +10,7 @@ const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const brl = n => n == null || n === "" ? "" : Number(n).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-const VERSAO = "39"; // sobe junto com painel-app/versao.json a cada publicação
+const VERSAO = "40"; // sobe junto com painel-app/versao.json a cada publicação
 document.querySelectorAll('link[href*="painel-app/app.css"]').forEach(l => { l.href = l.href.split("?")[0] + "?v=" + VERSAO; }); // estilo novo sem precisar de Ctrl+F5
 /* aviso de atualização: avisa quando o site já publicou uma versão mais nova que a que está aberta */
 (function avisoVersao() {
@@ -145,7 +145,7 @@ async function carregaAchados() {
 let ocultos = new Set(); try { ocultos = new Set(JSON.parse(localStorage.getItem("pp_ocultos") || "[]")); } catch {}
 function comoEle() {
   if (!vendo) return; const pid = vendo.pessoa_id || "__nada__";
-  const c = cads[pid]; cads = c ? { [pid]: c } : {}; cmds = cmds.filter(x => x.pessoa === pid);
+  log = log.filter(c => c.pessoa === pid); const c = cads[pid]; cads = c ? { [pid]: c } : {}; cmds = cmds.filter(x => x.pessoa === pid);
 }
 function segura(lista) {
   const agora = Date.now();
@@ -674,7 +674,7 @@ function htmlInicio2() {
   const oH = ofertas.filter(o => eH(o.criado_em)), oO = ofertas.filter(o => eO(o.criado_em)), cH = log.filter(c => eH(c.em)), cO = log.filter(c => eO(c.em));
   const pend = (achados || []).filter(x => x.status === "pendente" && Date.now() - new Date(x.criado_em) < 3600000), noAr = ofertas.filter(o => o.status !== "esgotada" && o.motivo !== "golpe").length, on = botOnline(), h = cfg.heartbeat || {};
   const nome1 = String((perfil && perfil.nome) || "").trim().split(/\s+/)[0], hr = new Date().getHours();
-  const kp = `<div class="kpis2">${kpi("click", "#38bdf8", "Cliques hoje", cH.length, variacao(cH.length, cO.length), serie7(log, "em"))}${kpi("send", "#a78bfa", "Postagens hoje", oH.length, variacao(oH.length, oO.length), serie7(ofertas, "criado_em"))}
+  const kp = `<div class="kpis2">${kpi("click", "#38bdf8", admin() ? "Cliques hoje" : "Seus cliques hoje", cH.length, variacao(cH.length, cO.length), serie7(log, "em"))}${kpi("send", "#a78bfa", "Postagens hoje", oH.length, variacao(oH.length, oO.length), serie7(ofertas, "criado_em"))}
     ${kpi("box", "#34d399", "Ofertas no ar", noAr, `<span class="neutro">de ${ofertas.length} postadas</span>`, serie7(ofertas.filter(o => o.status !== "esgotada"), "criado_em"))}${kpi("click", "#fbbf24", "Achados esperando", pend.length, pend.length ? `<button class="lk-b" data-a="ir" data-k="radar">Ver achados →</button>` : '<span class="neutro">nada esperando</span>', serie7(achados || [], "criado_em"))}</div>`;
   const ult = [...ofertas].sort((a, b) => new Date(b.criado_em) - new Date(a.criado_em)).slice(0, 6);
   const feed = cxa(`<span class="vivo"></span>Últimas ofertas`, verMais("ofertas"), ult.length ? `<div class="los">${ult.map(linhaOferta).join("")}</div>` : '<p class="vazio-p">Assim que o robô postar, aparece aqui.</p>');
@@ -689,7 +689,7 @@ function htmlInicio2() {
   const lojasH = cxa("Lojas de hoje", "", lojas.length ? `<div class="lj">${lojas.map(([l, n]) => `<div class="lji">${logo(l)}<span>${esc(l)}</span><b>${n}</b></div>`).join("")}</div>` : '<p class="vazio-p">Sem postagens hoje.</p>');
   return `<div class="topo-i"><div class="ola2"><h1>${hr < 12 ? "Bom dia" : hr < 18 ? "Boa tarde" : "Boa noite"}${nome1 ? ", " + esc(nome1) : ""}</h1><p>Resumo de hoje no PingPromo.</p></div><div class="esc"><button class="${escopo === "tudo" ? "on" : ""}" data-a="escopo" data-v="tudo">Tudo do PingPromo</button><button class="${escopo === "meu" ? "on" : ""}" data-a="escopo" data-v="meu">Só os meus</button></div></div>${kp}
     <div class="ini3"><div class="col">${feed}</div><div class="col">${robo}${grupos || lojasH}</div><div class="col">${eq}${grupos ? lojasH : ""}</div></div>
-    <button class="num-b ${numAberto ? "on" : ""}" data-a="numeros"><span class="k2-i" style="--k:#22d3ee">${ic("grid")}</span><span><b>Números ${escopo === "meu" ? "(só os meus)" : "(tudo)"}</b><small>Gráficos de cliques e postagens, lojas, horários${admin() ? " e comissão" : ""}</small></span><i>${numAberto ? "Fechar ▲" : "Abrir ▼"}</i></button>${numAberto ? `<div class="num-c">${htmlResumo()}</div>` : ""}`;
+    <button class="num-b ${numAberto ? "on" : ""}" data-a="numeros"><span class="k2-i" style="--k:#22d3ee">${ic("grid")}</span><span><b>Números ${escopo === "meu" ? "(só os meus)" : "(tudo)"}</b><small>Gráficos de cliques e postagens, lojas, horários${admin() ? " e comissão" : ". Os cliques são sempre só os seus"}</small></span><i>${numAberto ? "Fechar ▲" : "Abrir ▼"}</i></button>${numAberto ? `<div class="num-c">${htmlResumo()}</div>` : ""}`;
 }
 function linhaGrupo(s) { const p = s.d && s.d.pausado; return `<div class="gli">${avG(s.foto, s.rede, s.nome)}<div><b>${esc(s.nome)}</b><small>${s.rede === "t" ? "Telegram" : "Discord" + (s.sub ? " · " + esc(s.sub) : "")}</small></div><span class="st2 ${p ? "off" : "on"}"><i></i>${p ? "Pausado" : "Postando"}</span>${admin() ? `<button class="btn peq" data-a="ajgrupo" data-k="${esc(s.k)}">Ajustar</button>` : ""}</div>`; }
 function animaInicio() { }
