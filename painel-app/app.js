@@ -10,7 +10,7 @@ const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const brl = n => n == null || n === "" ? "" : Number(n).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-const VERSAO = "46"; // sobe junto com painel-app/versao.json a cada publicação
+const VERSAO = "47"; // sobe junto com painel-app/versao.json a cada publicação
 document.querySelectorAll('link[href*="painel-app/app.css"]').forEach(l => { l.href = l.href.split("?")[0] + "?v=" + VERSAO; }); // estilo novo sem precisar de Ctrl+F5
 /* aviso de atualização: avisa quando o site já publicou uma versão mais nova que a que está aberta */
 (function avisoVersao() {
@@ -791,7 +791,7 @@ function htmlBot() {
   const M = h.ml;
   const ml = `<section class="cx" id="ml-box"><div class="cx-h"><h3>${logo("Mercado Livre")} Mercado Livre automático</h3>${M ? `<span class="st2 ${M.sessao && M.playwright && M.etiqueta ? "on" : "off"}"><i></i>${!M.playwright ? "Falta instalar" : !M.sessao ? "Falta o login" : !M.etiqueta ? "Falta a etiqueta" : "Pronto"}</span>` : ""}</div>
     ${!M ? '<p class="cx-p">Reinicie o PingPromo no PC para aparecer aqui.</p>' : `
-    <ol class="ml-passos"><li class="${M.playwright ? "ok" : ""}">Reiniciar o PingPromo (ele instala o necessário sozinho)</li><li class="${M.sessao ? "ok" : ""}">Dar dois cliques no <b>ML-LOGIN.bat</b> na pasta do robô, entrar na sua conta de afiliado e fechar o Chrome</li><li class="${M.etiqueta ? "ok" : ""}">Colar aqui a "Etiqueta em uso" do Linkbuilder</li></ol>
+    <ol class="ml-passos"><li class="${M.playwright ? "ok" : ""}">Reiniciar o PingPromo (ele instala o necessário sozinho)</li><li class="${M.sessao ? "ok" : ""}">Dar dois cliques no <b>ML-LOGIN.bat</b> na pasta do robô, entrar na sua conta de afiliado e fechar a janela</li><li class="${M.etiqueta ? "ok" : ""}">Colar aqui a "Etiqueta em uso" do Linkbuilder</li></ol>
     <div class="ml-g"><label class="rot">Etiqueta em uso (Linkbuilder)</label><div class="lnk"><input id="ml-et" placeholder="${M.etiqueta ? "já salva — digite só se quiser trocar" : "ex.: seunome"}" autocomplete="off"></div>
       <div class="ml-sw">${[["link", "Gerar o meu link quando eu colar um link do ML", "No Postar e no Telegram: cole o link normal do produto e sai com o seu meli.la."], ["radar", "Achados do radar sem precisar do meu link", "Os achados de Mercado Livre dos outros canais saem sozinhos, como as outras lojas."], ["ofertas", "Buscar as Ofertas do dia", "Lê mercadolivre.com.br/ofertas a cada 20 min (e logo depois das 9h e da meia-noite) e posta as melhores."]].map(([k, t, d]) => `<label class="chave lc-sw ml-op"><input type="checkbox" data-ml="${k}" ${M[k] ? "checked" : ""}><span></span><em><b>${t}</b><small>${d}</small></em></label>`).join("")}</div>
       <div class="ml-n"><label>Desconto mínimo <select id="ml-desc">${[10, 15, 20, 25, 30, 40].map(v => `<option value="${v}" ${v === M.desconto_min ? "selected" : ""}>${v}%</option>`).join("")}</select></label><label>Por rodada <select id="ml-rod">${[1, 2, 3, 5, 8].map(v => `<option value="${v}" ${v === M.por_rodada ? "selected" : ""}>${v}</option>`).join("")}</select></label></div>
@@ -945,7 +945,7 @@ async function clique(e) {
       pl.desconto_min = Number(($("#ml-desc") || {}).value || 20); pl.por_rodada = Number(($("#ml-rod") || {}).value || 3);
       if (d.a === "mlroda") pl.rodar_agora = true;
       if (d.a === "mlteste") { const t = (($("#ml-teste") || {}).value || "").trim(); if (!/^https:\/\/.*mercadoli/.test(t)) return toast("Cole um link de produto do Mercado Livre"); pl.testar = t; }
-      const id = await pedido("ml_config", pl); if (!id) return; toast(d.a === "mlsalva" ? "Salvando…" : "O robô está abrindo o Chrome…");
+      const id = await pedido("ml_config", pl); if (!id) return; toast(d.a === "mlsalva" ? "Salvando…" : "O robô está abrindo o navegador…");
       const r = await esperaCmd(id, 150); const msg = r ? (r.resultado || "Pronto") : "O robô não respondeu. Ele está ligado?";
       if (d.a === "mlteste") alert(msg); else toast(msg.split("\n")[0]); await carregar(); return desenhar();
     }
