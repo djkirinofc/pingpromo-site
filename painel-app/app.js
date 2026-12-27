@@ -10,7 +10,7 @@ const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const brl = n => n == null || n === "" ? "" : Number(n).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-const VERSAO = "36"; // sobe junto com painel-app/versao.json a cada publicação
+const VERSAO = "37"; // sobe junto com painel-app/versao.json a cada publicação
 document.querySelectorAll('link[href*="painel-app/app.css"]').forEach(l => { l.href = l.href.split("?")[0] + "?v=" + VERSAO; }); // estilo novo sem precisar de Ctrl+F5
 /* aviso de atualização: avisa quando o site já publicou uma versão mais nova que a que está aberta */
 (function avisoVersao() {
@@ -90,7 +90,7 @@ const dentro = (s, dias, ini = 0) => { const t = Date.now() - new Date(s).getTim
 /* ---------- demonstração ---------- */
 function demo() {
   const lojas = ["Shopee", "AliExpress", "KaBuM", "Mercado Livre", "Terabyte", "Amazon"];
-  const nomes = ["Fonte XPG 850W 80 Plus Gold", "Cadeira Gamer TGT Heron", "Ryzen 7 5800X3D", "Fones Bluetooth Lenovo XT53", "Xiaomi Poco F9 Ultra 512GB", "SSD NVMe 1TB Kingston", "Monitor 27 144Hz", "Mouse Logitech G203", "Teclado Mecânico Redragon", "Kit RAM 32GB DDR4"];
+  const nomes = ["Gabinete Gamer Aigo C196M, Mini-Tower, Lateral de Vidro, Rainbow, Com 3 fans, Preto, C196M-M-ATX-PC-CASE-BLACK", "Cadeira Gamer TGT Heron", "Ryzen 7 5800X3D", "Fones Bluetooth Lenovo XT53", "Xiaomi Poco F9 Ultra 512GB", "SSD NVMe 1TB Kingston", "Monitor 27 144Hz", "Mouse Logitech G203", "Teclado Mecânico Redragon", "Kit RAM 32GB DDR4"];
   ofertas = Array.from({ length: 44 }, (_, i) => ({ id: "d" + i, nome: nomes[i % 10] + (i > 9 ? " v" + (i % 4 + 1) : ""), loja: lojas[i % 6], preco: 100 + (i * 37) % 900, preco_antigo: 200 + (i * 91) % 1200, desconto: 15 + (i * 3) % 50, cupom: i % 5 === 0 ? "PING10" : null,
     status: i === 2 || i === 6 ? "esgotada" : "ativa", motivo: i === 6 ? "golpe" : null, editada: true, imagem: null, link_afiliado: "https://exemplo.com/p" + i,
     criado_em: new Date(Date.now() - i * 5.1e6 - (i % 3) * 3e6).toISOString(),
@@ -105,7 +105,8 @@ function demo() {
   const r = (n, t) => ({ nichos: n, freq: t, inicio: null, fim: null, pausado: false });
   cfg = { heartbeat_em: new Date().toISOString(), heartbeat: { telegram: true, ocupado: false }, grupos: { padrao: { por_hora: 4, inicio: 8, fim: 23 }, bloqueadas: ["cassino"], nichos: { tech: "Tecnologia", casa: "Casa", moda: "Moda", games: "Games" },
     telegram: [{ id: "-100111222", titulo: "PingPromo Ofertas", ...r(["tech"], 6) }, { id: "-100333", titulo: "Promos Hardware", ...r(["tech", "games"], 3) }],
-    discord: [{ servidor: "9", nome: "PingPromo", pausado: false, canais: [{ canal: "5", nome: "ofertas", ...r(["tech", "casa"], 0) }, { canal: "6", nome: "cupons", ...r(["moda"], 2) }] }] } };
+    discord: [{ servidor: "9", nome: "PingPromo | Ofertas", pausado: false, canais: ["todas-as-ofertas", "bug-e-erro-de-preco", "hardware-pc", "perifericos", "consoles-e-jogos", "celulares-e-tablets", "casa-e-setup", "moda-e-tenis", "mercado-e-geral", "cupons-e-moedas"].map((n, i) => ({ canal: String(5 + i), nome: "🔥 | " + n, ...r(["tech"], 0) })) },
+      { servidor: "10", nome: "PARACETAMOL", pausado: false, canais: ["todas-as-ofertas", "tecnologia", "games", "casa-e-cozinha", "moda"].map((n, i) => ({ canal: String(50 + i), nome: "• " + n, ...r(["tech"], 0) })) }] } };
   const gd = (f, m) => { const o = {}; for (let i = 0; i < 60; i++) { if ((i * 7 + f) % 3) continue; o[new Date(Date.now() - i * 864e5).toISOString().slice(0, 10)] = [1 + (i % 3), Math.round((8 + (i * 13) % 40) * m * 100) / 100]; } return o; };
   cfg.ganhos = { em: new Date().toISOString(), pessoas: { dono: { shopee: gd(0, 1), aliexpress: gd(1, .2), kabum: gd(3, .4), moeda_ali: "USD" }, "6936": { shopee: gd(2, .8) } } };
   cmds = [{ id: 3, tipo: "postar", status: "ok", pessoa: "dono", criado_em: new Date().toISOString(), resultado: "Publicada em 2 servidor(es).", dados: null, payload: { link: "https://www.kabum.com.br/produto/1007404/robo" }, dados: { nome: "Robô Aspirador KABUM! smart K800", preco: 849.99, preco_antigo: 1277.77, desconto: 33, loja: "KaBuM", imagem: null, link: "https://tidd.ly/abc" } },
@@ -614,20 +615,12 @@ function perfilGrupo(s, g) {
 }
 
 function htmlGrupos() {
-  const g = cfg.grupos; if (!g) return '<div class="card vazio">Ainda sem dados. Reinicie o bot no PC (console 3 + Enter) e atualize.</div>';
-  const L = listaGrupos(), redes = [["t", "Telegram", "tg"], ["d", "Discord", "dc"], ["w", "WhatsApp", "wa"]];
-  const topo = `<div class="redes">${redes.map(([k, n, c]) => `<button class="rede ${c} ${gRede === k ? "on" : ""}" data-a="rede" data-v="${k}"><span class="av ${c} ini">${n[0]}</span><b>${n}</b>${k === "w" ? '<span class="chip fim">em breve</span>' : `<span class="meta">${k === "t" ? (g.telegram || []).length + " grupo(s)" : (g.discord || []).length + " servidor(es)"}</span>`}</button>`).join("")}</div>`;
-  const tile = (k, nome, rede, on, acao, extra, foto) => `<button class="tile ${on ? "on" : ""}" data-a="${acao}" data-k="${esc(k)}">${avG(foto, rede, nome)}<span>${esc(nome)}</span>${extra ? `<span class="meta">${extra}</span>` : ""}</button>`;
-  if (gRede === "w") return topo + '<div class="card vazio">WhatsApp entra em breve. Quando existir, aparece aqui do mesmo jeito: escolher o canal e ajustar assunto e ritmo.</div>';
-  if (gRede === "t") {
-    const T = L.filter(x => x.rede === "t"); if (!selG || !T.some(x => x.k === selG)) selG = T[0] && T[0].k; const s = T.find(x => x.k === selG);
-    return topo + `<div class="tiles">${T.map(x => tile(x.k, x.nome, "t", x.k === selG, "selg", "", x.foto)).join("")}</div>` + (s ? perfilGrupo(s, g) : '<div class="card vazio">Nenhum grupo do Telegram.</div>');
-  }
-  const sv = (g.discord || []).find(x => String(x.servidor) === String(gServ));
-  if (!sv) return topo + `<h3 class="t">Escolha o servidor</h3><div class="tiles">${(g.discord || []).map(x => tile(x.servidor, x.nome, "d", false, "serv", (x.canais || []).length + " canais", x.icone)).join("")}</div>
-    <p class="meta">Aqui aparecem os servidores onde o PingPromo Bot está com você como dono. Servidores de outras pessoas entram quando houver login com Discord: só quem for administrador do servidor poderá editar.</p>`;
-  const C = L.filter(x => x.rede === "d" && x.k.startsWith("d:" + sv.servidor + ":")); if (!selG || !C.some(x => x.k === selG)) selG = C[0] && C[0].k; const s = C.find(x => x.k === selG);
-  return topo + `<div class="barra"><button class="btn peq" data-a="voltaserv">← Servidores</button><b>${esc(sv.nome)}</b><span class="meta">${C.length} canais</span></div><div class="tiles">${C.map(x => tile(x.k, x.nome, "d", x.k === selG, "selg", "", x.foto)).join("")}</div>` + (s ? perfilGrupo(s, g) : '<div class="card vazio">Nenhum canal configurado.</div>');
+  const g = cfg.grupos; if (!g) return '<div class="cx"><p class="vazio-p">Ainda sem dados. Reinicie o robô no PC e atualize.</p></div>';
+  const L = listaGrupos(); if (!selG || !L.some(x => x.k === selG)) selG = L[0] && L[0].k; const s = L.find(x => x.k === selG);
+  const blocos = [["Telegram", L.filter(x => x.rede === "t")], ...(g.discord || []).map(sv => ["Discord · " + sv.nome, L.filter(x => x.rede === "d" && x.k.startsWith("d:" + sv.servidor + ":"))])].filter(b => b[1].length);
+  const lista = `<section class="cx gr-l"><div class="cx-h"><h3>Grupos e canais</h3><span class="meta">${L.length}</span></div>${blocos.map(([t, it]) => `<div class="gr-b"><small>${esc(t)}</small>${it.map(x => `<button class="gr-i ${x.k === selG ? "on" : ""}" data-a="selg" data-k="${esc(x.k)}">${avG(x.foto, x.rede, x.nome)}<span>${esc(x.nome)}</span><i class="pt-st ${x.d && x.d.pausado ? "err" : "ok"}"></i></button>`).join("")}</div>`).join("")}
+    <p class="cx-p" style="margin-top:12px">WhatsApp entra aqui quando existir.</p></section>`;
+  return `<div class="gr2">${lista}<div>${s ? perfilGrupo(s, g) : '<div class="cx"><p class="vazio-p">Escolha um grupo.</p></div>'}</div></div>`;
 }
 
 /* ---------- bot ---------- */
@@ -672,7 +665,7 @@ function htmlInicio() {
   const robo = cxa("Robô PingPromo", `<span class="st2 ${on ? "on" : "off"}"><i></i>${on ? "Ligado" : "Parado"}</span>`,
     `<p class="cx-p">${cfg.heartbeat_em ? "Último sinal " + rel(cfg.heartbeat_em) : "Sem sinal. Abra o PingPromo no PC."}${on ? (h.ocupado ? " · trabalhando num pedido" : " · esperando ofertas") : ""}</p>
     ${admin() ? `<div class="cx-bts"><button class="btn peq" data-a="cmd" data-t="pausar" data-alvo="tudo" data-v="1">Pausar</button><button class="btn peq" data-a="cmd" data-t="pausar" data-alvo="tudo" data-v="0">Ligar</button><button class="btn peq" data-a="cmd" data-t="reiniciar">Reiniciar</button><button class="vm" data-a="ir" data-k="bot">Configurar</button></div>` : ""}`);
-  const G = listaGrupos().slice(0, 5), grupos = admin() ? cxa("Grupos e canais", verMais("grupos"), G.length ? `<div class="gl">${G.map(linhaGrupo).join("")}</div>` : '<p class="vazio-p">Reinicie o robô para listar os grupos.</p>') : "";
+  const GT = listaGrupos(), G = GT.slice(0, 4), grupos = admin() ? cxa("Grupos e canais", `<button class="vm" data-a="ir" data-k="grupos">Ver todos (${GT.length})</button>`, G.length ? `<div class="gl">${G.map(linhaGrupo).join("")}</div>` : '<p class="vazio-p">Reinicie o robô para listar os grupos.</p>') : "";
   const porP = {}; oH.forEach(o => pessoasDe(o).forEach(p => porP[p] = (porP[p] || 0) + 1));
   const pessoas = Object.entries(porP).sort((a, b) => b[1] - a[1]).slice(0, 5);
   const eq = cxa("Quem postou hoje", admin() ? verMais("equipe") : "", pessoas.length ? `<div class="pl">${pessoas.map(([p, n]) => { const pf = equipe.find(x => x.pessoa_id === p) || (p === "dono" && admin() ? perfil : { nome: nomeDe(p) }); return `<div class="pli">${avatar(pf)}<div><b>${esc(nomeDe(p))}</b><small>${n} post${n > 1 ? "s" : ""} hoje</small></div><span class="pon"></span></div>`; }).join("")}</div>` : '<p class="vazio-p">Ninguém postou hoje ainda.</p>');
@@ -723,8 +716,9 @@ function htmlRadar() {
   const top = (o, f) => Object.entries(o).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([n, v]) => `<div class="lji">${f(n)}<b>${v}</b></div>`).join("") || '<p class="vazio-p">Sem dados ainda.</p>';
   const lado = `<aside class="ach-d">${cxa("Resumo", "", `<div class="mini3"><div><b>${tudo.length}</b><small>esperando</small></div><div><b>${tudo.filter(a => a.tipo === "manual").length}</b><small>pedem seu link</small></div><div><b>${fim.filter(a => a.status === "publicada").length}</b><small>publicados</small></div></div><p class="cx-p">Achados do Mercado Livre pedem o seu link antes de postar.</p>`)}
     ${cxa("Lojas com mais achados", "", `<div class="lj">${top(lojas, l => `${logo(l)}<span>${esc(l)}</span>`)}</div>`)}${cxa("Canais que mais trazem", "", `<div class="lj">${top(canais, c => `<span>@${esc(c)}</span>`)}</div>`)}
-    ${fim.length ? cxa("Resolvidos há pouco", "", `<div class="rs">${fim.map(a => { const [k, t] = rot[a.status] || ["and", a.status]; return `<div class="rsi"><span class="pt-st ${k}"></span><span>${esc((a.titulo || "").slice(0, 46))}</span><em class="ev-s ${k}">${t}</em></div>`; }).join("")}</div>`) : ""}</aside>`;
-  return `<div class="ach2"><div>${filtros}${tabela}</div>${lado}</div>`;
+</aside>`;
+  const resolv = fim.length ? cxa("Resolvidos há pouco", "", `<div class="rs">${fim.map(a => { const [k, t] = rot[a.status] || ["and", a.status]; return `<div class="rsi"><span class="pt-st ${k}"></span><span>${esc(a.titulo || "")}</span><small>${logo(a.loja)} @${esc(a.canal)} · ${rel(a.resolvido_em || a.criado_em)}</small><em class="ev-s ${k}">${t}</em></div>`; }).join("")}</div>`) : "";
+  return `<div class="ach2"><div>${filtros}${tabela}${resolv}</div>${lado}</div>`;
 }
 
 /* Robô */
@@ -740,7 +734,8 @@ function htmlBot() {
     <div class="cx-sep"></div><div class="cx-h"><h3>Palavras bloqueadas</h3><span class="meta">ofertas com elas nunca saem</span></div>
     <div class="tags-b">${bl.map(w => `<span class="tag-b">${esc(w)}<button data-a="bloq" data-w="${esc(w)}" aria-label="Liberar ${esc(w)}">×</button></span>`).join("") || '<span class="meta">Nenhuma ainda.</span>'}</div>
     <div class="add-b"><input id="bw" maxlength="40" placeholder="Digite uma palavra, ex.: réplica"><button class="btn" data-a="bloq" data-w="">Bloquear</button></div></section>`;
-  const grupos = cxa("Grupos e canais", `<button class="vm" data-a="ir" data-k="grupos">Ver todos</button>`, G.length ? `<div class="gl">${G.map(linhaGrupo).join("")}</div>` : '<p class="vazio-p">Reinicie o robô para listar os grupos.</p>');
+  const pausados = G.filter(x => x.d && x.d.pausado).length;
+  const grupos = cxa("Grupos e canais", `<button class="vm" data-a="ir" data-k="grupos">Ver todos (${G.length})</button>`, G.length ? `<p class="cx-p" style="margin-bottom:10px">${G.length - pausados} postando${pausados ? ` · ${pausados} pausado${pausados > 1 ? "s" : ""}` : ""}</p><div class="gl">${G.slice(0, 6).map(linhaGrupo).join("")}</div>${G.length > 6 ? `<button class="btn mais-g" data-a="ir" data-k="grupos">Ver os outros ${G.length - 6} grupos e canais</button>` : ""}` : '<p class="vazio-p">Reinicie o robô para listar os grupos.</p>');
   return `${kp}<div class="bot2"><div>${cfgR}</div><div>${grupos}</div></div>${cxa("Atividade recente", "", `<div class="audit" id="audit">${htmlAudit()}</div>`, "mt")}`;
 }
 
