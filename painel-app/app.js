@@ -10,7 +10,7 @@ const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const brl = n => n == null || n === "" ? "" : Number(n).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-const VERSAO = "40"; // sobe junto com painel-app/versao.json a cada publicação
+const VERSAO = "41"; // sobe junto com painel-app/versao.json a cada publicação
 document.querySelectorAll('link[href*="painel-app/app.css"]').forEach(l => { l.href = l.href.split("?")[0] + "?v=" + VERSAO; }); // estilo novo sem precisar de Ctrl+F5
 /* aviso de atualização: avisa quando o site já publicou uma versão mais nova que a que está aberta */
 (function avisoVersao() {
@@ -53,18 +53,18 @@ const ABAS = [["resumo", "Resumo", "grid", 0, "Visão geral do que está acontec
 
 // cada tela: nome curto, o que dá pra fazer nela (bem simples), cor própria
 const SECOES = {
-  inicio:   { t: "Início", ic: "home", c1: "#c3f53f", c2: "#7ddc1f", o: "Tudo o que está acontecendo, num lugar só." },
-  postar:   { t: "Postar", ic: "send", c1: "#c3f53f", c2: "#22c55e", o: "Cole o link de um produto e aperte Publicar. Pronto!", passos: ["Cole o link", "Confira a prévia", "Aperte Publicar"] },
+  inicio:   { t: "Início", ic: "home", c1: "#34d399", c2: "#10b981", o: "Tudo o que está acontecendo, num lugar só." },
+  postar:   { t: "Postar", ic: "send", c1: "#34d399", c2: "#22c55e", o: "Cole o link de um produto e aperte Publicar. Pronto!", passos: ["Cole o link", "Confira a prévia", "Aperte Publicar"] },
   radar:    { t: "Achados", ic: "click", c1: "#ffb020", c2: "#ff6b2c", o: "Ofertas que o robô achou em outros canais. Aprove as boas com um toque." },
   ofertas:  { t: "Ofertas", ic: "box", c1: "#38bdf8", c2: "#6366f1", o: "Tudo o que já foi postado. Acabou o estoque? Toque em Esgotou." },
-  cupons:   { t: "Cupons", ic: "tag", c1: "#f472b6", c2: "#a855f7", o: "Cole os cupons de uma loja e o painel publica pra você." },
-  site:     { t: "Meu site", ic: "globe", c1: "#a78bfa", c2: "#6d28d9", o: "Mude o tema do site, o banner e os links das redes." },
-  resumo:   { t: "Números", ic: "grid", c1: "#22d3ee", c2: "#3b82f6", o: "Quantos cliques, postagens e vendas o PingPromo teve." },
+  cupons:   { t: "Cupons", ic: "tag", c1: "#f472b6", c2: "#14b8a6", o: "Cole os cupons de uma loja e o painel publica pra você." },
+  site:     { t: "Meu site", ic: "globe", c1: "#5eead4", c2: "#065f46", o: "Mude o tema do site, o banner e os links das redes." },
+  resumo:   { t: "Números", ic: "grid", c1: "#22d3ee", c2: "#3b82f6", o: "Quantos cliques, postagens e vendas o PingPromoBR teve." },
   timeline: { t: "Ao vivo", ic: "clock", c1: "#fb7185", c2: "#e11d48", o: "Os posts aparecendo na hora em que saem." },
   links:    { t: "Cliques", ic: "link", c1: "#34d399", c2: "#059669", o: "Quantas pessoas clicaram em cada link." },
   grupos:   { t: "Grupos", ic: "users", c1: "#60a5fa", c2: "#2563eb", o: "Escolha o assunto e o ritmo de cada grupo e canal." },
   lojas:    { t: "Minhas lojas", ic: "cart", c1: "#34d399", c2: "#0ea5e9", o: "Marque onde você é afiliado. Assim as ofertas saem com o SEU link e a comissão é sua." },
-  bot:      { t: "Robô", ic: "bot", c1: "#c084fc", c2: "#7c3aed", o: "Ligue, pause ou reinicie o robô que posta as ofertas." },
+  bot:      { t: "Robô", ic: "bot", c1: "#2dd4bf", c2: "#0f766e", o: "Ligue, pause ou reinicie o robô que posta as ofertas." },
   equipe:   { t: "Equipe", ic: "user", c1: "#fbbf24", c2: "#f59e0b", o: "Quem ajuda a postar e o que cada um fez." }
 };
 const PRINCIPAIS = ["inicio", "postar", "radar", "ofertas", "lojas", "cupons", "site", "bot", "equipe"];
@@ -202,7 +202,7 @@ function abrir() {
   const B = k => { const S = SECOES[k]; return `<button data-k="${k}" style="--c1:${S.c1};--c2:${S.c2}">${ic(S.ic)}<span>${S.t}</span>${k === "radar" ? '<em class="ct" hidden></em>' : ""}</button>`; };
   $("#app").innerHTML = `<div class="app2">
     <header class="cab">
-      <button class="marca2" data-k="inicio" aria-label="Início"><img src="favicon.png" alt=""><b>PingPromo</b></button>
+      <button class="marca2" data-k="inicio" aria-label="Início"><img src="favicon.png" alt=""><b>PingPromo<em class="br">BR</em></b></button>
       <nav class="pilulas" id="nav">${prin.map(B).join("")}</nav>
       <div class="cab-d"><span id="rodape"></span><button class="ib" data-a="atualizar" title="Atualizar agora">${ic("refresh")}</button>
         <button class="perfilbtn" data-a="conta" aria-label="Minha conta"><span id="phf"></span><span class="pt"><b id="phn"></b><small id="phr"></small></span></button></div>
@@ -258,21 +258,21 @@ function contar() {
     if (matchMedia("(prefers-reduced-motion:reduce)").matches) { e.textContent = num(alvo); return; }
     const t0 = performance.now(); const passo = t => { const f = Math.min(1, (t - t0) / 800), v = alvo * (1 - Math.pow(1 - f, 3)); e.textContent = num(Number.isInteger(alvo) ? Math.round(v) : Math.round(v * 10) / 10); if (f < 1) requestAnimationFrame(passo); }; requestAnimationFrame(passo); });
 }
-const CORES = ["#b6f23d", "#7c3aed", "#ffc857", "#38bdf8", "#ff4d5e", "#f472b6"];
+const CORES = ["#34d399", "#0f766e", "#ffc857", "#38bdf8", "#ff4d5e", "#f472b6"];
 function colunas(rotulos, a, b, tA, tB) { // colunas (a) + linha (b)
   const W = 760, H = 220, px = 34, py = 18, n = rotulos.length, maxA = Math.max(3, ...a), maxB = Math.max(3, ...b);
   const bw = (W - 2 * px) / n, xc = i => px + bw * i + bw / 2, yA = v => H - 26 - v / maxA * (H - 26 - py), yB = v => H - 26 - v / maxB * (H - 26 - py);
   const linha = b.map((v, i) => (i ? "L" : "M") + xc(i).toFixed(1) + " " + yB(v).toFixed(1)).join(" ");
-  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(tA)} e ${esc(tB)} por dia"><defs><linearGradient id="gb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7c3aed"/><stop offset="1" stop-color="#7c3aed" stop-opacity=".25"/></linearGradient></defs>
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(tA)} e ${esc(tB)} por dia"><defs><linearGradient id="gb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0f766e"/><stop offset="1" stop-color="#0f766e" stop-opacity=".25"/></linearGradient></defs>
     ${[0, .5, 1].map(f => `<line x1="${px}" x2="${W - px}" y1="${H - 26 - f * (H - 26 - py)}" y2="${H - 26 - f * (H - 26 - py)}" stroke="#33236b" stroke-dasharray="3 5"/><text x="${px - 6}" y="${H - 22 - f * (H - 26 - py)}" fill="#8c7ec0" font-size="10" text-anchor="end">${Math.round(maxA * f)}</text>`).join("")}
     ${a.map((v, i) => `<rect x="${xc(i) - bw * .32}" y="${yA(v)}" width="${bw * .64}" height="${Math.max(0, H - 26 - yA(v))}" rx="4" fill="url(#gb)"><title>${rotulos[i]}: ${v} ${tA}</title></rect>`).join("")}
-    <path d="${linha}" fill="none" stroke="#b6f23d" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
-    ${b.map((v, i) => `<circle cx="${xc(i)}" cy="${yB(v)}" r="3.5" fill="#0e0623" stroke="#b6f23d" stroke-width="2"><title>${rotulos[i]}: ${v} ${tB}</title></circle>`).join("")}
+    <path d="${linha}" fill="none" stroke="#34d399" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+    ${b.map((v, i) => `<circle cx="${xc(i)}" cy="${yB(v)}" r="3.5" fill="#0e0623" stroke="#34d399" stroke-width="2"><title>${rotulos[i]}: ${v} ${tB}</title></circle>`).join("")}
     ${rotulos.map((r, i) => (n <= 10 || i % Math.ceil(n / 10) === 0) ? `<text x="${xc(i)}" y="${H - 8}" fill="#8c7ec0" font-size="10.5" text-anchor="middle">${r}</text>` : "").join("")}</svg>`;
 }
 function porHora(arr) {
   const W = 760, H = 140, px = 10, n = 24, bw = (W - 2 * px) / n, max = Math.max(3, ...arr);
-  return `<svg viewBox="0 0 ${W} ${H}">${arr.map((v, i) => `<rect x="${px + bw * i + 2}" y="${H - 22 - v / max * (H - 36)}" width="${bw - 4}" height="${Math.max(2, v / max * (H - 36))}" rx="3" fill="${v === Math.max(...arr) && v ? "#b6f23d" : "#7c3aed"}" opacity="${v ? 1 : .3}"><title>${i}h: ${v} cliques</title></rect>${i % 3 === 0 ? `<text x="${px + bw * i + bw / 2}" y="${H - 6}" fill="#8c7ec0" font-size="10" text-anchor="middle">${i}h</text>` : ""}`).join("")}</svg>`;
+  return `<svg viewBox="0 0 ${W} ${H}">${arr.map((v, i) => `<rect x="${px + bw * i + 2}" y="${H - 22 - v / max * (H - 36)}" width="${bw - 4}" height="${Math.max(2, v / max * (H - 36))}" rx="3" fill="${v === Math.max(...arr) && v ? "#34d399" : "#0f766e"}" opacity="${v ? 1 : .3}"><title>${i}h: ${v} cliques</title></rect>${i % 3 === 0 ? `<text x="${px + bw * i + bw / 2}" y="${H - 6}" fill="#8c7ec0" font-size="10" text-anchor="middle">${i}h</text>` : ""}`).join("")}</svg>`;
 }
 function rosca(obj) {
   const e = Object.entries(obj).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, 6), tot = e.reduce((a, x) => a + x[1], 0);
@@ -324,7 +324,7 @@ async function salvaLojas(apagar) {
 /* ---------- resumo ---------- */
 function festa() {
   const box = $("#festa"); if (!box || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  const cores = ["#c3f53f", "#a78bfa", "#38bdf8", "#f472b6", "#ffb020"];
+  const cores = ["#34d399", "#5eead4", "#38bdf8", "#f472b6", "#ffb020"];
   for (let i = 0; i < 70; i++) { const q = document.createElement("i"); q.style.cssText = `left:${50 + (Math.random() - .5) * 30}%;background:${cores[i % cores.length]};--dx:${(Math.random() - .5) * 900}px;--dy:${-200 - Math.random() * 500}px;--r:${Math.random() * 720}deg;animation-delay:${Math.random() * .15}s`; box.appendChild(q); setTimeout(() => q.remove(), 1800); }
 }
 function htmlResumo() {
@@ -342,7 +342,7 @@ function htmlResumo() {
   const G = ganhosDe(p), semLog = log.length === 0 ? '<p class="meta">O gráfico por dia começa a encher agora: o registro de cada clique foi ligado recentemente.</p>' : "";
   const K = (t, v, ico, extra) => `<div class="card kpi"><span class="ico">${ic(ico)}</span><b data-conta="${v}">0</b><span>${t}</span>${extra || ""}</div>`;
   const kp = [K("cliques", cL.length, "click", delta(cL.length, cA.length)), K("ofertas postadas", oP.length, "send", delta(oP.length, oA.length))];
-  if (admin() && G.ok) kp.push(K("vendas Shopee dos links PingPromo", G.pp.n, "cart", delta(G.pp.n, G.ppA.n) + `<span class="meta">conta toda: ${G.sh.n}</span>`), K("comissão Shopee dos links PingPromo (R$)", G.pp.v, "cash", delta(G.pp.v, G.ppA.v) + `<span class="meta">conta toda: ${brl(G.shopee)}</span>`));
+  if (admin() && G.ok) kp.push(K("vendas Shopee dos links PingPromoBR", G.pp.n, "cart", delta(G.pp.n, G.ppA.n) + `<span class="meta">conta toda: ${G.sh.n}</span>`), K("comissão Shopee dos links PingPromoBR (R$)", G.pp.v, "cash", delta(G.pp.v, G.ppA.v) + `<span class="meta">conta toda: ${brl(G.shopee)}</span>`));
   else kp.push(K("ofertas no ar agora", ativas, "check", `<span class="meta">${esg} esgotadas</span>`));
   kp.push(K("marcadas como golpe", golpes, "warn"));
   const V = admin() ? htmlVendas(G) : null, linha = (n, h) => `<div class="gn" style="--n:${n}">${h}</div>`;
@@ -373,7 +373,7 @@ function htmlVendas(G) {
   const p = filtro.per, g = G.g, sm = G.moeda === "USD" ? "US$" : G.moeda;
   const pessoas = Object.keys(g.pessoas).map(pe => [pe === "dono" ? "Você" : (equipe.find(x => x.pessoa_id === pe) || {}).nome || "ID " + pe, G.soma("shopee", p, 0, pe), G.soma("aliexpress", p, 0, pe), G.soma("kabum", p, 0, pe)]);
   const loja = `<div class="card"><h3>Comissão por loja</h3><div class="scroll"><table><tr><th>Loja</th><th class="n">Vendas</th><th class="n">Comissão</th></tr>
-    <tr><td>${logo("Shopee")} Shopee · links PingPromo</td><td class="n">${G.pp.n}</td><td class="n">${G.sh.tem ? brl(G.pp.v) : "–"}</td></tr>
+    <tr><td>${logo("Shopee")} Shopee · links PingPromoBR</td><td class="n">${G.pp.n}</td><td class="n">${G.sh.tem ? brl(G.pp.v) : "–"}</td></tr>
     <tr><td>${logo("Shopee")} Shopee · conta toda</td><td class="n">${G.sh.n}</td><td class="n">${G.sh.tem ? brl(G.shopee) : "–"}</td></tr>
     <tr><td>${logo("AliExpress")} AliExpress</td><td class="n">${G.al.n}</td><td class="n">${G.al.tem ? sm + " " + G.ali.toLocaleString("pt-BR", { minimumFractionDigits: 2 }) : "–"}</td></tr>
     <tr><td>${logo("KaBuM")} KaBuM · Awin</td><td class="n">${G.kb.n}</td><td class="n">${G.kb.tem ? brl(G.kb.v) : "–"}</td></tr></table></div>
@@ -479,7 +479,7 @@ const PV = { link: "", cupom: "", estado: "vazio", dados: null, texto: "", pub: 
 let tPrev = null;
 const linkOk = s => /^https:\/\/\S{6,}$/.test(s);
 function mockPost(d, cupom) {
-  return `<div class="mp"><div class="mp-h">${logo(d.loja)}<b>PingPromo</b><span class="meta">hoje às ${hora(Date.now())}</span></div>
+  return `<div class="mp"><div class="mp-h">${logo(d.loja)}<b>PingPromoBR</b><span class="meta">hoje às ${hora(Date.now())}</span></div>
     <div class="mp-t">${esc(d.nome || "Produto")}</div>
     ${d.imagem ? `<img class="mp-i" src="${esc(d.imagem)}" alt="" style="object-fit:contain">` : '<div class="mp-i">sem foto</div>'}
     <div class="mp-pr">${d.preco ? brl(d.preco) : "Preço não encontrado"}${d.preco_antigo ? `<s>${brl(d.preco_antigo)}</s>` : ""}${d.desconto ? `<span class="desc">-${d.desconto}%</span>` : ""}</div>
@@ -577,7 +577,7 @@ function pintaCupons() {
   const t = $("#ctags"); if (!t) return;
   t.innerHTML = CP.tags.map((c, i) => `<span class="tag">${esc(c)}<button data-a="rmtag" data-i="${i}" aria-label="Tirar ${esc(c)}">✕</button></span>`).join("") || '<span class="meta">Os códigos achados aparecem aqui.</span>';
   const e = $("#cprev"); if (!e) return;
-  e.innerHTML = CP.tags.length ? `<div class="mp"><div class="mp-h">${CP.loja ? logo(CP.loja) : ""}<b>PingPromo</b><span class="meta">cupons</span></div><div class="mp-t">${CP.loja ? "Cupons " + esc(CP.loja) : "Cupons"}</div>
+  e.innerHTML = CP.tags.length ? `<div class="mp"><div class="mp-h">${CP.loja ? logo(CP.loja) : ""}<b>PingPromoBR</b><span class="meta">cupons</span></div><div class="mp-t">${CP.loja ? "Cupons " + esc(CP.loja) : "Cupons"}</div>
     ${CP.tags.map(c => `<div class="mp-c" style="margin:3px 6px 3px 0">🎟️ <b>${esc(c)}</b></div>`).join("")}${CP.ate ? `<div class="mp-l">Válidos até ${esc(CP.ate)}</div>` : ""}${CP.link ? `<div class="mp-l">${esc(CP.link)}</div>` : ""}<button class="btn lima" disabled>Ver cupons</button></div><div class="faixa pre">Prévia aproximada. Use "Ver prévia do bot" pra ver exatamente como o bot leu.</div>` : '<div class="card vazio">Cole os cupons e a prévia aparece aqui.</div>';
   if ($("#cpub")) $("#cpub").disabled = !(CP.tags.length && CP.loja);
 }
@@ -674,11 +674,11 @@ function htmlInicio2() {
   const oH = ofertas.filter(o => eH(o.criado_em)), oO = ofertas.filter(o => eO(o.criado_em)), cH = log.filter(c => eH(c.em)), cO = log.filter(c => eO(c.em));
   const pend = (achados || []).filter(x => x.status === "pendente" && Date.now() - new Date(x.criado_em) < 3600000), noAr = ofertas.filter(o => o.status !== "esgotada" && o.motivo !== "golpe").length, on = botOnline(), h = cfg.heartbeat || {};
   const nome1 = String((perfil && perfil.nome) || "").trim().split(/\s+/)[0], hr = new Date().getHours();
-  const kp = `<div class="kpis2">${kpi("click", "#38bdf8", admin() ? "Cliques hoje" : "Seus cliques hoje", cH.length, variacao(cH.length, cO.length), serie7(log, "em"))}${kpi("send", "#a78bfa", "Postagens hoje", oH.length, variacao(oH.length, oO.length), serie7(ofertas, "criado_em"))}
+  const kp = `<div class="kpis2">${kpi("click", "#38bdf8", admin() ? "Cliques hoje" : "Seus cliques hoje", cH.length, variacao(cH.length, cO.length), serie7(log, "em"))}${kpi("send", "#5eead4", "Postagens hoje", oH.length, variacao(oH.length, oO.length), serie7(ofertas, "criado_em"))}
     ${kpi("box", "#34d399", "Ofertas no ar", noAr, `<span class="neutro">de ${ofertas.length} postadas</span>`, serie7(ofertas.filter(o => o.status !== "esgotada"), "criado_em"))}${kpi("click", "#fbbf24", "Achados esperando", pend.length, pend.length ? `<button class="lk-b" data-a="ir" data-k="radar">Ver achados →</button>` : '<span class="neutro">nada esperando</span>', serie7(achados || [], "criado_em"))}</div>`;
   const ult = [...ofertas].sort((a, b) => new Date(b.criado_em) - new Date(a.criado_em)).slice(0, 6);
   const feed = cxa(`<span class="vivo"></span>Últimas ofertas`, verMais("ofertas"), ult.length ? `<div class="los">${ult.map(linhaOferta).join("")}</div>` : '<p class="vazio-p">Assim que o robô postar, aparece aqui.</p>');
-  const robo = cxa("Robô PingPromo", `<span class="st2 ${on ? "on" : "off"}"><i></i>${on ? "Ligado" : "Parado"}</span>`,
+  const robo = cxa("Robô PingPromoBR", `<span class="st2 ${on ? "on" : "off"}"><i></i>${on ? "Ligado" : "Parado"}</span>`,
     `<p class="cx-p">${cfg.heartbeat_em ? "Último sinal " + rel(cfg.heartbeat_em) : "Sem sinal. Abra o PingPromo no PC."}${on ? (h.ocupado ? " · trabalhando num pedido" : " · esperando ofertas") : ""}</p>
     ${admin() ? `<div class="cx-bts"><button class="btn peq" data-a="cmd" data-t="pausar" data-alvo="tudo" data-v="1">Pausar</button><button class="btn peq" data-a="cmd" data-t="pausar" data-alvo="tudo" data-v="0">Ligar</button><button class="btn peq" data-a="cmd" data-t="reiniciar">Reiniciar</button><button class="vm" data-a="ir" data-k="bot">Configurar</button></div>` : ""}`);
   const GT = listaGrupos(), G = GT.slice(0, 4), grupos = admin() ? cxa("Grupos e canais", `<button class="vm" data-a="ir" data-k="grupos">Ver todos (${GT.length})</button>`, G.length ? `<div class="gl">${G.map(linhaGrupo).join("")}</div>` : '<p class="vazio-p">Reinicie o robô para listar os grupos.</p>') : "";
@@ -687,7 +687,7 @@ function htmlInicio2() {
   const eq = cxa("Quem postou hoje", admin() ? verMais("equipe") : "", pessoas.length ? `<div class="pl">${pessoas.map(([p, n]) => { const pf = equipe.find(x => x.pessoa_id === p) || (p === "dono" && admin() ? perfil : { nome: nomeDe(p) }); return `<div class="pli">${avatar(pf)}<div><b>${esc(nomeDe(p))}</b><small>${n} post${n > 1 ? "s" : ""} hoje</small></div><span class="pon"></span></div>`; }).join("")}</div>` : '<p class="vazio-p">Ninguém postou hoje ainda.</p>');
   const lj = {}; oH.forEach(o => lj[o.loja || "?"] = (lj[o.loja || "?"] || 0) + 1); const lojas = Object.entries(lj).sort((a, b) => b[1] - a[1]);
   const lojasH = cxa("Lojas de hoje", "", lojas.length ? `<div class="lj">${lojas.map(([l, n]) => `<div class="lji">${logo(l)}<span>${esc(l)}</span><b>${n}</b></div>`).join("")}</div>` : '<p class="vazio-p">Sem postagens hoje.</p>');
-  return `<div class="topo-i"><div class="ola2"><h1>${hr < 12 ? "Bom dia" : hr < 18 ? "Boa tarde" : "Boa noite"}${nome1 ? ", " + esc(nome1) : ""}</h1><p>Resumo de hoje no PingPromo.</p></div><div class="esc"><button class="${escopo === "tudo" ? "on" : ""}" data-a="escopo" data-v="tudo">Tudo do PingPromo</button><button class="${escopo === "meu" ? "on" : ""}" data-a="escopo" data-v="meu">Só os meus</button></div></div>${kp}
+  return `<div class="topo-i"><div class="ola2"><h1>${hr < 12 ? "Bom dia" : hr < 18 ? "Boa tarde" : "Boa noite"}${nome1 ? ", " + esc(nome1) : ""}</h1><p>Resumo de hoje no PingPromoBR.</p></div><div class="esc"><button class="${escopo === "tudo" ? "on" : ""}" data-a="escopo" data-v="tudo">Tudo do PingPromoBR</button><button class="${escopo === "meu" ? "on" : ""}" data-a="escopo" data-v="meu">Só os meus</button></div></div>${kp}
     <div class="ini3"><div class="col">${feed}</div><div class="col">${robo}${grupos || lojasH}</div><div class="col">${eq}${grupos ? lojasH : ""}</div></div>
     <button class="num-b ${numAberto ? "on" : ""}" data-a="numeros"><span class="k2-i" style="--k:#22d3ee">${ic("grid")}</span><span><b>Números ${escopo === "meu" ? "(só os meus)" : "(tudo)"}</b><small>Gráficos de cliques e postagens, lojas, horários${admin() ? " e comissão" : ". Os cliques são sempre só os seus"}</small></span><i>${numAberto ? "Fechar ▲" : "Abrir ▼"}</i></button>${numAberto ? `<div class="num-c">${htmlResumo()}</div>` : ""}`;
 }
@@ -704,7 +704,7 @@ function htmlPostar() {
       <div id="pvinfo"></div>
       <label class="rot">Vai para</label><div class="destinos">${["Telegram", "Discord", "Site"].map(n => `<span class="dest">${ic("check")} ${n}</span>`).join("")}</div>
     </section>
-    <aside class="pg2-d"><section class="cx"><div class="cx-h"><h3>Pré-visualização</h3><span class="meta">como chega no canal</span></div><div class="tgprev"><div class="tg-cab"><img src="favicon.png" alt=""><div><b>PingPromo</b><small>canal de ofertas</small></div></div><div id="pvbox"></div></div>
+    <aside class="pg2-d"><section class="cx"><div class="cx-h"><h3>Pré-visualização</h3><span class="meta">como chega no canal</span></div><div class="tgprev"><div class="tg-cab"><img src="favicon.png" alt=""><div><b>PingPromoBR</b><small>canal de ofertas</small></div></div><div id="pvbox"></div></div>
       <div class="pub-bts"><button class="btn" data-a="limparpost">Limpar</button><button class="btn lima" id="bpub" data-a="publicar" disabled>${ic("send")} Publicar agora</button></div></section>
       ${cxa("Últimos envios", "", `<div id="meus">${htmlMeus()}</div>`)}</aside></div>`;
 }
@@ -741,9 +741,9 @@ function htmlRadar() {
 function htmlBot() {
   const g = cfg.grupos || {}, bl = g.bloqueadas || [], on = botOnline(), h = cfg.heartbeat || {}, P = g.padrao || {};
   const hoje = diasAtras(0), oH = ofertas.filter(o => new Date(o.criado_em) >= hoje).length, cH = log.filter(c => new Date(c.em) >= hoje).length, G = listaGrupos();
-  const kp = `<div class="kpis2"><div class="kpi2 st-k ${on ? "on" : "off"}" style="--k:${on ? "#c3f53f" : "#ff5c7a"}"><div class="k2-t"><span class="k2-i">${ic("bot")}</span>Status do robô</div><div class="k2-v"><b class="k2-st"><i></i>${on ? "Funcionando" : "Parado"}</b></div><div class="k2-s"><span class="neutro">${cfg.heartbeat_em ? "último sinal " + rel(cfg.heartbeat_em) : "sem sinal"}</span></div></div>
-    ${kpi("send", "#a78bfa", "Posts hoje", oH, '<span class="neutro">em todos os canais</span>')}${kpi("click", "#38bdf8", "Cliques hoje", cH, '<span class="neutro">nos links curtos</span>')}${kpi("users", "#34d399", "Canais conectados", G.length, `<span class="neutro">${(g.telegram || []).length} Telegram · ${G.filter(x => x.rede === "d").length} Discord</span>`)}</div>`;
-  const cfgR = `<section class="cx"><div class="cx-h"><h3>${ic("bot")} Robô PingPromo</h3><div class="cx-bts"><button class="btn peq" data-a="cmd" data-t="pausar" data-alvo="tudo" data-v="1">Pausar tudo</button><button class="btn peq lima" data-a="cmd" data-t="pausar" data-alvo="tudo" data-v="0">Ligar tudo</button><button class="btn peq" data-a="cmd" data-t="testar">Fazer teste</button><button class="btn peq" data-a="cmd" data-t="reiniciar">Reiniciar</button></div></div>
+  const kp = `<div class="kpis2"><div class="kpi2 st-k ${on ? "on" : "off"}" style="--k:${on ? "#34d399" : "#ff5c7a"}"><div class="k2-t"><span class="k2-i">${ic("bot")}</span>Status do robô</div><div class="k2-v"><b class="k2-st"><i></i>${on ? "Funcionando" : "Parado"}</b></div><div class="k2-s"><span class="neutro">${cfg.heartbeat_em ? "último sinal " + rel(cfg.heartbeat_em) : "sem sinal"}</span></div></div>
+    ${kpi("send", "#5eead4", "Posts hoje", oH, '<span class="neutro">em todos os canais</span>')}${kpi("click", "#38bdf8", "Cliques hoje", cH, '<span class="neutro">nos links curtos</span>')}${kpi("users", "#34d399", "Canais conectados", G.length, `<span class="neutro">${(g.telegram || []).length} Telegram · ${G.filter(x => x.rede === "d").length} Discord</span>`)}</div>`;
+  const cfgR = `<section class="cx"><div class="cx-h"><h3>${ic("bot")} Robô PingPromoBR</h3><div class="cx-bts"><button class="btn peq" data-a="cmd" data-t="pausar" data-alvo="tudo" data-v="1">Pausar tudo</button><button class="btn peq lima" data-a="cmd" data-t="pausar" data-alvo="tudo" data-v="0">Ligar tudo</button><button class="btn peq" data-a="cmd" data-t="testar">Fazer teste</button><button class="btn peq" data-a="cmd" data-t="reiniciar">Reiniciar</button></div></div>
     <div class="cfg3"><div><small>Ritmo padrão</small><b>${P.por_hora ? P.por_hora + " posts por hora" : "—"}</b></div><div><small>Horário</small><b>${P.inicio != null ? P.inicio + "h às " + P.fim + "h" : "—"}</b></div><div><small>Telegram</small><b>${h.telegram ? "Conectado" : "Desligado"}</b></div></div>
     <div class="cx-sep"></div><div class="cx-h"><h3>Pausar por rede</h3></div>
     <div class="redes3">${[["Telegram", "telegram", "#29a9eb"], ["Discord", "discord", "#5865f2"]].map(([n, a, c]) => `<div class="rede3"><span class="rt-ico" style="--cr:${c}">${n[0]}</span><b>${n}</b><div class="seg2"><button data-a="cmd" data-t="pausar" data-alvo="${a}" data-v="1">Pausar</button><button data-a="cmd" data-t="pausar" data-alvo="${a}" data-v="0">Ligar</button></div></div>`).join("")}</div>
@@ -770,20 +770,20 @@ async function carregaSite() {
 function previaFaixa() {
   const M = window.PPModos, v = ($("#st-modo") || {}).value || "auto", txt = (($("#st-faixa") || {}).value || "").trim(), box = $("#previa-faixa"); if (!box) return;
   const m = M ? M.escolher({ modo: v }) : null, f = (txt || (m ? m.faixa : "")).replace(/^[^\p{L}\p{N}]+/u, ""), [a, ...b] = f.split(":");
-  const mk = box.closest(".mock") || box; mk.style.setProperty("--c1", m ? m.cor : "#c3f53f"); mk.style.setProperty("--c2", m ? m.cor2 : "#8b5cf6"); mk.classList.toggle("sem-tema", !m);
+  const mk = box.closest(".mock") || box; mk.style.setProperty("--c1", m ? m.cor : "#34d399"); mk.style.setProperty("--c2", m ? m.cor2 : "#0d9488"); mk.classList.toggle("sem-tema", !m);
   box.innerHTML = f && !($("#st-faixaoff") || {}).checked ? `<div>${b.length ? `<b>${esc(a)}</b>:${esc(b.join(":"))}` : esc(f)}</div>` : `<div style="color:var(--apagado)">Sem faixa no topo</div>`;
 }
 function htmlSite() {
   if (!siteCfg) { carregaSite(); return '<div class="card"><span class="meta">Carregando…</span></div>'; }
   const c = siteCfg, M = window.PPModos, auto = M ? M.automatico() : null, L = c.links || {}, oc = c.lojasOcultas || [], modo = c.modo || "auto";
   const cartao = (v, nome, sub, c1, c2, extra = "") => `<button type="button" class="modo" data-a="stmodo" data-v="${v}" aria-pressed="${modo === v}" style="--c1:${c1};--c2:${c2}"><div class="cor"></div><b>${esc(nome)}</b><small>${esc(sub)}</small>${extra}</button>`;
-  const cartoes = [cartao("auto", "Automático", auto ? "Agora: " + auto.nome : "Troca sozinho nas datas", "#c3f53f", "#8b5cf6", auto ? '<span class="ag">AGORA</span>' : ""), cartao("nenhum", "Nenhum", "Site sem tema", "#2a2640", "#14121d"),
+  const cartoes = [cartao("auto", "Automático", auto ? "Agora: " + auto.nome : "Troca sozinho nas datas", "#34d399", "#0d9488", auto ? '<span class="ag">AGORA</span>' : ""), cartao("nenhum", "Nenhum", "Site sem tema", "#2a2f3b", "#14121d"),
     ...(M ? M.LISTA.map(m => cartao(m.id, m.nome.replace(/^Especial /, ""), M.quando(m), m.cor, m.cor2, auto && auto.id === m.id ? '<span class="ag">NO AR</span>' : "")) : [])].join("");
   const campo = (rot, id, val, ph = "", tipo = "text") => `<label>${rot}<input id="${id}" type="${tipo}" value="${esc(val ?? "")}" placeholder="${esc(ph)}" autocomplete="off"></label>`;
   const chave = (id, rot, sub, on) => `<label class="chave"><span>${rot}<small>${sub}</small></span><input type="checkbox" id="${id}" ${on ? "checked" : ""}></label>`;
   setTimeout(previaFaixa, 0);
   const mock = `<aside class="site-p"><div class="mock"><div class="mk-bar"><i></i><i></i><i></i><span>pingpromobr.com.br</span></div><div class="previa-faixa" id="previa-faixa"></div>
-    <div class="mk-cab"><img src="favicon.png" alt=""><b>PingPromo</b><span></span><span></span><span></span></div>
+    <div class="mk-cab"><img src="favicon.png" alt=""><b>PingPromoBR</b><span></span><span></span><span></span></div>
     <div class="mk-hero"><div><small class="mk-selo">Maior desconto do dia</small><b class="mk-pct">-60%</b><p>Smart TV 32" Full HD</p><em>R$ 887,99</em></div><div class="mk-img"></div></div>
     <div class="mk-lojas"><i></i><i></i><i></i><i></i><i></i></div></div><p class="meta" style="text-align:center;margin-top:10px">Prévia de como o site fica com o tema escolhido</p></aside>`;
   return `<div class="site-g"><div class="site-f"><div class="card form" style="margin-bottom:14px"><h3>Tema de época do site</h3><p class="meta" style="margin-top:-6px">Escolha um tema. No <b>Automático</b>, o site troca sozinho nas datas de cada um.</p>
@@ -984,6 +984,8 @@ function baixaCsv() {
 /* ---------- início ---------- */
 (async () => {
   if ("serviceWorker" in navigator && !DEMO) navigator.serviceWorker.register("sw.js").catch(() => {});
+  document.title = "PingPromoBR · Central"; { const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) if (/PingPromo(?!BR)/.test(n.nodeValue)) n.nodeValue = n.nodeValue.replace(/PingPromo(?!BR)/g, "PingPromoBR"); }
+  { const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = "#0e1014"; }
   if (DEMO) { $("#aviso").hidden = false; perfil = { papel: "admin", nome: "Demonstração", ativo: true, user_id: "1", email: "demo@exemplo.com" }; if (/equipe/.test(location.search)) Object.assign(perfil, { papel: "equipe", pessoa_id: "6936", nome: "Pessoa Exemplo" }); demo(); return abrir(); }
   if (!window.supabase) return telaLogin("Não consegui carregar o sistema de login. Verifique a internet.");
   sb = window.supabase.createClient(URL_DB, CHAVE_PUBLICA); window.PPSb = sb;

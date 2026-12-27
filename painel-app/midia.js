@@ -9,7 +9,7 @@ const LOJAS = SITE + "/lojas/";
 const IMG_PROXY = "https://painel.pingpromobr.com.br/img?u=";
 const MUXER = "https://cdn.jsdelivr.net/npm/mp4-muxer@5.1.3/build/mp4-muxer.js";
 const LOGO = { "Shopee": "shopee.svg", "AliExpress": "aliexpress.png", "Amazon": "amazon.svg", "KaBuM": "kabum.svg", "Mercado Livre": "mercadolivre.png", "Terabyte": "terabyte.png" };
-const C = { fundo: "#0e0623", painel: "#1a0d3b", painel2: "#241451", texto: "#f5f1ff", suave: "#b0a2d8", lima: "#b6f23d", roxo: "#7c3aed", amar: "#ffc857" };
+const C = { fundo: "#0e0623", painel: "#1a0d3b", painel2: "#241451", texto: "#f5f1ff", suave: "#b0a2d8", lima: "#34d399", roxo: "#0f766e", amar: "#ffc857" };
 const FONTE = 'system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif';
 
 /* ---------- formatos (posições em pixels de cada arte) ---------- */
@@ -79,8 +79,8 @@ function fundo(ctx, W, H, t, c) {
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
   const k = t == null ? 0 : t;
   const glow = (x, y, r, cor) => { const rg = ctx.createRadialGradient(x, y, 0, x, y, r); rg.addColorStop(0, cor); rg.addColorStop(1, "rgba(0,0,0,0)"); ctx.fillStyle = rg; ctx.fillRect(0, 0, W, H); };
-  glow(W * (0.1 + 0.05 * Math.sin(k * 0.5)), H * 0.04, W * 1.0, "rgba(124,58,237,.55)");
-  glow(W * 0.98, H * (0.97 - 0.03 * Math.sin(k * 0.4)), W * 0.8, "rgba(182,242,61,.15)");
+  glow(W * (0.1 + 0.05 * Math.sin(k * 0.5)), H * 0.04, W * 1.0, "rgba(15,118,110,.55)");
+  glow(W * 0.98, H * (0.97 - 0.03 * Math.sin(k * 0.4)), W * 0.8, "rgba(52,211,153,.15)");
   // ondas de "ping" saindo do carimbo de desconto
   const cx = c.x, cy = c.y; const fase = t == null ? 0.15 : (t * 0.28) % 1;
   ctx.save(); ctx.lineWidth = 3;
@@ -136,7 +136,7 @@ function pilulaCupom(ctx, p, codigo, off) {
 }
 function botaoSite(ctx, p, esc) {
   ctx.save(); ctx.translate(p.x + p.w / 2, p.y + p.h / 2); ctx.scale(esc, esc);
-  ctx.shadowColor = "rgba(182,242,61,.35)"; ctx.shadowBlur = 36;
+  ctx.shadowColor = "rgba(52,211,153,.35)"; ctx.shadowBlur = 36;
   rr(ctx, -p.w / 2, -p.h / 2, p.w, p.h, p.h / 2); ctx.fillStyle = C.lima; ctx.fill(); ctx.shadowColor = "transparent";
   ctx.fillStyle = "#1b0b3f"; ctx.textAlign = "center"; ctx.textBaseline = "alphabetic";
   ctx.font = `600 ${Math.round(p.h * 0.25)}px ${FONTE}`; ctx.fillText("Todas as ofertas em", 0, -p.h * 0.08);
@@ -176,7 +176,7 @@ function desenhar(ctx, F, o, M, t) {
     const texto = temPreco ? brl(valor) : "Veja na loja"; const fsTxt = ajustar(ctx, temPreco ? brl(Number(o.preco)) : texto, p.fs, p.w, 900);
     const pulso = vid && t > 3.9 ? 1 + 0.025 * Math.sin((t - 3.9) * 4) : 1;
     ctx.translate(p.x, p.y); ctx.scale(pulso, pulso); ctx.font = `900 ${fsTxt}px ${FONTE}`;
-    ctx.shadowColor = "rgba(182,242,61,.38)"; ctx.shadowBlur = 44; ctx.fillStyle = C.lima; ctx.fillText(texto, 0, 0); ctx.restore(); }
+    ctx.shadowColor = "rgba(52,211,153,.38)"; ctx.shadowBlur = 44; ctx.fillStyle = C.lima; ctx.fillText(texto, 0, 0); ctx.restore(); }
   // carimbo de desconto
   const pct = descontoDe(o);
   if (pct > 0) { const a = an(t, 3.7, .45), e = vid ? (a <= 0 ? 0 : 1 + (1 - outBack(a)) * 1.2) : 1;
