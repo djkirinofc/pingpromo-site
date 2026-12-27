@@ -620,3 +620,18 @@ table td,table th{border-bottom-color:var(--linha)}
 .mk-img{height:84px;border-radius:12px;background:#fff;transform:rotate(2deg)}
 .mk-lojas{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;padding:0 12px 14px}.mk-lojas i{height:28px;border-radius:8px;background:#fff;opacity:.9}
 @media (max-width:1100px){.site-g{grid-template-columns:1fr}.site-p{position:static;order:-1}}
+/* MINHAS LOJAS (equipe) */
+.lojas-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px}
+.loja-c{border-radius:var(--raio);padding:18px;background:linear-gradient(180deg,rgba(255,255,255,.04),rgba(255,255,255,.01)),var(--painel);border:1px solid var(--linha);transition:border-color .25s}
+.loja-c.on{border-color:rgba(52,211,153,.45)}
+.lc-cab{display:flex;align-items:center;gap:12px}
+.lc-logo .lg{height:34px}
+.lc-cab>div{flex:1;display:grid;gap:4px;justify-items:start}.lc-cab b{font:600 16px var(--titulo)}
+.form label.chave.lc-sw,.lc-sw{display:flex;align-items:center;gap:8px;cursor:pointer}.lc-sw em{font-style:normal;font-size:12.5px;color:var(--suave)}
+.lc-corpo{display:none;margin-top:14px;gap:10px}.loja-c.on .lc-corpo{display:grid}
+.lc-campo{display:grid;gap:5px}.lc-campo span{font-size:12.5px;color:var(--suave);font-weight:700}
+.lc-corpo .meta{margin:2px 0 0;font-size:12.5px;line-height:1.45}
+.aviso-cad{display:flex;align-items:center;gap:8px;margin:16px 0 0;color:var(--apagado);font-size:13px}.aviso-cad svg.i{width:16px;height:16px;color:#34d399}
+.p2-lojas{display:grid;gap:8px;justify-items:start;padding-top:4px}.p2-lojas small{color:var(--apagado);font-size:11.5px}
+.loja-c:has([data-cadk]:checked){border-color:rgba(52,211,153,.45)}.loja-c:has([data-cadk]:checked) .lc-corpo{display:grid}.loja-c:not(:has([data-cadk]:checked)) .lc-corpo{display:none}
+.lojas-g{align-items:start}
