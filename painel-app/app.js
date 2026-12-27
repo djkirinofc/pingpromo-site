@@ -10,7 +10,7 @@ const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const brl = n => n == null || n === "" ? "" : Number(n).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-const VERSAO = "42"; // sobe junto com painel-app/versao.json a cada publicação
+const VERSAO = "43"; // sobe junto com painel-app/versao.json a cada publicação
 document.querySelectorAll('link[href*="painel-app/app.css"]').forEach(l => { l.href = l.href.split("?")[0] + "?v=" + VERSAO; }); // estilo novo sem precisar de Ctrl+F5
 /* aviso de atualização: avisa quando o site já publicou uma versão mais nova que a que está aberta */
 (function avisoVersao() {
@@ -49,7 +49,7 @@ const IC = {
 const ic = n => `<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${IC[n] || ""}"/></svg>`;
 const ABAS = [["resumo", "Resumo", "grid", 0, "Visão geral do que está acontecendo"], ["postar", "Postar", "send", 0, "Cole um link e veja a prévia do post"], ["timeline", "Ao vivo", "clock", 0, "Os posts chegando em tempo real"],
   ["ofertas", "Ofertas", "box", 0, "Tudo que já foi postado, com fotos e links"], ["links", "Links", "link", 0, "Links curtos e cliques de cada um"], ["cupons", "Cupons", "tag", 1, "Cole os cupons e o painel acha os códigos"],
-  ["radar", "Radar", "click", 0, "Achados dos canais esperando você aprovar"], ["grupos", "Grupos", "users", 1, "Assunto e ritmo de cada grupo e canal"], ["bot", "Bot", "bot", 1, "Estado, comandos e registro do bot"], ["equipe", "Equipe", "user", 1, "Quem usa a central e o que cada um fez"], ["site", "Site", "globe", 1, "Modo de época, banner, lojas e links do site"], ["lojas", "Minhas lojas", "cart", 2, "Onde você é afiliado e suas chaves"]];
+  ["radar", "Radar", "click", 0, "Achados dos canais esperando você aprovar"], ["grupos", "Grupos", "users", 1, "Assunto e ritmo de cada grupo e canal"], ["bot", "Bot", "bot", 1, "Estado, comandos e registro do bot"], ["equipe", "Equipe", "user", 1, "Quem usa a central e o que cada um fez"], ["site", "Site", "globe", 1, "Modo de época, banner, lojas e links do site"], ["lojas", "Minhas lojas", "cart", 2, "Onde você é afiliado e suas chaves"], ["posts", "Posts programados", "send", 1, "Avisos e divulgação que saem sozinhos"]];
 
 // cada tela: nome curto, o que dá pra fazer nela (bem simples), cor própria
 const SECOES = {
@@ -63,19 +63,20 @@ const SECOES = {
   timeline: { t: "Ao vivo", ic: "clock", c1: "#fb7185", c2: "#e11d48", o: "Os posts aparecendo na hora em que saem." },
   links:    { t: "Cliques", ic: "link", c1: "#34d399", c2: "#059669", o: "Quantas pessoas clicaram em cada link." },
   grupos:   { t: "Grupos", ic: "users", c1: "#60a5fa", c2: "#2563eb", o: "Escolha o assunto e o ritmo de cada grupo e canal." },
+  posts:    { t: "Robô", ic: "bot", c1: "#c084fc", c2: "#7c3aed", o: "Ligue, pause ou reinicie o robô que posta as ofertas." },
   lojas:    { t: "Minhas lojas", ic: "cart", c1: "#34d399", c2: "#0ea5e9", o: "Marque onde você é afiliado. Assim as ofertas saem com o SEU link e a comissão é sua." },
   bot:      { t: "Robô", ic: "bot", c1: "#2dd4bf", c2: "#0f766e", o: "Ligue, pause ou reinicie o robô que posta as ofertas." },
   equipe:   { t: "Equipe", ic: "user", c1: "#fbbf24", c2: "#f59e0b", o: "Quem ajuda a postar e o que cada um fez." }
 };
 const PRINCIPAIS = ["inicio", "postar", "radar", "ofertas", "lojas", "cupons", "site", "bot", "equipe"];
 // telas que agora moram dentro de outra (aparecem como abinhas no topo da tela-mãe)
-const PAI = { links: "ofertas", grupos: "bot", resumo: "inicio", timeline: "inicio" };
-const SUBS = { ofertas: [["ofertas", "Ofertas"], ["links", "Links e cliques"]], bot: [["bot", "Robô"], ["grupos", "Grupos e canais"]] };
+const PAI = { posts: "bot", links: "ofertas", grupos: "bot", resumo: "inicio", timeline: "inicio" };
+const SUBS = { ofertas: [["ofertas", "Ofertas"], ["links", "Links e cliques"]], bot: [["bot", "Robô"], ["grupos", "Grupos e canais"], ["posts", "Posts programados"]] };
 let trocouTela = true;
 function irPara(k) { aba = k; pagOf = 0; trocouTela = true; desenhar(); window.scrollTo({ top: 0, behavior: "smooth" }); fechaMais(); }
 function fechaMais() { const m = $("#mais"); if (m) m.classList.remove("on"); }
 let cads = {}, cadPedido = false;
-let escopo = "tudo", numAberto = false;
+let escopo = "tudo", numAberto = false, pfs = [], pfCfg = null;
 let vendo = null, euAdmin = null, ouvindo = false; // "ver como": o administrador olha o painel como outra pessoa, sem poder mexer
 const LIVRE = new Set(["escopo", "numeros", "ir", "mais", "achloja", "achord", "fstatus", "selg", "rede", "serv", "voltaserv", "copiar", "csv", "sairvendo", "atualizar", "pag", "per", "fper"]);
 let sb = null, perfil = null, ofertas = [], log = [], equipe = [], achados = [], cmds = [], cfg = {}, aba = "inicio", timer = null, ultimaAtu = 0;
@@ -103,6 +104,8 @@ function demo() {
   achados = [{ chave: "a1", tipo: "canal", canal: "ofertasmachomoda", loja: "Shopee", titulo: "Tênis Esportivo Masculino Leve Corrida", preco_loja: 89.9, preco_post: 79.9, cupom: "MODA10", link: "https://shopee.com.br", status: "pendente", criado_em: new Date(Date.now() - 6e5).toISOString() },
     { chave: "m2", tipo: "manual", canal: "promocasinha", loja: "Mercado Livre", titulo: "Jogo de Panelas Antiaderente 5 Peças", preco_loja: 159, link: "https://mercadolivre.com.br", status: "pendente", criado_em: new Date(Date.now() - 18e5).toISOString() },
     { chave: "a3", tipo: "canal", canal: "promo_imperdivel", loja: "AliExpress", titulo: "Fone Bluetooth TWS com Cancelamento de Ruído", preco_loja: 64.5, link: "https://aliexpress.com", status: "publicada", criado_em: new Date(Date.now() - 36e5).toISOString() }];
+  pfs = [["O preço mudou?", "preco-mudou"], ["Nossos canais", "nossos-canais"], ["Cupons do dia", "cupons-do-dia"], ["Boas-vindas", "boas-vindas"]].map(([t, f], i) => ({ id: i + 1, titulo: t, texto: "🚨 " + t.toUpperCase() + "\n\nTexto de exemplo do post. Site: {site}", imagem: "../posts/" + f + ".png", ativo: i !== 3, ordem: i + 1, ultimo_envio: i === 0 ? new Date(Date.now() - 864e5).toISOString() : null }));
+  pfCfg = { ativo: true, hora: 12, redes: { telegram: true, discord: true, whatsapp: true } };
   cads = { "6936": { tem: ["shopee", "ml"], com_chave: ["shopee"], ml_liberado: false, ml_pedido: true } };
   equipe = [{ user_id: "1", nome: "Anthony", email: "voce@exemplo.com", papel: "admin", pessoa_id: "dono", ativo: true }, { user_id: "2", nome: "Pessoa Exemplo", email: "pessoa@exemplo.com", papel: "equipe", pessoa_id: "6936", ativo: true }, { user_id: "3", nome: "Novo Amigo", email: "novo@exemplo.com", papel: "equipe", pessoa_id: null, ativo: false }];
   const r = (n, t) => ({ nichos: n, freq: t, inicio: null, fim: null, pausado: false });
@@ -130,6 +133,8 @@ async function carregar() {
     if (!admin()) { const n = await sb.rpc("equipe_nomes"); equipe = n.data || []; const s = await sb.rpc("bot_sinal"); cfg = { heartbeat_em: s.error ? null : s.data }; }
     if (admin()) {
       const p = await sb.from("perfis").select("*").order("criado_em"); equipe = p.data || [];
+      const pf = await sb.from("posts_fixos").select("*").order("ordem").order("id"); if (!pf.error) pfs = pf.data || [];
+      const pc = await sb.from("posts_fixos_cfg").select("*").eq("id", 1).maybeSingle(); if (!pc.error) pfCfg = pc.data;
       const c = await sb.from("config_bot").select("chave,valor,atualizado_em").in("chave", ["heartbeat", "grupos", "ganhos"]);
       const novo = {}; (c.data || []).forEach(r => { novo[r.chave] = r.valor; novo[r.chave + "_em"] = r.atualizado_em; }); cfg = novo;
     } else { const s = await sb.rpc("bot_sinal"); cfg = { heartbeat_em: s.error ? null : s.data }; }
@@ -228,7 +233,7 @@ function cabecalho() {
 }
 function desenhar() {
   cabecalho();
-  const f = { inicio: htmlInicio, resumo: htmlResumo, postar: htmlPostar, timeline: htmlTimeline, ofertas: htmlOfertas, links: htmlLinks, cupons: htmlCupons, radar: htmlRadar, grupos: htmlGrupos, bot: htmlBot, equipe: htmlEquipe, site: htmlSite, lojas: htmlLojas }[aba] || htmlResumo;
+  const f = { inicio: htmlInicio, resumo: htmlResumo, postar: htmlPostar, timeline: htmlTimeline, ofertas: htmlOfertas, links: htmlLinks, cupons: htmlCupons, radar: htmlRadar, grupos: htmlGrupos, bot: htmlBot, equipe: htmlEquipe, site: htmlSite, lojas: htmlLojas, posts: htmlPosts }[aba] || htmlResumo;
   if (aba === "resumo" || aba === "timeline") aba = "inicio";
   const S = SECOES[PAI[aba] || aba] || SECOES.inicio, m = $("#main"), sub = SUBS[PAI[aba] || aba];
   const topo = aba === "inicio" ? "" : `<header class="tt2"><div><h1>${S.t}</h1><p>${S.o}</p>${sub ? `<div class="subs">${sub.map(([k, t]) => `<button class="${aba === k ? "on" : ""}" data-a="ir" data-k="${k}">${t}</button>`).join("")}</div>` : ""}</div>${aba === "radar" || aba === "ofertas" ? `<button class="btn lima" data-a="ir" data-k="postar">${ic("send")} Postar um link</button>` : ""}</header>`;
@@ -288,6 +293,37 @@ function hbarras(obj, fmt = esc) {
 }
 const delta = (a, b) => { if (!b && !a) return '<span class="dl eq">sem dados</span>'; if (!b) return '<span class="dl up">novo</span>'; const p = Math.round((a - b) / b * 100); return `<span class="dl ${p > 0 ? "up" : p < 0 ? "dn" : "eq"}">${p > 0 ? "▲" : p < 0 ? "▼" : "="} ${Math.abs(p)}% vs. período anterior</span>`; };
 function foto(o, tam = "") { return `<div class="foto" style="${o.imagem ? `background-image:url('${esc(o.imagem)}')` : ""}${tam}">${o.imagem ? "" : "sem foto"}</div>`; }
+
+/* ---------- posts programados (1 por dia, rodando) ---------- */
+function htmlPosts() {
+  const c = pfCfg || { ativo: true, hora: 12, redes: { telegram: true, discord: true, whatsapp: true } }, r = c.redes || {}, ativos = pfs.filter(x => x.ativo);
+  const ult = [...pfs].filter(x => x.ultimo_envio).sort((a, b) => new Date(b.ultimo_envio) - new Date(a.ultimo_envio))[0];
+  let prox = null; if (ativos.length) { const i = ult ? (ativos.findIndex(x => x.id === ult.id) + 1) % ativos.length : 0; prox = ativos[i < 0 ? 0 : i]; }
+  const cfg = `<section class="cx"><div class="cx-h"><h3>${ic("clock")} Quando e onde</h3><button class="btn lima peq" data-a="pfcfg">Salvar</button></div>
+    <div class="pf-cfg"><label class="chave lc-sw"><input type="checkbox" id="pfa" ${c.ativo ? "checked" : ""}><span></span><em>Postar sozinho todo dia</em></label>
+      <label class="pf-h">Horário <select id="pfh">${Array.from({ length: 24 }, (_, h) => `<option value="${h}" ${h === c.hora ? "selected" : ""}>${String(h).padStart(2, "0")}:00</option>`).join("")}</select></label>
+      <div class="pf-r">${[["telegram", "Telegram"], ["discord", "Discord"], ["whatsapp", "WhatsApp"]].map(([k, n]) => `<label><input type="checkbox" data-pfr="${k}" ${r[k] !== false ? "checked" : ""}> ${n}</label>`).join("")}</div></div>
+    <p class="cx-p" style="margin-top:12px">${c.ativo && prox ? `Próximo: <b>${esc(prox.titulo)}</b> às ${String(c.hora).padStart(2, "0")}:00.` : "Postagem automática desligada."} Sai 1 por dia, um diferente a cada dia. No WhatsApp o robô te manda pronto pra encaminhar.</p>
+    <p class="cx-p">Atalhos no texto: <code>{site}</code> <code>{discord}</code> <code>{whatsapp}</code> <code>{telegram}</code> <code>{canais}</code> (lista os canais do Telegram com link).</p></section>`;
+  const card = x => `<article class="pf ${x.ativo ? "" : "off"}" data-pf="${x.id}"><div class="pf-img">${x.imagem ? `<img src="${esc(x.imagem)}" alt="">` : '<span class="sf">sem imagem</span>'}</div>
+    <div class="pf-c"><div class="pf-t"><input class="pf-ti" value="${esc(x.titulo)}" maxlength="60"><label class="chave lc-sw"><input type="checkbox" class="pf-at" ${x.ativo ? "checked" : ""}><span></span><em>${x.ativo ? "Ativo" : "Pausado"}</em></label></div>
+      <textarea class="pf-tx" rows="9">${esc(x.texto)}</textarea><input class="pf-im" value="${esc(x.imagem || "")}" placeholder="Link da imagem (opcional)">
+      <div class="pf-a"><span class="meta">${x.ultimo_envio ? "Último envio " + rel(x.ultimo_envio) : "Ainda não foi enviado"}</span><span style="flex:1"></span>
+        <button class="btn peq" data-a="pfsobe" data-i="${x.id}" title="Subir na ordem">↑</button><button class="btn peq" data-a="pfdesce" data-i="${x.id}" title="Descer na ordem">↓</button>
+        <button class="btn peq perigo" data-a="pfdel" data-i="${x.id}">Excluir</button><button class="btn peq" data-a="pfsalva" data-i="${x.id}">Salvar</button><button class="btn peq lima" data-a="pfenvia" data-i="${x.id}">${ic("send")} Enviar agora</button></div></div></article>`;
+  return cfg + `<div class="pfs">${pfs.map(card).join("")}</div><button class="add-pessoa pf-novo" data-a="pfnovo"><span>+</span><b>Novo post</b><small>Texto, imagem e pronto: entra na rodada.</small></button>`;
+}
+async function acaoPost(d) {
+  const el = d.i ? document.querySelector(`[data-pf="${d.i}"]`) : null, v = q => el && el.querySelector(q);
+  if (DEMO) return toast("Modo demonstração: nada foi salvo.");
+  if (d.a === "pfcfg") { const redes = {}; $$("[data-pfr]").forEach(x => redes[x.dataset.pfr] = x.checked); const r = await sb.from("posts_fixos_cfg").update({ ativo: $("#pfa").checked, hora: Number($("#pfh").value), redes }).eq("id", 1); if (r.error) return toast("Erro: " + r.error.message); await carregar(); desenhar(); return toast("Salvo"); }
+  if (d.a === "pfnovo") { const r = await sb.from("posts_fixos").insert({ titulo: "Novo post", texto: "Escreva o texto aqui.", ordem: (pfs.length ? Math.max(...pfs.map(x => x.ordem)) : 0) + 1, ativo: false }); if (r.error) return toast("Erro: " + r.error.message); await carregar(); desenhar(); return toast("Criado (pausado). Escreva e ative."); }
+  if (d.a === "pfsalva") { const r = await sb.from("posts_fixos").update({ titulo: v(".pf-ti").value.trim() || "Post", texto: v(".pf-tx").value, imagem: v(".pf-im").value.trim() || null, ativo: v(".pf-at").checked }).eq("id", d.i); if (r.error) return toast("Erro: " + r.error.message); await carregar(); desenhar(); return toast("Salvo"); }
+  if (d.a === "pfdel") { if (!confirm("Excluir esse post? Não dá pra desfazer.")) return; const r = await sb.from("posts_fixos").delete().eq("id", d.i); if (r.error) return toast("Erro: " + r.error.message); await carregar(); desenhar(); return toast("Excluído"); }
+  if (d.a === "pfsobe" || d.a === "pfdesce") { const i = pfs.findIndex(x => String(x.id) === d.i), j = d.a === "pfsobe" ? i - 1 : i + 1; if (j < 0 || j >= pfs.length) return; const A = pfs[i], B = pfs[j];
+    await sb.from("posts_fixos").update({ ordem: B.ordem === A.ordem ? A.ordem + (j > i ? 1 : -1) : B.ordem }).eq("id", A.id); await sb.from("posts_fixos").update({ ordem: A.ordem }).eq("id", B.id); await carregar(); return desenhar(); }
+  if (d.a === "pfenvia") { if (!confirm("Mandar esse post agora em todos os canais marcados?")) return; const id = await pedido("post_fixo", { id: Number(d.i) }); if (!id) return; toast("Enviando…"); const r = await esperaCmd(id, 120); toast(r ? (r.resultado || "Pronto").split("\n")[0] : "O robô não respondeu. Ele está ligado?"); await carregar(); return desenhar(); }
+}
 
 /* ---------- minhas lojas (cadastro de afiliado da equipe) ---------- */
 const LOJAS_CAD = [
@@ -887,6 +923,7 @@ async function clique(e) {
     case "prox": pagOf++; return desenhar();
     case "limparpost": PV.link = ""; PV.cupom = ""; PV.estado = "vazio"; PV.dados = null; PV.pub = null; return desenhar();
     case "publicar": return publicarPost();
+    case "pfcfg": case "pfnovo": case "pfsalva": case "pfdel": case "pfsobe": case "pfdesce": case "pfenvia": return acaoPost(d);
     case "escopo": escopo = d.v; return desenhar();
     case "numeros": numAberto = !numAberto; desenhar(); if (numAberto) setTimeout(() => { const n = $(".num-b"); if (n) n.scrollIntoView({ behavior: "smooth", block: "start" }); }, 50); return;
     case "achloja": achLoja = d.v; return desenhar();
