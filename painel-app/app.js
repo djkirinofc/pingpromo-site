@@ -10,7 +10,7 @@ const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const brl = n => n == null || n === "" ? "" : Number(n).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-const VERSAO = "31"; // sobe junto com painel-app/versao.json a cada publicação
+const VERSAO = "32"; // sobe junto com painel-app/versao.json a cada publicação
 document.querySelectorAll('link[href*="painel-app/app.css"]').forEach(l => { l.href = l.href.split("?")[0] + "?v=" + VERSAO; }); // estilo novo sem precisar de Ctrl+F5
 /* aviso de atualização: avisa quando o site já publicou uma versão mais nova que a que está aberta */
 (function avisoVersao() {
@@ -116,7 +116,7 @@ async function carregar() {
       const rr = await sb.from("radar_achados").select("*").order("criado_em", { ascending: false }).limit(60); achados = segura(rr.data || []);
       const c = await sb.from("config_bot").select("chave,valor,atualizado_em").in("chave", ["heartbeat", "grupos", "ganhos"]);
       const novo = {}; (c.data || []).forEach(r => { novo[r.chave] = r.valor; novo[r.chave + "_em"] = r.atualizado_em; }); cfg = novo;
-    }
+    } else { const s = await sb.rpc("bot_sinal"); cfg = { heartbeat_em: s.error ? null : s.data }; }
     await carregaCmds(); ultimaAtu = Date.now();
   } catch (e) { toast("Não consegui atualizar: " + (e.message || e)); }
 }
@@ -281,18 +281,18 @@ function htmlInicio() {
   return `<section class="ola"><p class="ola-p">${esc(nome1 || "Olá")}</p><h1>${saud},<br><span>vamos achar umas ofertas?</span></h1></section>
   <div class="painel-ini">
     <div class="col-w">
-      <div class="w w-big"><div class="w-t"><b>Postagens de hoje</b><small>Meta do dia: ${META}</small></div>
+      <div class="w w-big"><div class="w-t"><b>${admin() ? "Postagens de hoje" : "Suas postagens de hoje"}</b><small>${admin() ? "Meta do dia: " + META : "Contando só as suas"}</small></div>
         <div class="medidor"><svg viewBox="0 0 200 110"><path d="M15 100 A85 85 0 0 1 185 100" class="trilho"/><path d="M15 100 A85 85 0 0 1 185 100" class="arco" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100" data-off="${100 - pct * 100}"/></svg>
-          <div class="medidor-v"><b data-conta="${oH.length}">0</b><small>ofertas postadas hoje</small></div></div>
+          <div class="medidor-v"><b data-conta="${oH.length}">0</b><small>${admin() ? "ofertas postadas hoje" : "ofertas que você postou"}</small></div></div>
         <div class="lojinhas">${Object.entries(lojas).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([l, n]) => `<span>${logo(l)} <b>${n}</b></span>`).join("") || '<span class="meta">Nenhuma ainda hoje</span>'}</div></div>
-      <div class="w2">${anel(cH.length, Math.max(50, cH.length), "#38bdf8", "cliques", "pessoas que clicaram hoje")}${anel(pend.length, Math.max(10, pend.length), "#ffb020", "achados", "esperando você aprovar")}</div>
+      <div class="w2">${anel(cH.length, Math.max(50, cH.length), "#38bdf8", "cliques", admin() ? "pessoas que clicaram hoje" : "cliques nos seus links hoje")}${admin() ? anel(pend.length, Math.max(10, pend.length), "#ffb020", "achados", "esperando você aprovar") : anel(ofertas.length, Math.max(30, ofertas.length), "#a78bfa", "no total", "ofertas que você já postou")}</div>
     </div>
     <div class="w w-hero">
       <div class="orbita"><div class="brilho-o"></div><div class="anel-o">${orbita}</div><div class="nucleo"><img src="favicon.png" alt=""></div></div>
       <div class="hero-t"><h2>Central<br>PingPromo</h2>
         <div class="selos"><span class="selo ${on ? "on" : "off"}"><i></i>${on ? "Robô ligado" : "Robô parado"}</span><span class="selo">${ic("send")} ${oH.length} hoje</span><span class="selo">${ic("click")} ${cH.length} cliques</span></div></div>
-      <div class="ultimos"><div class="ult-t"><b>Últimas postagens</b><button class="lk-b" data-a="ir" data-k="ofertas">ver todas →</button></div>
-        ${ultimos.map(o => { const [c, t] = st(o); return `<div class="ult">${foto(o)}<span class="un">${esc(o.nome)}</span><span class="ul">${logo(o.loja)}</span><span class="up">${brl(o.preco) || "—"}</span><span class="estado-p ${c}">${t}</span><span class="uq">${rel(o.criado_em)}</span></div>`; }).join("") || '<p class="meta">Assim que o robô postar, aparece aqui.</p>'}</div>
+      <div class="ultimos"><div class="ult-t"><b>${admin() ? "Últimas postagens" : "Suas últimas postagens"}</b><button class="lk-b" data-a="ir" data-k="ofertas">ver todas →</button></div>
+        ${ultimos.map(o => { const [c, t] = st(o); return `<div class="ult">${foto(o)}<span class="un">${esc(o.nome)}</span><span class="ul">${logo(o.loja)}</span><span class="up">${brl(o.preco) || "—"}</span><span class="estado-p ${c}">${t}</span><span class="uq">${rel(o.criado_em)}</span></div>`; }).join("") || (admin() ? '<p class="meta">Assim que o robô postar, aparece aqui.</p>' : '<p class="meta">Você ainda não postou nada. Toque em <b>Postar</b>, cole o link de um produto e ele aparece aqui.</p>')}</div>
     </div>
   </div>
   <h2 class="sec-t">O que você quer fazer?</h2>
