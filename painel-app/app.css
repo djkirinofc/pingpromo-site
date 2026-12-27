@@ -814,3 +814,18 @@ input,select,textarea{border-radius:10px}
 .vendo-f svg.i{width:18px;height:18px;flex:none}.vendo-f span{flex:1}.vendo-f b{color:#fff}
 .vendo-f~.app2 .cab{top:45px}
 @media (max-width:700px){.vendo-f{padding:8px 12px;font-size:12.5px;flex-wrap:wrap}}
+/* v39: colunas da mesma altura, escopo e números de abrir */
+.ini3{align-items:stretch}
+.ini3>.col{display:flex;flex-direction:column}
+.ini3>.col>.cx{margin-bottom:16px}.ini3>.col>.cx:last-child{flex:1;margin-bottom:0}
+.topo-i{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:18px}.topo-i .ola2{margin:0}
+.esc{display:inline-flex;gap:4px;padding:4px;border-radius:12px;background:var(--painel);border:1px solid var(--linha)}
+.esc button{border:0;background:none;color:var(--suave);font:600 13.5px "Figtree";padding:8px 14px;border-radius:9px;cursor:pointer;white-space:nowrap}
+.esc button.on{background:var(--lima);color:#0d1003}
+.num-b{display:flex;align-items:center;gap:14px;width:100%;margin-top:16px;padding:16px 18px;border-radius:var(--raio);border:1px solid var(--linha);background:var(--painel);color:var(--texto);cursor:pointer;text-align:left;font:inherit;transition:border-color .2s}
+.num-b:hover,.num-b.on{border-color:rgba(34,211,238,.45)}
+.num-b .k2-i{width:38px;height:38px;border-radius:11px}
+.num-b>span:nth-child(2){flex:1}.num-b b{display:block;font:600 16px var(--titulo)}.num-b small{color:var(--apagado);font-size:13px}
+.num-b i{font-style:normal;font-weight:700;font-size:13px;color:#22d3ee;white-space:nowrap}
+.num-c{margin-top:14px;animation:sobe .35s ease both}
+@media (max-width:1200px){.ini3>.col:first-child>.cx{flex:none}}

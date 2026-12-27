@@ -10,7 +10,7 @@ const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const brl = n => n == null || n === "" ? "" : Number(n).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-const VERSAO = "38"; // sobe junto com painel-app/versao.json a cada publicação
+const VERSAO = "39"; // sobe junto com painel-app/versao.json a cada publicação
 document.querySelectorAll('link[href*="painel-app/app.css"]').forEach(l => { l.href = l.href.split("?")[0] + "?v=" + VERSAO; }); // estilo novo sem precisar de Ctrl+F5
 /* aviso de atualização: avisa quando o site já publicou uma versão mais nova que a que está aberta */
 (function avisoVersao() {
@@ -75,8 +75,9 @@ let trocouTela = true;
 function irPara(k) { aba = k; pagOf = 0; trocouTela = true; desenhar(); window.scrollTo({ top: 0, behavior: "smooth" }); fechaMais(); }
 function fechaMais() { const m = $("#mais"); if (m) m.classList.remove("on"); }
 let cads = {}, cadPedido = false;
+let escopo = "tudo", numAberto = false;
 let vendo = null, euAdmin = null, ouvindo = false; // "ver como": o administrador olha o painel como outra pessoa, sem poder mexer
-const LIVRE = new Set(["ir", "mais", "achloja", "achord", "fstatus", "selg", "rede", "serv", "voltaserv", "copiar", "csv", "sairvendo", "atualizar", "pag", "per", "fper"]);
+const LIVRE = new Set(["escopo", "numeros", "ir", "mais", "achloja", "achord", "fstatus", "selg", "rede", "serv", "voltaserv", "copiar", "csv", "sairvendo", "atualizar", "pag", "per", "fper"]);
 let sb = null, perfil = null, ofertas = [], log = [], equipe = [], achados = [], cmds = [], cfg = {}, aba = "inicio", timer = null, ultimaAtu = 0;
 const filtro = { busca: "", status: "", loja: "", pessoa: "", ordem: "recentes", per: 7 };
 let pagOf = 0, mostrarTL = 12, selG = null, vistos = null;
@@ -144,7 +145,7 @@ async function carregaAchados() {
 let ocultos = new Set(); try { ocultos = new Set(JSON.parse(localStorage.getItem("pp_ocultos") || "[]")); } catch {}
 function comoEle() {
   if (!vendo) return; const pid = vendo.pessoa_id || "__nada__";
-  log = log.filter(c => c.pessoa === pid); const c = cads[pid]; cads = c ? { [pid]: c } : {}; cmds = cmds.filter(x => x.pessoa === pid);
+  const c = cads[pid]; cads = c ? { [pid]: c } : {}; cmds = cmds.filter(x => x.pessoa === pid);
 }
 function segura(lista) {
   const agora = Date.now();
@@ -663,12 +664,18 @@ const verMais = k => `<button class="vm" data-a="ir" data-k="${k}">Ver mais</but
 function linhaOferta(o) { const lk = (o.links_curtos || [])[0], quem = String(pessoasDe(o).map(nomeDe)[0] || "").split(" ")[0];
   return `<div class="lo">${foto(o, "width:46px;height:46px;flex:none")}<div class="lo-t"><b>${esc(o.nome || "")}</b><small>${logo(o.loja)} ${rel(o.criado_em)}${quem ? " · " + esc(quem) : ""} · ${ic("click")} ${cliquesDe(o)}</small></div><div class="lo-d"><b>${brl(o.preco) || "—"}</b>${lk ? `<button class="btn peq" data-a="copiar" data-s="${esc(lk.slug)}">Copiar link</button>` : ""}</div></div>`; }
 function htmlInicio() {
+  if (escopo !== "meu") return htmlInicio2();
+  const me = (admin() ? "dono" : perfil.pessoa_id) || "__nada__", O = ofertas, Lg = log;
+  ofertas = O.filter(o => pessoasDe(o).includes(me)); log = Lg.filter(c => (c.pessoa || "dono") === me);
+  try { return htmlInicio2(); } finally { ofertas = O; log = Lg; }
+}
+function htmlInicio2() {
   const hoje = diasAtras(0), ontem = diasAtras(1), eH = x => x && new Date(x) >= hoje, eO = x => x && new Date(x) >= ontem && new Date(x) < hoje;
   const oH = ofertas.filter(o => eH(o.criado_em)), oO = ofertas.filter(o => eO(o.criado_em)), cH = log.filter(c => eH(c.em)), cO = log.filter(c => eO(c.em));
   const pend = (achados || []).filter(x => x.status === "pendente" && Date.now() - new Date(x.criado_em) < 3600000), noAr = ofertas.filter(o => o.status !== "esgotada" && o.motivo !== "golpe").length, on = botOnline(), h = cfg.heartbeat || {};
   const nome1 = String((perfil && perfil.nome) || "").trim().split(/\s+/)[0], hr = new Date().getHours();
   const kp = `<div class="kpis2">${kpi("click", "#38bdf8", "Cliques hoje", cH.length, variacao(cH.length, cO.length), serie7(log, "em"))}${kpi("send", "#a78bfa", "Postagens hoje", oH.length, variacao(oH.length, oO.length), serie7(ofertas, "criado_em"))}
-    ${kpi("box", "#34d399", "Ofertas no ar", noAr, `<span class="neutro">de ${ofertas.length} postadas</span>`)}${kpi("click", "#fbbf24", "Achados esperando", pend.length, pend.length ? `<button class="lk-b" data-a="ir" data-k="radar">Ver achados →</button>` : '<span class="neutro">nada esperando</span>')}</div>`;
+    ${kpi("box", "#34d399", "Ofertas no ar", noAr, `<span class="neutro">de ${ofertas.length} postadas</span>`, serie7(ofertas.filter(o => o.status !== "esgotada"), "criado_em"))}${kpi("click", "#fbbf24", "Achados esperando", pend.length, pend.length ? `<button class="lk-b" data-a="ir" data-k="radar">Ver achados →</button>` : '<span class="neutro">nada esperando</span>', serie7(achados || [], "criado_em"))}</div>`;
   const ult = [...ofertas].sort((a, b) => new Date(b.criado_em) - new Date(a.criado_em)).slice(0, 6);
   const feed = cxa(`<span class="vivo"></span>Últimas ofertas`, verMais("ofertas"), ult.length ? `<div class="los">${ult.map(linhaOferta).join("")}</div>` : '<p class="vazio-p">Assim que o robô postar, aparece aqui.</p>');
   const robo = cxa("Robô PingPromo", `<span class="st2 ${on ? "on" : "off"}"><i></i>${on ? "Ligado" : "Parado"}</span>`,
@@ -680,9 +687,9 @@ function htmlInicio() {
   const eq = cxa("Quem postou hoje", admin() ? verMais("equipe") : "", pessoas.length ? `<div class="pl">${pessoas.map(([p, n]) => { const pf = equipe.find(x => x.pessoa_id === p) || (p === "dono" && admin() ? perfil : { nome: nomeDe(p) }); return `<div class="pli">${avatar(pf)}<div><b>${esc(nomeDe(p))}</b><small>${n} post${n > 1 ? "s" : ""} hoje</small></div><span class="pon"></span></div>`; }).join("")}</div>` : '<p class="vazio-p">Ninguém postou hoje ainda.</p>');
   const lj = {}; oH.forEach(o => lj[o.loja || "?"] = (lj[o.loja || "?"] || 0) + 1); const lojas = Object.entries(lj).sort((a, b) => b[1] - a[1]);
   const lojasH = cxa("Lojas de hoje", "", lojas.length ? `<div class="lj">${lojas.map(([l, n]) => `<div class="lji">${logo(l)}<span>${esc(l)}</span><b>${n}</b></div>`).join("")}</div>` : '<p class="vazio-p">Sem postagens hoje.</p>');
-  return `<div class="ola2"><h1>${hr < 12 ? "Bom dia" : hr < 18 ? "Boa tarde" : "Boa noite"}${nome1 ? ", " + esc(nome1) : ""}</h1><p>Resumo de hoje no PingPromo.</p></div>${kp}
+  return `<div class="topo-i"><div class="ola2"><h1>${hr < 12 ? "Bom dia" : hr < 18 ? "Boa tarde" : "Boa noite"}${nome1 ? ", " + esc(nome1) : ""}</h1><p>Resumo de hoje no PingPromo.</p></div><div class="esc"><button class="${escopo === "tudo" ? "on" : ""}" data-a="escopo" data-v="tudo">Tudo do PingPromo</button><button class="${escopo === "meu" ? "on" : ""}" data-a="escopo" data-v="meu">Só os meus</button></div></div>${kp}
     <div class="ini3"><div class="col">${feed}</div><div class="col">${robo}${grupos || lojasH}</div><div class="col">${eq}${grupos ? lojasH : ""}</div></div>
-    <div class="sec2"><h2>Números</h2><p>Cliques, postagens e vendas do período.</p></div>${htmlResumo()}`;
+    <button class="num-b ${numAberto ? "on" : ""}" data-a="numeros"><span class="k2-i" style="--k:#22d3ee">${ic("grid")}</span><span><b>Números ${escopo === "meu" ? "(só os meus)" : "(tudo)"}</b><small>Gráficos de cliques e postagens, lojas, horários${admin() ? " e comissão" : ""}</small></span><i>${numAberto ? "Fechar ▲" : "Abrir ▼"}</i></button>${numAberto ? `<div class="num-c">${htmlResumo()}</div>` : ""}`;
 }
 function linhaGrupo(s) { const p = s.d && s.d.pausado; return `<div class="gli">${avG(s.foto, s.rede, s.nome)}<div><b>${esc(s.nome)}</b><small>${s.rede === "t" ? "Telegram" : "Discord" + (s.sub ? " · " + esc(s.sub) : "")}</small></div><span class="st2 ${p ? "off" : "on"}"><i></i>${p ? "Pausado" : "Postando"}</span>${admin() ? `<button class="btn peq" data-a="ajgrupo" data-k="${esc(s.k)}">Ajustar</button>` : ""}</div>`; }
 function animaInicio() { }
@@ -880,6 +887,8 @@ async function clique(e) {
     case "prox": pagOf++; return desenhar();
     case "limparpost": PV.link = ""; PV.cupom = ""; PV.estado = "vazio"; PV.dados = null; PV.pub = null; return desenhar();
     case "publicar": return publicarPost();
+    case "escopo": escopo = d.v; return desenhar();
+    case "numeros": numAberto = !numAberto; desenhar(); if (numAberto) setTimeout(() => { const n = $(".num-b"); if (n) n.scrollIntoView({ behavior: "smooth", block: "start" }); }, 50); return;
     case "achloja": achLoja = d.v; return desenhar();
     case "achord": achOrd = d.v; return desenhar();
     case "ajgrupo": { const k = d.k; gRede = k.startsWith("d:") ? "d" : "t"; gServ = gRede === "d" ? k.split(":")[1] : null; selG = k; return irPara("grupos"); }
