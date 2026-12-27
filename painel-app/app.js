@@ -10,7 +10,7 @@ const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const brl = n => n == null || n === "" ? "" : Number(n).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-const VERSAO = "37"; // sobe junto com painel-app/versao.json a cada publicação
+const VERSAO = "38"; // sobe junto com painel-app/versao.json a cada publicação
 document.querySelectorAll('link[href*="painel-app/app.css"]').forEach(l => { l.href = l.href.split("?")[0] + "?v=" + VERSAO; }); // estilo novo sem precisar de Ctrl+F5
 /* aviso de atualização: avisa quando o site já publicou uma versão mais nova que a que está aberta */
 (function avisoVersao() {
@@ -75,6 +75,8 @@ let trocouTela = true;
 function irPara(k) { aba = k; pagOf = 0; trocouTela = true; desenhar(); window.scrollTo({ top: 0, behavior: "smooth" }); fechaMais(); }
 function fechaMais() { const m = $("#mais"); if (m) m.classList.remove("on"); }
 let cads = {}, cadPedido = false;
+let vendo = null, euAdmin = null, ouvindo = false; // "ver como": o administrador olha o painel como outra pessoa, sem poder mexer
+const LIVRE = new Set(["ir", "mais", "achloja", "achord", "fstatus", "selg", "rede", "serv", "voltaserv", "copiar", "csv", "sairvendo", "atualizar", "pag", "per", "fper"]);
 let sb = null, perfil = null, ofertas = [], log = [], equipe = [], achados = [], cmds = [], cfg = {}, aba = "inicio", timer = null, ultimaAtu = 0;
 const filtro = { busca: "", status: "", loja: "", pessoa: "", ordem: "recentes", per: 7 };
 let pagOf = 0, mostrarTL = 12, selG = null, vistos = null;
@@ -130,7 +132,7 @@ async function carregar() {
       const c = await sb.from("config_bot").select("chave,valor,atualizado_em").in("chave", ["heartbeat", "grupos", "ganhos"]);
       const novo = {}; (c.data || []).forEach(r => { novo[r.chave] = r.valor; novo[r.chave + "_em"] = r.atualizado_em; }); cfg = novo;
     } else { const s = await sb.rpc("bot_sinal"); cfg = { heartbeat_em: s.error ? null : s.data }; }
-    await carregaCmds(); ultimaAtu = Date.now();
+    await carregaCmds(); comoEle(); ultimaAtu = Date.now();
   } catch (e) { toast("Não consegui atualizar: " + (e.message || e)); }
 }
 async function carregaAchados() {
@@ -140,6 +142,10 @@ async function carregaAchados() {
 }
 // achado que você já publicou/ignorou não volta para a lista enquanto o bot ainda não gravou o resultado no banco
 let ocultos = new Set(); try { ocultos = new Set(JSON.parse(localStorage.getItem("pp_ocultos") || "[]")); } catch {}
+function comoEle() {
+  if (!vendo) return; const pid = vendo.pessoa_id || "__nada__";
+  log = log.filter(c => c.pessoa === pid); const c = cads[pid]; cads = c ? { [pid]: c } : {}; cmds = cmds.filter(x => x.pessoa === pid);
+}
 function segura(lista) {
   const agora = Date.now();
   if (!admin()) lista = lista.filter(a => !ocultos.has(a.chave));
@@ -152,6 +158,7 @@ async function carregaCmds() {
   cmds = r.data || [];
 }
 async function pedido(tipo, payload) {
+  if (vendo) { toast(`Você está vendo como ${vendo.nome || "outra pessoa"}: aqui só dá pra olhar, nada é enviado.`); return null; }
   if (DEMO) { cmds.unshift({ id: Date.now(), tipo, payload, status: "ok", resultado: "Modo demonstração: nada foi enviado.", criado_em: new Date().toISOString(), pessoa: "dono" }); return Date.now(); }
   const r = await sb.rpc("enviar_comando", { p_tipo: tipo, p_payload: payload });
   if (r.error) { toast("Erro: " + r.error.message.replace(/^.*?: /, "")); return null; }
@@ -203,6 +210,8 @@ function abrir() {
     <main id="main"></main>
     <nav class="doca" id="tabbar">${prin.slice(0, 5).map(B).join("")}${resto.length ? `<button data-a="mais">${ic("dots")}<span>Mais</span></button>` : ""}</nav>
     <span id="titulo" hidden></span><span id="atu" hidden></span></div><div id="modal"></div><div id="festa"></div>`;
+  if (vendo) $("#app").insertAdjacentHTML("afterbegin", `<div class="vendo-f">${ic("user")}<span>Você está vendo o painel como <b>${esc(vendo.nome || vendo.email)}</b>. Só dá pra olhar: nada que você clicar aqui é enviado.</span><button class="btn peq lima" data-a="sairvendo">Voltar pra minha conta</button></div>`);
+  if (ouvindo) return desenhar(); ouvindo = true;
   $("#app").addEventListener("click", e => { const b = e.target.closest("[data-k]"); if (b && !b.dataset.a && b.closest(".cab,.mais,.doca")) { e.stopPropagation(); irPara(b.dataset.k); } else if (!e.target.closest(".mais-in,[data-a=mais]")) fechaMais(); }, true);
   $("#app").addEventListener("click", clique);
   $("#app").addEventListener("input", entrada);
@@ -810,7 +819,7 @@ function htmlEquipe() {
         return `<div class="p2-lojas"><small>Afiliado em</small><div class="p2-tags">${lojas}</div>${ml}</div>`; })()}
       <div class="p2-num"><div><b>${o30}</b><small>posts (30 d)</small></div><div><b>${c30}</b><small>cliques</small></div><div><b>${com && com.tem ? brl(com.v) : "–"}</b><small>comissão</small></div><div><b>${ult(pid)}</b><small>último post</small></div></div>
       <div class="p2-a"><button class="btn peq" data-a="renomear" data-u="${esc(p.user_id)}">Mudar nome</button><button class="btn peq" data-a="idtg" data-u="${esc(p.user_id)}">ID do Telegram</button>
-      ${eu ? "" : `<button class="btn peq ${p.ativo ? "amar" : "lima"}" data-a="acesso" data-u="${esc(p.user_id)}" data-v="${p.ativo ? "0" : "1"}">${p.ativo ? "Bloquear" : "Liberar"}</button><button class="btn peq perigo" data-a="removerpessoa" data-u="${esc(p.user_id)}">Remover</button>`}</div></article>`; }).join("");
+      ${eu ? "" : `<button class="btn peq" data-a="vercomo" data-u="${esc(p.user_id)}">${ic("user")} Ver como ${esc(String(p.nome || "ele").split(" ")[0])}</button><button class="btn peq ${p.ativo ? "amar" : "lima"}" data-a="acesso" data-u="${esc(p.user_id)}" data-v="${p.ativo ? "0" : "1"}">${p.ativo ? "Bloquear" : "Liberar"}</button><button class="btn peq perigo" data-a="removerpessoa" data-u="${esc(p.user_id)}">Remover</button>`}</div></article>`; }).join("");
   return `<div class="equipe-g">${cards}<button class="add-pessoa" data-a="novapessoa"><span>+</span><b>Adicionar pessoa</b><small>Ela posta com o próprio link de afiliado e vê só as ofertas dela.</small></button></div>`;
 }
 /* ---------- modais ---------- */
@@ -848,7 +857,10 @@ function desenhaFiltro() { if (aba === "timeline") { const f = $("#feed"); f.inn
 async function clique(e) {
   const btn = e.target.closest("[data-a]"); if (!btn) return; const d = btn.dataset; if (btn.tagName === "A" && d.a) e.preventDefault();
   const g = id => ($(id) ? $(id).value.trim() : "");
+  if (vendo && !LIVRE.has(d.a)) return toast(`Você está vendo como ${vendo.nome || "outra pessoa"}: aqui só dá pra olhar.`);
   switch (d.a) {
+    case "vercomo": { const p = equipe.find(x => x.user_id === d.u); if (!p) return; euAdmin = perfil; vendo = p; perfil = { ...p, papel: "equipe" }; aba = "inicio"; cadPedido = true; achados = []; await carregar(); abrir(); window.scrollTo(0, 0); return; }
+    case "sairvendo": { perfil = euAdmin; vendo = null; euAdmin = null; cadPedido = false; aba = "equipe"; await carregar(); abrir(); return toast("De volta à sua conta"); }
     case "radpub": return acaoRadar(d.k, "radar_publicar");
     case "radign": return acaoRadar(d.k, "radar_ignorar");
     case "atualizar": await carregar(); desenhar(); return toast("Atualizado");
