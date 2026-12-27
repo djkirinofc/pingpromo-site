@@ -10,7 +10,7 @@ const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const brl = n => n == null || n === "" ? "" : Number(n).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-const VERSAO = "41"; // sobe junto com painel-app/versao.json a cada publicação
+const VERSAO = "42"; // sobe junto com painel-app/versao.json a cada publicação
 document.querySelectorAll('link[href*="painel-app/app.css"]').forEach(l => { l.href = l.href.split("?")[0] + "?v=" + VERSAO; }); // estilo novo sem precisar de Ctrl+F5
 /* aviso de atualização: avisa quando o site já publicou uma versão mais nova que a que está aberta */
 (function avisoVersao() {
@@ -202,7 +202,7 @@ function abrir() {
   const B = k => { const S = SECOES[k]; return `<button data-k="${k}" style="--c1:${S.c1};--c2:${S.c2}">${ic(S.ic)}<span>${S.t}</span>${k === "radar" ? '<em class="ct" hidden></em>' : ""}</button>`; };
   $("#app").innerHTML = `<div class="app2">
     <header class="cab">
-      <button class="marca2" data-k="inicio" aria-label="Início"><img src="favicon.png" alt=""><b>PingPromo<em class="br">BR</em></b></button>
+      <button class="marca2" data-k="inicio" aria-label="Início"><img src="favicon.png?v=2" alt=""><b>PingPromo<em class="br">BR</em></b></button>
       <nav class="pilulas" id="nav">${prin.map(B).join("")}</nav>
       <div class="cab-d"><span id="rodape"></span><button class="ib" data-a="atualizar" title="Atualizar agora">${ic("refresh")}</button>
         <button class="perfilbtn" data-a="conta" aria-label="Minha conta"><span id="phf"></span><span class="pt"><b id="phn"></b><small id="phr"></small></span></button></div>
@@ -704,7 +704,7 @@ function htmlPostar() {
       <div id="pvinfo"></div>
       <label class="rot">Vai para</label><div class="destinos">${["Telegram", "Discord", "Site"].map(n => `<span class="dest">${ic("check")} ${n}</span>`).join("")}</div>
     </section>
-    <aside class="pg2-d"><section class="cx"><div class="cx-h"><h3>Pré-visualização</h3><span class="meta">como chega no canal</span></div><div class="tgprev"><div class="tg-cab"><img src="favicon.png" alt=""><div><b>PingPromoBR</b><small>canal de ofertas</small></div></div><div id="pvbox"></div></div>
+    <aside class="pg2-d"><section class="cx"><div class="cx-h"><h3>Pré-visualização</h3><span class="meta">como chega no canal</span></div><div class="tgprev"><div class="tg-cab"><img src="favicon.png?v=2" alt=""><div><b>PingPromoBR</b><small>canal de ofertas</small></div></div><div id="pvbox"></div></div>
       <div class="pub-bts"><button class="btn" data-a="limparpost">Limpar</button><button class="btn lima" id="bpub" data-a="publicar" disabled>${ic("send")} Publicar agora</button></div></section>
       ${cxa("Últimos envios", "", `<div id="meus">${htmlMeus()}</div>`)}</aside></div>`;
 }
@@ -783,7 +783,7 @@ function htmlSite() {
   const chave = (id, rot, sub, on) => `<label class="chave"><span>${rot}<small>${sub}</small></span><input type="checkbox" id="${id}" ${on ? "checked" : ""}></label>`;
   setTimeout(previaFaixa, 0);
   const mock = `<aside class="site-p"><div class="mock"><div class="mk-bar"><i></i><i></i><i></i><span>pingpromobr.com.br</span></div><div class="previa-faixa" id="previa-faixa"></div>
-    <div class="mk-cab"><img src="favicon.png" alt=""><b>PingPromoBR</b><span></span><span></span><span></span></div>
+    <div class="mk-cab"><img src="favicon.png?v=2" alt=""><b>PingPromoBR</b><span></span><span></span><span></span></div>
     <div class="mk-hero"><div><small class="mk-selo">Maior desconto do dia</small><b class="mk-pct">-60%</b><p>Smart TV 32" Full HD</p><em>R$ 887,99</em></div><div class="mk-img"></div></div>
     <div class="mk-lojas"><i></i><i></i><i></i><i></i><i></i></div></div><p class="meta" style="text-align:center;margin-top:10px">Prévia de como o site fica com o tema escolhido</p></aside>`;
   return `<div class="site-g"><div class="site-f"><div class="card form" style="margin-bottom:14px"><h3>Tema de época do site</h3><p class="meta" style="margin-top:-6px">Escolha um tema. No <b>Automático</b>, o site troca sozinho nas datas de cada um.</p>
@@ -984,7 +984,7 @@ function baixaCsv() {
 /* ---------- início ---------- */
 (async () => {
   if ("serviceWorker" in navigator && !DEMO) navigator.serviceWorker.register("sw.js").catch(() => {});
-  document.title = "PingPromoBR · Central"; { const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) if (/PingPromo(?!BR)/.test(n.nodeValue)) n.nodeValue = n.nodeValue.replace(/PingPromo(?!BR)/g, "PingPromoBR"); }
+  document.title = "PingPromoBR · Central"; document.querySelectorAll("link[rel~=icon]").forEach(l => l.href = "favicon.png?v=2"); { const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) if (/PingPromo(?!BR)/.test(n.nodeValue)) n.nodeValue = n.nodeValue.replace(/PingPromo(?!BR)/g, "PingPromoBR"); }
   { const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = "#0e1014"; }
   if (DEMO) { $("#aviso").hidden = false; perfil = { papel: "admin", nome: "Demonstração", ativo: true, user_id: "1", email: "demo@exemplo.com" }; if (/equipe/.test(location.search)) Object.assign(perfil, { papel: "equipe", pessoa_id: "6936", nome: "Pessoa Exemplo" }); demo(); return abrir(); }
   if (!window.supabase) return telaLogin("Não consegui carregar o sistema de login. Verifique a internet.");
