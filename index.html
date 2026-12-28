@@ -545,6 +545,13 @@ html[data-arco] .hero{border-image:linear-gradient(90deg,#e40303,#ff8c00,#ffed00
 .nocat-t{margin:10px 12px 4px;font-size:.9rem;line-height:1.35;max-height:2.7em;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .nocat-p{padding:4px 12px 12px;margin-top:auto;display:flex;flex-direction:column}.nocat-p b{color:var(--lima);font-family:var(--titulo)}.nocat-p small{color:var(--suave);font-size:.8rem}
 @media (max-width:600px){.nocat-g{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}}
+.mega-l .mega-cat{margin-top:8px;padding:11px 12px;color:var(--lima);font-weight:700;border-top:1px solid var(--linha)}
+.mega-p{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}
+.mega-p a{display:flex;flex-direction:column;gap:6px;color:inherit;text-decoration:none;font-size:.85rem}
+.mega-p .mf{background:#fff;border-radius:10px;aspect-ratio:1;overflow:hidden;display:block}.mega-p .mf img{width:100%;height:100%;object-fit:contain;display:block}
+.mega-p .mt{line-height:1.3;max-height:2.6em;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.mega-p b{color:var(--lima)}.mega-p a:hover .mt{color:var(--lima)}
+@media (max-width:1100px){.mega-p{grid-template-columns:repeat(3,minmax(0,1fr))}}
 </style>
 </head>
 <body>
@@ -568,7 +575,6 @@ html[data-arco] .hero{border-image:linear-gradient(90deg,#e40303,#ff8c00,#ffed00
     <nav class="nav" id="nav" aria-label="Principal">
       <a href="#ofertas" data-rota="ofertas" data-home>Ofertas</a>
       <a href="#cupons" data-rota="cupons">Cupons</a>
-      <a href="p/">Catálogo</a>
       <div class="drop" id="d-lojas"><button type="button" aria-expanded="false">Lojas <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m6 9 6 6 6-6"/></svg></button><div class="painel-drop" id="p-lojas"></div></div>
     </nav>
     <button class="icone" id="btn-alertas" aria-label="Meus alertas"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><b id="n-alertas" hidden>0</b></button>
@@ -577,7 +583,6 @@ html[data-arco] .hero{border-image:linear-gradient(90deg,#e40303,#ff8c00,#ffed00
   </div>
   <div class="subnav"><div class="wrap subnav-in">
     <button class="dep" id="btn-dep" type="button" aria-expanded="false" aria-controls="mega"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Departamentos</button>
-    <a class="pilula" href="#cupons">Cupons</a>
     <button class="sl" type="button" data-top="desconto">Maiores descontos</button>
     <button class="sl" type="button" data-top="recentes">Novidades</button>
     <span class="sep"></span>
@@ -958,11 +963,23 @@ function montarLojasMenu() {
   $("p-lojas").innerHTML = lojasLista().map(([l, n]) => { const m = marca(l); return `<button type="button" data-loja="${esc(l)}">${bol(l)}<span>${esc(l)}<small>${n ? n + (n === 1 ? " oferta" : " ofertas") : "sem ofertas agora"}</small></span></button>`; }).join("");
 }
 let megaCat = "";
+const slugCat = c => semAcento(c).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+let _megaLista = null;
 function montarMega() {
-  const arv = arvore(); if (!megaCat || !arv.find(t => t.cat === megaCat)) megaCat = arv[0] ? arv[0].cat : "";
-  $("mega-l").innerHTML = arv.map(t => `<button type="button" data-mc="${esc(t.cat)}" class="${t.cat === megaCat ? "on" : ""}">${esc(t.cat)}<small>${t.total}</small></button>`).join("");
-  const t = arv.find(x => x.cat === megaCat);
-  $("mega-r").innerHTML = t ? `<h3>${esc(t.cat)}</h3><div class="subs">${t.subs.map(([s, n]) => `<button type="button" data-cat="${esc(t.cat)}" data-sub="${esc(s)}">${esc(s)} <small>${n}</small></button>`).join("")}</div><button class="tudo" type="button" data-cat="${esc(t.cat)}" data-sub="">Ver tudo em ${esc(t.cat)} (${t.total})</button>` : "";
+  // Departamentos = o catálogo inteiro (todos os produtos que já passaram por aqui), separado por categoria
+  const arv = arvore();
+  const desenha = lista => {
+    const cont = {}; lista.forEach(p => { cont[p.c] = (cont[p.c] || 0) + 1; });
+    const cats = Object.entries(cont).sort((a, b) => (a[0] === "Outros") - (b[0] === "Outros") || b[1] - a[1]);
+    if (!cats.length) return;
+    if (!megaCat || !cont[megaCat]) megaCat = cats[0][0];
+    $("mega-l").innerHTML = cats.map(([c, n]) => `<button type="button" data-mc="${esc(c)}" class="${c === megaCat ? "on" : ""}">${esc(c)}<small>${n}</small></button>`).join("")
+      + `<a class="mega-cat" href="p/">Ver o catálogo completo</a>`;
+    const prods = lista.filter(p => p.c === megaCat).sort((a, b) => (b.a - a.a) || (!!b.i - !!a.i)).slice(0, 6);
+    $("mega-r").innerHTML = `<h3>${esc(megaCat)}</h3><div class="mega-p">${prods.map(p => `<a href="p/${encodeURIComponent(p.s)}/"><span class="mf">${p.i ? `<img src="${esc(p.i)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ""}</span><span class="mt">${esc(p.n)}</span><b>${p.p ? reais(p.p) : "Ver preço"}</b></a>`).join("")}</div>
+      <a class="tudo" href="p/c/${slugCat(megaCat)}/">Ver os ${cont[megaCat]} produtos de ${esc(megaCat)}</a>`;
+  };
+  if (_megaLista) desenha(_megaLista); else catBusca().then(l => { _megaLista = l; desenha(l); });
   $("quick").innerHTML = arv.filter(t => t.cat !== "Outros").map(t => `<button class="sl${catAtiva === t.cat ? " on" : ""}" type="button" data-cat="${esc(t.cat)}" data-sub="">${esc(t.cat)}</button>`).join("");
   ajustaQuick();
 }
