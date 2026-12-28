@@ -485,9 +485,15 @@ def main():
         f"{len(produtos)} produtos com o preço em cada loja (Shopee, AliExpress, Amazon, Mercado Livre, KaBuM e Terabyte) e o histórico de preço.",
         f"{SITE}/p/", vitrine(produtos)[:120], cats))
 
-    busca = [{"s": p["slug"], "n": p["nome"], "i": p["imagem"], "c": p["categoria"],
-              "p": next((l["preco"] for l in p["lojas"] if l["preco"]), None),
-              "a": any(l["ativa"] for l in p["lojas"]), "l": [l["loja"] for l in p["lojas"]]} for p in produtos]
+    def resumo(p):
+        l = next((x for x in p["lojas"] if x["preco"]), p["lojas"][0])
+        o = l["oferta"]
+        pa = num(o.get("preco_antigo"))
+        return {"s": p["slug"], "n": p["nome"], "i": p["imagem"], "c": p["categoria"], "p": l["preco"],
+                "pa": pa if pa and l["preco"] and pa > l["preco"] else None, "d": round(o.get("desconto") or 0),
+                "a": any(x["ativa"] for x in p["lojas"]), "l": [x["loja"] for x in p["lojas"]],
+                "t": p["atualizado"].strftime("%Y-%m-%dT%H:%M:%SZ"), "cp": l.get("cupom")}
+    busca = [resumo(p) for p in produtos]
     gravar(SAIDA / "busca.json", json.dumps(busca, ensure_ascii=False, separators=(",", ":")))
     gravar(SAIDA / "ids.json", json.dumps(ids_novos, ensure_ascii=False, separators=(",", ":"), sort_keys=True))
 

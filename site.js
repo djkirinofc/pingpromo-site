@@ -19,7 +19,7 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": 
 const semAcento = s => String(s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 const seguro = u => /^https?:\/\//i.test(u || "") ? u : "";
 const chave = o => String(o.id ?? o.link);
-const hrefOferta = o => "#oferta/" + encodeURIComponent(chave(o));
+const hrefOferta = o => o._prod ? "p/" + encodeURIComponent(o._prod) + "/" : "#oferta/" + encodeURIComponent(chave(o));
 function ha(d) { const m = Math.round((Date.now() - new Date(d).getTime()) / 60000); if (!d || isNaN(m)) return ""; if (m < 60) return `há ${Math.max(m, 1)} min`; if (m < 1440) return `há ${Math.floor(m / 60)} h`; return `há ${Math.floor(m / 1440)} d`; }
 const ehNova = o => o.criado_em && (Date.now() - new Date(o.criado_em).getTime()) < 2 * 3600e3;
 
@@ -116,6 +116,22 @@ function classificar(o) {
 let precoMin = null, precoMax = null, descMin = 0, soHoje = false, CFG = {}, MODO = null;
 let ofertas = [], q = "", lojaAtiva = "", catAtiva = "", subAtiva = "", ordem = "recentes", soCupom = false, soSalvos = false, cupomFiltro = "", pagina = 1, paginaC = 1, vista = "grade", lojaCup = "", rotaAtual = "ofertas", yLista = 0;
 let salvos = new Set(), alertas = [], avisados = new Set();
+// catálogo: a mesma tela de lista e filtros, com todos os produtos que já passaram pelo site (de todas as lojas)
+let fonte = "ofertas", CATALOGO = null, marcaAtiva = "", soAtiva = false, soVarias = false;
+const listaAtual = () => fonte === "catalogo" ? (CATALOGO || []) : ofertas;
+function marcaDe(nome) { const ns = semAcento(nome); return MARCAS_PROD.find(m => new RegExp("(^|[^a-z0-9])" + semAcento(m).replace(/[-]/g, "[- ]?") + "([^a-z0-9]|$)").test(ns)) || ""; }
+function carregarCatalogo() {
+  if (CATALOGO) return Promise.resolve(CATALOGO);
+  return catBusca().then(l => {
+    CATALOGO = l.map(p => {
+      const o = { id: "p:" + p.s, _prod: p.s, nome: p.n, imagem: p.i, categoria: p.c, preco: p.p, preco_antigo: p.pa, desconto: p.d || 0,
+        loja: p.l[0], _lojas: p.l, _ativa: p.a, cupom: p.cp || null, criado_em: p.t, link: location.origin + "/p/" + p.s + "/", _rep: true, _lojaRep: true };
+      o.loja = CANON[semAcento(o.loja)] || o.loja; o._lojas = o._lojas.map(l => CANON[semAcento(l)] || l);
+      classificar(o); o._marca = marcaDe(o.nome); return o;
+    });
+    return CATALOGO;
+  });
+}
 const ler_ls = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || d); } catch (_) { return JSON.parse(d); } };
 const gravar_ls = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} };
 salvos = new Set(ler_ls("pp_salvos", "[]")); alertas = ler_ls("pp_alertas", "[]"); avisados = new Set(ler_ls("pp_avisados", "[]"));
@@ -246,9 +262,9 @@ function cupons() {
   ofertas.forEach(o => { if (!o.cupom) return; const k = o.loja + "|" + o.cupom; if (!m.has(k)) m.set(k, { loja: o.loja, codigo: o.cupom, itens: [] }); m.get(k).itens.push(o); });
   return [...m.values()].map(c => ({ ...c, max: Math.max(...c.itens.map(i => i.desconto || 0)) })).sort((a, b) => b.itens.length - a.itens.length || b.max - a.max);
 }
-function arvore() {
+function arvore(lista = ofertas) {
   return TAXO.map(t => {
-    const itens = ofertas.filter(o => o._cat === t.cat), subs = {};
+    const itens = lista.filter(o => o._cat === t.cat), subs = {};
     itens.forEach(o => { if (o._sub) subs[o._sub] = (subs[o._sub] || 0) + 1; });
     return { cat: t.cat, total: itens.length, subs: t.subs.filter(s => subs[s]).map(s => [s, subs[s]]) };
   }).filter(t => t.total);
@@ -265,22 +281,23 @@ function montarLojasMenu() {
 }
 let megaCat = "";
 const slugCat = c => semAcento(c).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-let _megaLista = null;
 function montarMega() {
-  // Departamentos = o catálogo inteiro (todos os produtos que já passaram por aqui), separado por categoria
+  // Departamentos = o catálogo inteiro (todas as lojas), com as subcategorias; clicar leva pra lista com filtros
   const arv = arvore();
-  const desenha = lista => {
-    const cont = {}; lista.forEach(p => { cont[p.c] = (cont[p.c] || 0) + 1; });
-    const cats = Object.entries(cont).sort((a, b) => (a[0] === "Outros") - (b[0] === "Outros") || b[1] - a[1]);
-    if (!cats.length) return;
-    if (!megaCat || !cont[megaCat]) megaCat = cats[0][0];
-    $("mega-l").innerHTML = cats.map(([c, n]) => `<button type="button" data-mc="${esc(c)}" class="${c === megaCat ? "on" : ""}">${esc(c)}<small>${n}</small></button>`).join("")
-      + `<a class="mega-cat" href="p/">Ver o catálogo completo</a>`;
-    const prods = lista.filter(p => p.c === megaCat).sort((a, b) => (b.a - a.a) || (!!b.i - !!a.i)).slice(0, 6);
-    $("mega-r").innerHTML = `<h3>${esc(megaCat)}</h3><div class="mega-p">${prods.map(p => `<a href="p/${encodeURIComponent(p.s)}/"><span class="mf">${p.i ? `<img src="${esc(p.i)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ""}</span><span class="mt">${esc(p.n)}</span><b>${p.p ? reais(p.p) : "Ver preço"}</b></a>`).join("")}</div>
-      <a class="tudo" href="p/c/${slugCat(megaCat)}/">Ver os ${cont[megaCat]} produtos de ${esc(megaCat)}</a>`;
+  const desenha = () => {
+    const t = arvore(CATALOGO); if (!t.length) return;
+    if (!megaCat || !t.find(x => x.cat === megaCat)) megaCat = t[0].cat;
+    const h = (c, sb) => "#catalogo/" + encodeURIComponent(c) + (sb ? "/" + encodeURIComponent(sb) : "");
+    $("mega-l").innerHTML = t.map(x => `<a href="${h(x.cat)}" data-mc="${esc(x.cat)}" class="${x.cat === megaCat ? "on" : ""}">${esc(x.cat)}<small>${x.total}</small></a>`).join("")
+      + `<a class="mega-cat" href="#catalogo">Ver todos os produtos</a>`;
+    const x = t.find(y => y.cat === megaCat);
+    const prods = CATALOGO.filter(o => o._cat === megaCat).sort((a, b) => (b._ativa - a._ativa) || (!!b.imagem - !!a.imagem) || (b.desconto - a.desconto)).slice(0, 4);
+    $("mega-r").innerHTML = `<h3><a href="${h(x.cat)}">${esc(x.cat)}</a></h3>
+      ${x.subs.length ? `<div class="subs">${x.subs.map(([sb, n]) => `<a href="${h(x.cat, sb)}">${esc(sb)} <small>${n}</small></a>`).join("")}</div>` : ""}
+      <div class="mega-p">${prods.map(p => `<a href="${hrefOferta(p)}"><span class="mf">${p.imagem ? `<img src="${esc(p.imagem)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ""}</span><span class="mt">${esc(p.nome)}</span><b>${p.preco ? reais(p.preco) : "Ver preço"}</b></a>`).join("")}</div>
+      <a class="tudo" href="${h(x.cat)}">Ver os ${x.total} produtos de ${esc(x.cat)}</a>`;
   };
-  if (_megaLista) desenha(_megaLista); else catBusca().then(l => { _megaLista = l; desenha(l); });
+  if (CATALOGO) desenha(); else carregarCatalogo().then(desenha);
   $("quick").innerHTML = arv.filter(t => t.cat !== "Outros").map(t => `<button class="sl${catAtiva === t.cat ? " on" : ""}" type="button" data-cat="${esc(t.cat)}" data-sub="">${esc(t.cat)}</button>`).join("");
   ajustaQuick();
 }
@@ -295,7 +312,7 @@ function abrirMega(abrir) {
 function montarGaveta() {
   const arv = arvore();
   $("gaveta-miolo").innerHTML = `<a class="logo" href="#ofertas" data-home><img src="logo.png?v=2" alt=""><span style="display:inline">PingPromo<em class="br">BR</em></span></a>
-    <h3>Navegar</h3><a class="lk" href="#ofertas" data-home>Ofertas</a><a class="lk" href="#cupons" data-fecha>Cupons</a><a class="lk" href="p/">Catálogo</a><button class="lk" type="button" data-abrir-salvos>Salvos</button><button class="lk" type="button" data-abrir-alertas>Meus alertas</button>
+    <h3>Navegar</h3><a class="lk" href="#ofertas" data-home>Ofertas</a><a class="lk" href="#cupons" data-fecha>Cupons</a><a class="lk" href="#catalogo" data-fecha>Catálogo (todos os produtos)</a><button class="lk" type="button" data-abrir-salvos>Salvos</button><button class="lk" type="button" data-abrir-alertas>Meus alertas</button>
     <h3>Lojas</h3>${lojasLista().map(([l]) => `<button class="lk" type="button" data-loja="${esc(l)}">${bol(l)}${esc(l)}</button>`).join("")}
     <h3>Departamentos</h3>${arv.map(t => `<details><summary>${esc(t.cat)} <span style="color:var(--suave)">${t.total}</span></summary><button class="lk" type="button" data-cat="${esc(t.cat)}" data-sub="">Ver tudo</button>${t.subs.map(([s, n]) => `<button class="lk" type="button" data-cat="${esc(t.cat)}" data-sub="${esc(s)}">${esc(s)} (${n})</button>`).join("")}</details>`).join("")}
     <h3>Comunidades</h3><a class="lk" href="${LINKS.wa}" target="_blank" rel="noopener">WhatsApp</a><a class="lk" href="${LINKS.tg}" target="_blank" rel="noopener">Telegram</a><a class="lk" href="${LINKS.dc}" target="_blank" rel="noopener">Discord</a>`;
@@ -362,18 +379,19 @@ function card(o, i) {
     <div class="foto${seguro(o.imagem) ? "" : " quebrada"}${ehAmazon(o) ? " amz" : ""}">${foto(o)}<a class="abre" href="${hrefOferta(o)}" aria-label="Abrir oferta: ${esc(o.nome)}"></a>${o.desconto > 0 ? `<span class="desc">-${Math.round(o.desconto)}%</span>` : ""}<span class="loja">${esc(o.loja)}</span>${!lojaAtiva && o._grupo && o._grupo.length > 1 ? `<a class="mais-lojas" href="${hrefOferta(o)}">+${o._grupo.length - 1} ${o._grupo.length === 2 ? "loja" : "lojas"} · comparar</a>` : ""}
       <button class="coracao${s ? " on" : ""}" type="button" data-salvar="${esc(k)}" aria-pressed="${s}" aria-label="${s ? "Remover dos salvos" : "Salvar oferta"}">${coracaoSvg}</button></div>
     <div class="corpo">
-      <div class="meta"><span class="ponto"></span>${ehNova(o) ? "Nova · " : ""}${ha(o.criado_em)}</div>
+      <div class="meta"><span class="ponto"${o._prod && !o._ativa ? ' style="background:var(--suave)"' : ""}></span>${o._prod ? `${o._ativa ? "Em oferta" : "Último preço " + ha(o.criado_em)} · ${o._lojas.length} ${o._lojas.length > 1 ? "lojas" : "loja"}` : (ehNova(o) ? "Nova · " : "") + ha(o.criado_em)}</div>
       <h2><a href="${hrefOferta(o)}">${esc(o.nome)}</a></h2>
       <div class="preco">${tem ? `<s>${reais(o.preco_antigo)}</s>` : ""}${!lojaAtiva && o._grupo && o._grupo.length > 1 && o.preco != null ? `<small class="apartir">a partir de</small>` : ""}<b class="${o.preco == null && ehAmazon(o) ? "amz-p" : ""}">${precoDe(o)}</b>${tem ? `<span class="econ">-${reais(o.preco_antigo - o.preco)}</span>` : ""}</div>
       ${o.parcelamento ? `<div class="parc">${esc(o.parcelamento)}</div>` : ""}
       ${o.cupom ? `<button class="cupom" type="button" data-cupom="${esc(o.cupom)}"><span>Cupom <code>${esc(o.cupom)}</code></span><small>copiar</small></button>` : ""}
-      <div class="acoes"><a class="cta" href="${esc(seguro(o.link))}" target="_blank" rel="noopener noreferrer">Ver promoção</a>
+      <div class="acoes">${o._prod ? `<a class="cta" href="${hrefOferta(o)}">${o._lojas.length > 1 ? "Comparar preços" : "Ver preço"}</a>` : `<a class="cta" href="${esc(seguro(o.link))}" target="_blank" rel="noopener noreferrer">Ver promoção</a>`}
         <a class="zap-b" href="https://wa.me/?text=${textoZap(o)}" target="_blank" rel="noopener" aria-label="Compartilhar no WhatsApp">${zapSvg}</a></div>
     </div></article>`;
 }
 function filtrar() {
   const nq = semAcento(q.trim());
-  const l = ofertas.filter(o => (lojaAtiva ? o._lojaRep : o._rep)).filter(o => (!nq || semAcento(o.nome + " " + o.loja + " " + o._cat + " " + o._sub).includes(nq)) && (!catAtiva || o._cat === catAtiva) && (!subAtiva || o._sub === subAtiva) && (!lojaAtiva || o.loja === lojaAtiva) && (!soCupom || o.cupom) && (!cupomFiltro || o.cupom === cupomFiltro) && (!soSalvos || salvos.has(chave(o))) && (precoMin == null || (o.preco != null && o.preco >= precoMin)) && (precoMax == null || (o.preco != null && o.preco <= precoMax)) && (!descMin || (o.desconto || 0) >= descMin) && (!soHoje || ehHoje(o.criado_em)));
+  const ps = nq.split(/\s+/).filter(Boolean);
+  const l = listaAtual().filter(o => (lojaAtiva ? o._lojaRep : o._rep)).filter(o => (!ps.length || (t => ps.every(w => t.includes(w)))(semAcento(o.nome + " " + o.loja + " " + o._cat + " " + o._sub))) && (!catAtiva || o._cat === catAtiva) && (!subAtiva || o._sub === subAtiva) && (!lojaAtiva || (o._lojas ? o._lojas.includes(lojaAtiva) : o.loja === lojaAtiva)) && (!marcaAtiva || (o._marca ?? (o._marca = marcaDe(o.nome))) === marcaAtiva) && (!soAtiva || o._ativa) && (!soVarias || (o._lojas || []).length > 1) && (!soCupom || o.cupom) && (!cupomFiltro || o.cupom === cupomFiltro) && (!soSalvos || salvos.has(chave(o))) && (precoMin == null || (o.preco != null && o.preco >= precoMin)) && (precoMax == null || (o.preco != null && o.preco <= precoMax)) && (!descMin || (o.desconto || 0) >= descMin) && (!soHoje || ehHoje(o.criado_em)));
   const por = { recentes: (a, b) => new Date(b.criado_em) - new Date(a.criado_em), desconto: (a, b) => (b.desconto || 0) - (a.desconto || 0), menor: (a, b) => a.preco - b.preco, maior: (a, b) => b.preco - a.preco }[ordem];
   return l.sort(por);
 }
@@ -394,14 +412,14 @@ const catIds = () => _catIds ||= fetch("p/ids.json").then(r => r.ok ? r.json() :
 function mostraCatalogo() {
   const box = $("no-catalogo"), termo = q.trim(), nq = semAcento(termo);
   if (!box) return;
-  if (nq.length < 3 || rotaAtual !== "ofertas") { box.hidden = true; return; }
+  if (nq.length < 3 || rotaAtual !== "ofertas" || fonte === "catalogo") { box.hidden = true; return; }
   catBusca().then(l => {
     if (q.trim() !== termo) return;
     const ps = nq.split(/\s+/).filter(Boolean);
     const achados = l.filter(p => { const t = semAcento(p.n + " " + p.c + " " + p.l.join(" ")); return ps.every(w => t.includes(w)); })
       .sort((a, b) => (b.a - a.a) || (!!b.i - !!a.i));
     if (!achados.length) { box.hidden = true; return; }
-    box.innerHTML = `<div class="nocat-h"><h2>No catálogo: ${achados.length} produto${achados.length > 1 ? "s" : ""}</h2><a href="p/">Ver o catálogo</a></div>
+    box.innerHTML = `<div class="nocat-h"><h2>No catálogo: ${achados.length} produto${achados.length > 1 ? "s" : ""}</h2><a href="#catalogo">Ver no catálogo</a></div>
       <div class="nocat-g">${achados.slice(0, 12).map(p => `<a class="nocat-c" href="p/${encodeURIComponent(p.s)}/"><span class="nocat-f">${p.i ? `<img src="${esc(p.i)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ""}</span><span class="nocat-t">${esc(p.n)}</span><span class="nocat-p"><b>${p.p ? reais(p.p) : "Ver preço"}</b><small>${p.l.length} loja${p.l.length > 1 ? "s" : ""}${p.a ? " · em oferta" : ""}</small></span></a>`).join("")}</div>`;
     box.hidden = false;
   });
@@ -412,13 +430,17 @@ function renderOfertas() {
   $("grade").className = "grade" + (vista === "lista" ? " lista" : "");
   $("grade").innerHTML = lista.slice((pagina - 1) * tam, pagina * tam).map(card).join("");
   $("vazio").hidden = lista.length > 0;
-  $("contagem").innerHTML = `<span class="vivo"></span>${lista.length === 1 ? "1 oferta" : lista.length + " ofertas"}`;
+  $("contagem").innerHTML = fonte === "catalogo" ? `<span class="vivo"></span>Catálogo: ${lista.length === 1 ? "1 produto" : lista.length + " produtos"} de todas as lojas <a class="volta-of" href="#ofertas">ver só as ofertas de hoje</a>`
+    : `<span class="vivo"></span>${lista.length === 1 ? "1 oferta" : lista.length + " ofertas"}${q.trim() || catAtiva ? ` <a class="volta-of" href="#catalogo">procurar em todos os produtos (catálogo)</a>` : ""}`;
   paginacao(lista.length, pagina, tam, "pag-o", "pag-info-o");
   mostraCatalogo();
   const at = [];
   if (catAtiva) at.push(`<button type="button" data-tira="cat">${esc(catAtiva)} ×</button>`);
   if (subAtiva) at.push(`<button type="button" data-tira="sub">${esc(subAtiva)} ×</button>`);
   if (lojaAtiva) at.push(`<button type="button" data-tira="loja">Loja: ${esc(lojaAtiva)} ×</button>`);
+  if (marcaAtiva) at.push(`<button type="button" data-tira="marca">Marca: ${esc(marcaAtiva)} ×</button>`);
+  if (soAtiva) at.push(`<button type="button" data-tira="ativa">Em oferta agora ×</button>`);
+  if (soVarias) at.push(`<button type="button" data-tira="varias">2 ou mais lojas ×</button>`);
   if (cupomFiltro) at.push(`<button type="button" data-tira="cupom">Cupom: ${esc(cupomFiltro)} ×</button>`);
   if (q.trim()) at.push(`<button type="button" data-tira="busca">Busca: ${esc(q.trim())} ×</button>`);
   if (precoMin != null || precoMax != null) at.push(`<button type="button" data-tira="preco">Preço: ${precoMin != null ? reais(precoMin) : "R$ 0"} a ${precoMax != null ? reais(precoMax) : "∞"} ×</button>`);
@@ -435,11 +457,13 @@ function renderOfertas() {
   $$("#quick .sl").forEach(b => b.classList.toggle("on", b.dataset.cat === catAtiva));
   renderFiltros();
 }
-function buscando() { return rotaAtual === "ofertas" && !!(q.trim() || lojaAtiva || catAtiva || cupomFiltro || precoMin != null || precoMax != null || descMin || soHoje || soCupom); }
+function buscando() { return rotaAtual === "ofertas" && (fonte === "catalogo" || !!(q.trim() || lojaAtiva || catAtiva || cupomFiltro || precoMin != null || precoMax != null || descMin || soHoje || soCupom || marcaAtiva)); }
 function renderFiltros() {
   const ativo = buscando(); document.body.classList.toggle("buscando", ativo); if (!ativo) { $("filtros").classList.remove("aberto"); return; }
-  const nq = semAcento(q.trim()), base = ofertas.filter(o => o._lojaRep).filter(o => !nq || semAcento(o.nome + " " + o.loja + " " + o._cat + " " + o._sub).includes(nq));
-  const conta = k => { const c = {}; base.forEach(o => { if (o[k]) c[o[k]] = (c[o[k]] || 0) + 1; }); return Object.entries(c).sort((a, b) => b[1] - a[1]); };
+  const nq = semAcento(q.trim()), ps = nq.split(/\s+/).filter(Boolean), cat = fonte === "catalogo";
+  const base = listaAtual().filter(o => o._lojaRep).filter(o => !ps.length || ps.every(w => semAcento(o.nome + " " + o.loja + " " + o._cat + " " + o._sub).includes(w)));
+  const conta = (k, l = base) => { const c = {}; l.forEach(o => { const v = k === "loja" && o._lojas ? o._lojas : k === "_marca" ? [o._marca ?? (o._marca = marcaDe(o.nome))] : [o[k]]; v.forEach(x => { if (x) c[x] = (c[x] || 0) + 1; }); }); return Object.entries(c).sort((a, b) => b[1] - a[1]); };
+  const daCat = base.filter(o => !catAtiva || o._cat === catAtiva), marcas = conta("_marca", daCat.filter(o => !subAtiva || o._sub === subAtiva));
   const op = (attrs, on, rot, n) => `<button class="op" type="button" ${attrs} aria-pressed="${on}">${rot}${n != null ? `<small>${n}</small>` : ""}</button>`;
   const rapP = [[null, 100], [null, 300], [null, 1000], [1000, null]];
   $("filtros").innerHTML = `<div class="topo-f"><b>Filtros</b><button class="icone" type="button" data-fecha-filtros aria-label="Fechar filtros">×</button></div>
@@ -449,7 +473,9 @@ function renderFiltros() {
       <div class="rap">${rapP.map(([a, b]) => `<button type="button" data-fp="${a ?? ""}|${b ?? ""}" aria-pressed="${precoMin === a && precoMax === b}">${a == null ? "Até R$ " + b.toLocaleString("pt-BR") : "Acima de R$ " + a.toLocaleString("pt-BR")}</button>`).join("")}</div></details>
     <details open><summary>Desconto</summary><div class="rap">${[0, 10, 30, 50, 70].map(d => `<button type="button" data-fd="${d}" aria-pressed="${descMin === d}">${d ? d + "% ou mais" : "Qualquer"}</button>`).join("")}</div></details>
     <details open><summary>Categorias</summary>${conta("_cat").map(([c, n]) => op(`data-cat="${esc(c)}" data-sub="" data-f="1"`, catAtiva === c, esc(c), n)).join("")}</details>
-    <details open><summary>Mais filtros</summary>${op('data-fx="cupom"', soCupom, "Com cupom")}${op('data-fx="hoje"', soHoje, "Só ofertas de hoje")}</details>
+    ${catAtiva ? `<details open><summary>${esc(catAtiva)}: tipo</summary>${conta("_sub", daCat).map(([c, n]) => op(`data-fsub="${esc(c)}"`, subAtiva === c, esc(c), n)).join("") || '<p class="meta">Sem divisões.</p>'}</details>` : ""}
+    ${marcas.length ? `<details open><summary>Marca</summary><div class="f-marcas">${marcas.slice(0, 14).map(([c, n]) => op(`data-fmarca="${esc(c)}"`, marcaAtiva === c, esc(c), n)).join("")}</div></details>` : ""}
+    <details open><summary>Mais filtros</summary>${cat ? op('data-fx="ativa"', soAtiva, "Em oferta agora") + op('data-fx="varias"', soVarias, "Em 2 ou mais lojas") : ""}${op('data-fx="cupom"', soCupom, "Com cupom")}${cat ? "" : op('data-fx="hoje"', soHoje, "Só ofertas de hoje")}</details>
     <button class="limpa" type="button" data-limpar>Limpar filtros</button>`;
 }
 function renderMarcas() {
@@ -731,6 +757,13 @@ function rota() {
   const h = location.hash || "#ofertas", anterior = rotaAtual; let id = null, r = "ofertas";
   if (PRODUTO) { r = "oferta"; id = idProduto(); } else if (fixa) r = "fixa";
   else if (h.startsWith("#cupons")) r = "cupons"; else if (h.startsWith("#oferta/")) { r = "oferta"; id = decodeURIComponent(h.slice(8)); }
+  const ia = h.startsWith("#catalogo"), eraCat = fonte === "catalogo";
+  fonte = ia ? "catalogo" : "ofertas";
+  if (ia) {
+    const [, c, sb] = h.split("/").map(x => decodeURIComponent(x || ""));
+    if (c !== undefined || !eraCat) { catAtiva = c || ""; subAtiva = sb || ""; pagina = 1; }
+    if (!CATALOGO) { carregarCatalogo().then(() => { if (fonte === "catalogo") render(); }); }
+  } else if (eraCat) { catAtiva = subAtiva = marcaAtiva = ""; soAtiva = soVarias = false; pagina = 1; }
   if (anterior === "ofertas" && r !== "ofertas") yLista = scrollY;
   rotaAtual = r; fecharMenus(); gaveta(false); if (r !== "ofertas") document.body.classList.remove("buscando");
   $("v-ofertas").hidden = r !== "ofertas"; $("v-cupons").hidden = r !== "cupons"; $("v-oferta").hidden = r !== "oferta" && r !== "fixa";
@@ -741,8 +774,10 @@ function rota() {
   medirTopo();
 }
 addEventListener("hashchange", rota);
+// clicar de novo no mesmo departamento (mesmo endereço) também aplica o filtro
+document.addEventListener("click", e => { const a = e.target.closest('a[href^="#catalogo"]'); if (a && a.getAttribute("href") === location.hash) { e.preventDefault(); fecharMenus(); rota(); } });
 function irLista() { setTimeout(() => $("lista").scrollIntoView({ behavior: reduz ? "auto" : "smooth" }), 40); }
-function paraOfertas(rolar) { if (rotaAtual !== "ofertas") { yLista = 0; location.hash = "#ofertas"; } else render(); if (rolar) irLista(); }
+function paraOfertas(rolar) { if (rotaAtual !== "ofertas") { yLista = 0; location.hash = fonte === "catalogo" ? "#catalogo" : "#ofertas"; } else render(); if (rolar) irLista(); }
 function home() {
   q = ""; $("busca").value = ""; $("busca").parentNode.classList.remove("tem");
   catAtiva = subAtiva = lojaAtiva = cupomFiltro = ""; soCupom = soSalvos = soHoje = false; precoMin = precoMax = null; descMin = 0; ordem = "recentes"; pagina = 1; yLista = 0;
@@ -864,7 +899,7 @@ document.addEventListener("click", e => {
   if (t.closest("[data-fecha-al]")) abrirAlertas(false);
   if (t.closest("[data-abrir-salvos]")) { gaveta(false); $("btn-salvos").click(); return; }
   if (t.closest("[data-abrir-alertas]")) { gaveta(false); abrirAlertas(true); return; }
-  if ((el = t.closest("[data-limpar]"))) { q = ""; $("busca").value = ""; $("busca").parentNode.classList.remove("tem"); catAtiva = subAtiva = lojaAtiva = cupomFiltro = ""; soCupom = soSalvos = soHoje = false; precoMin = precoMax = null; descMin = 0; pagina = 1; render(); return; }
+  if ((el = t.closest("[data-limpar]"))) { q = ""; $("busca").value = ""; $("busca").parentNode.classList.remove("tem"); catAtiva = subAtiva = lojaAtiva = cupomFiltro = marcaAtiva = ""; soCupom = soSalvos = soHoje = soAtiva = soVarias = false; precoMin = precoMax = null; descMin = 0; pagina = 1; render(); return; }
   if ((el = t.closest("[data-top]"))) { ordem = el.dataset.top; pagina = 1; catAtiva = subAtiva = ""; paraOfertas(true); return; }
   if ((el = t.closest("[data-slide]"))) { irSlide(+el.dataset.slide); return; }
   if ((el = t.closest("[data-cupom]"))) { copiarTexto(el.dataset.cupom, `Cupom ${el.dataset.cupom} copiado`, el); return; }
@@ -884,7 +919,7 @@ document.addEventListener("click", e => {
   if ((el = t.closest("[data-ordem]"))) { ordem = el.dataset.ordem; pagina = 1; render(); return; }
   if ((el = t.closest("[data-vista]"))) { vista = el.dataset.vista; render(); return; }
   if ((el = t.closest("[data-lc]"))) { lojaCup = el.dataset.lc; paginaC = 1; renderCupons(); return; }
-  if ((el = t.closest("[data-tira]"))) { const w = el.dataset.tira; if (w === "loja") lojaAtiva = ""; if (w === "cupom") cupomFiltro = ""; if (w === "cat") { catAtiva = ""; subAtiva = ""; } if (w === "sub") subAtiva = ""; if (w === "preco") precoMin = precoMax = null; if (w === "desc") descMin = 0; if (w === "hoje") soHoje = false; if (w === "busca") { q = ""; $("busca").value = ""; $("busca").parentNode.classList.remove("tem"); } pagina = 1; render(); return; }
+  if ((el = t.closest("[data-tira]"))) { const w = el.dataset.tira; if (w === "loja") lojaAtiva = ""; if (w === "cupom") cupomFiltro = ""; if (w === "cat") { catAtiva = ""; subAtiva = ""; } if (w === "sub") subAtiva = ""; if (w === "preco") precoMin = precoMax = null; if (w === "desc") descMin = 0; if (w === "hoje") soHoje = false; if (w === "marca") marcaAtiva = ""; if (w === "ativa") soAtiva = false; if (w === "varias") soVarias = false; if (w === "busca") { q = ""; $("busca").value = ""; $("busca").parentNode.classList.remove("tem"); } pagina = 1; render(); return; }
   if ((el = t.closest("[data-p]")) && !el.disabled) {
     const p = +el.dataset.p;
     if (el.closest("#pag-c")) { paginaC = p; renderCupons(); $("v-cupons").scrollIntoView({ behavior: reduz ? "auto" : "smooth" }); }
@@ -893,7 +928,9 @@ document.addEventListener("click", e => {
   }
   if ((el = t.closest("[data-fp]"))) { const [a, b] = el.dataset.fp.split("|"); const na = a === "" ? null : +a, nb = b === "" ? null : +b; if (precoMin === na && precoMax === nb) precoMin = precoMax = null; else { precoMin = na; precoMax = nb; } pagina = 1; render(); return; }
   if ((el = t.closest("[data-fd]"))) { descMin = +el.dataset.fd; pagina = 1; render(); return; }
-  if ((el = t.closest("[data-fx]"))) { if (el.dataset.fx === "cupom") soCupom = !soCupom; else soHoje = !soHoje; pagina = 1; render(); return; }
+  if ((el = t.closest("[data-fx]"))) { const f = el.dataset.fx; if (f === "cupom") soCupom = !soCupom; else if (f === "ativa") soAtiva = !soAtiva; else if (f === "varias") soVarias = !soVarias; else soHoje = !soHoje; pagina = 1; render(); return; }
+  if ((el = t.closest("[data-fsub]"))) { subAtiva = subAtiva === el.dataset.fsub ? "" : el.dataset.fsub; pagina = 1; render(); return; }
+  if ((el = t.closest("[data-fmarca]"))) { marcaAtiva = marcaAtiva === el.dataset.fmarca ? "" : el.dataset.fmarca; pagina = 1; render(); return; }
   if (t.closest("#btn-filtros")) { $("filtros").classList.add("aberto"); return; }
   if (t.closest("[data-fecha-filtros]")) { $("filtros").classList.remove("aberto"); return; }
   if (t.closest("#so-cupom")) { soCupom = !soCupom; pagina = 1; render(); return; }
