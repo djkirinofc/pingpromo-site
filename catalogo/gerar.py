@@ -261,7 +261,7 @@ def montar(ofertas, historico):
         for loja, o in por_loja.items():
             lojas.append({"loja": loja, "preco": o["preco"], "ativa": bool(ativa(o)), "quando": o["_data"],
                           "link": f"{SITE}/o/{o['slug']}" if o.get("slug") else o.get("link"),
-                          "cupom": o.get("cupom"), "parcelamento": o.get("parcelamento"), "id": o["id"]})
+                          "cupom": o.get("cupom"), "parcelamento": o.get("parcelamento"), "id": o["id"], "oferta": o})
         lojas.sort(key=lambda x: (not x["ativa"], x["preco"] is None, x["preco"] or 0))
         pontos = defaultdict(list)  # por loja
         for o in g:
@@ -284,26 +284,40 @@ def montar(ofertas, historico):
 
 
 # ---------------- HTML ----------------
-CABECA = """<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{titulo}</title><meta name="description" content="{desc}">
-<link rel="canonical" href="{url}"><meta name="robots" content="{robots}">
-<meta property="og:type" content="{og_tipo}"><meta property="og:title" content="{titulo}"><meta property="og:description" content="{desc}">
-<meta property="og:url" content="{url}"><meta property="og:image" content="{imagem}"><meta property="og:site_name" content="PingPromoBR">
-<meta name="theme-color" content="#0e1014"><link rel="icon" href="/favicon.png?v=2">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/p/p.css?v=1">{extra}</head><body>
-<header class="topo"><a class="logo" href="/"><img src="/logo.png" alt="" width="34" height="34">PingPromo<em>BR</em></a>
-<nav><a href="/">Ofertas</a><a href="/p/">Catálogo</a></nav></header><main class="cx">"""
-RODAPE = """</main><footer class="rod"><p>O PingPromoBR mostra ofertas de lojas parceiras e pode receber comissão pelas compras feitas pelos links,
-sem custo para você. Preços e estoque podem mudar a qualquer momento: confira na loja antes de comprar.</p>
-<p><a href="/">Ofertas de hoje</a> · <a href="/p/">Catálogo de produtos</a></p></footer></body></html>"""
+# As paginas do catalogo usam o MESMO site (index.html, site.css e site.js): mesmo cabecalho, mesma tela de oferta.
+# O conteudo ja vai escrito no HTML (o Google le) e o site.js monta a tela completa por cima.
+MODELO = None
 
 
-def pagina(titulo, desc, url, corpo, imagem=None, robots="index,follow", og_tipo="website", extra=""):
-    return CABECA.format(titulo=esc(titulo), desc=esc(desc), url=esc(url), robots=robots, og_tipo=og_tipo,
-                         imagem=esc(imagem or f"{SITE}/og-image.png"), extra=extra) + corpo + RODAPE
+def modelo():
+    global MODELO
+    if MODELO is None:
+        MODELO = (RAIZ / "index.html").read_text(encoding="utf-8")
+    return MODELO
+
+
+def trocar_meta(h, atributo, nome, valor):
+    padrao = re.compile(r'(<meta\s+' + atributo + r'="' + re.escape(nome) + r'"\s+content=")[^"]*(")')
+    return padrao.sub(lambda m: m.group(1) + esc(valor) + m.group(2), h, count=1)
+
+
+def pagina(titulo, desc, url, corpo, imagem=None, og_tipo="website", extra="", dados=None, robots="index,follow"):
+    h = modelo()
+    h = h.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n<base href="/">', 1)
+    h = re.sub(r"<title>.*?</title>", lambda m: f"<title>{esc(titulo)}</title>", h, count=1, flags=re.S)
+    h = trocar_meta(h, "name", "description", desc)
+    h = re.sub(r'<link rel="canonical" href="[^"]*">', lambda m: f'<link rel="canonical" href="{esc(url)}">', h, count=1)
+    for atr, nome, valor in (("property", "og:type", og_tipo), ("property", "og:title", titulo), ("property", "og:description", desc),
+                             ("property", "og:url", url), ("property", "og:image", imagem or f"{SITE}/og-image.png?v=2"),
+                             ("name", "twitter:title", titulo), ("name", "twitter:description", desc),
+                             ("name", "twitter:image", imagem or f"{SITE}/og-image.png?v=2")):
+        h = trocar_meta(h, atr, nome, valor)
+    h = h.replace("</head>", f'<meta name="robots" content="{robots}">{extra}\n</head>', 1)
+    h = h.replace('<section id="v-ofertas">', '<section id="v-ofertas" hidden>', 1)
+    h = h.replace('<section id="v-oferta" hidden></section>', f'<section id="v-oferta">{corpo}</section>', 1)
+    js = "window.PAGINA_FIXA=true;" if dados is None else "window.PRODUTO=" + json.dumps(dados, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/") + ";"
+    h = h.replace('<script src="site.js', f"<script>{js}</script>\n<script src=\"site.js", 1)
+    return h
 
 
 def grafico(pontos):
@@ -353,27 +367,21 @@ def grafico(pontos):
     return f'<div class="graf">{"".join(partes)}</div><div class="leg">{"".join(legenda)}</div>'
 
 
+def cupom_html(l):
+    return f"<small>Cupom <code>{esc(l['cupom'])}</code></small>" if l.get("cupom") else ""
+
+
 def html_produto(p, parecidos):
     url = f"{SITE}/p/{p['slug']}/"
     ativas = [l for l in p["lojas"] if l["ativa"] and l["preco"]]
-    melhor = ativas[0] if ativas else next((l for l in p["lojas"] if l["preco"]), None)
-    linhas = []
-    for l in p["lojas"]:
-        arq = arq_loja(l["loja"])
-        estado = (f'<span class="ok">Oferta ativa · {quando(l["quando"])}</span>' if l["ativa"]
-                  else f'<span class="velha">Último preço visto {quando(l["quando"])}</span>')
-        extra = "".join([f'<small>{esc(l["parcelamento"])}</small>' if l.get("parcelamento") else "",
-                         f'<small>Cupom <code>{esc(l["cupom"])}</code></small>' if l.get("cupom") else ""])
-        linhas.append(f'''<li class="lj{"" if l["ativa"] else " off"}"><img src="/lojas/icone-{arq}.png" alt="" width="36" height="36" loading="lazy">
-<div class="lj-n"><b>{esc(l["loja"])}</b>{estado}</div><div class="lj-p"><b>{reais(l["preco"]) if l["preco"] else "Ver preço"}</b>{extra}</div>
-<a class="ir" href="{esc(l["link"])}" rel="nofollow sponsored noopener" target="_blank">Ir à loja</a></li>''')
-    resumo = (f'Menor preço agora: <b>{reais(melhor["preco"])}</b> na {esc(melhor["loja"])}' if ativas and melhor
-              else f'Último preço visto: <b>{reais(melhor["preco"])}</b> na {esc(melhor["loja"])}' if melhor else "")
-    hist_txt = (f'<p class="nota-h">Menor preço que já registramos: <b>{reais(p["menor_hist"])}</b>.</p>'
-                if p["menor_hist"] else "")
+    melhor = ativas[0] if ativas else next((l for l in p["lojas"] if l["preco"]), p["lojas"][0])
+    linhas = "".join(
+        f'<li class="lj{"" if l["ativa"] else " off"}"><img src="lojas/icone-{arq_loja(l["loja"])}.png" alt="" width="36" height="36" loading="lazy">'
+        f'<div class="lj-n"><b>{esc(l["loja"])}</b><span>{"Oferta ativa" if l["ativa"] else "Último preço visto " + quando(l["quando"])}</span></div>'
+        f'<div class="lj-p"><b>{reais(l["preco"]) if l["preco"] else "Ver preço"}</b>{cupom_html(l)}</div>'
+        f'<a class="ir" href="{esc(l["link"])}" rel="nofollow sponsored noopener" target="_blank">Ir à loja</a></li>' for l in p["lojas"])
     cards = "".join(card(x) for x in parecidos)
-    ld = {"@context": "https://schema.org", "@type": "Product", "name": p["nome"], "url": url,
-          "category": p["categoria"]}
+    ld = {"@context": "https://schema.org", "@type": "Product", "name": p["nome"], "url": url, "category": p["categoria"]}
     if p["imagem"]:
         ld["image"] = p["imagem"]
     precos_ativos = [l["preco"] for l in ativas]
@@ -390,15 +398,22 @@ def html_produto(p, parecidos):
     n_lojas = len(p["lojas"])
     desc = (f"{p['nome']}: " + (f"a partir de {reais(melhor['preco'])} " if melhor and melhor["preco"] else "")
             + f"em {n_lojas} loja{'s' if n_lojas > 1 else ''}. Compare preços e veja o histórico de preço no PingPromoBR.")
-    corpo = f'''<nav class="mig"><a href="/p/">Catálogo</a> › <a href="/p/c/{slugificar(p["categoria"])}/">{esc(p["categoria"])}</a></nav>
-<article class="prod"><div class="foto">{f'<img src="{esc(p["imagem"])}" alt="{esc(p["nome"])}" referrerpolicy="no-referrer">' if p["imagem"] else '<span>sem foto</span>'}</div>
-<div class="info"><h1>{esc(p["nome"])}</h1><p class="res">{resumo}</p>
-<p class="sub">{n_lojas} loja{"s" if n_lojas > 1 else ""} · acompanhado desde {p["criado"].astimezone(timezone(timedelta(hours=-3))).strftime("%d/%m/%Y")}</p></div></article>
-<section><h2>Onde comprar</h2><ul class="lojas">{"".join(linhas)}</ul></section>
-<section><h2>Histórico de preço</h2>{grafico(p["pontos"]) or '<p class="nota-h">Ainda não temos preços suficientes para o gráfico.</p>'}{hist_txt}</section>
-{f'<section><h2>Mais em {esc(p["categoria"])}</h2><div class="grade">{cards}</div></section>' if cards else ""}'''
+    corpo = f'''<div class="fixa"><nav class="cam"><a href="p/">Catálogo</a><span class="s">/</span><a href="p/c/{slugificar(p["categoria"])}/">{esc(p["categoria"])}</a></nav>
+<h1 class="tt">{esc(p["nome"])}</h1>
+<p class="intro">{"Menor preço agora" if ativas else "Último preço visto"}: <b>{reais(melhor["preco"]) if melhor["preco"] else "—"}</b> na {esc(melhor["loja"])}{f". Menor preço que já registramos: {reais(p['menor_hist'])}" if p["menor_hist"] else ""}.</p>
+<ul class="lojas-fixa">{linhas}</ul>
+{f'<h2 class="tt2">Mais em {esc(p["categoria"])}</h2><div class="grade-cd">{cards}</div>' if cards else ""}</div>'''
+    dados = {"slug": p["slug"], "url": url, "nome": p["nome"],
+             "principal": melhor["id"],
+             "ofertas": [{"id": l["oferta"]["id"], "nome": l["oferta"]["nome"], "preco": l["oferta"]["preco"],
+                          "preco_antigo": num(l["oferta"].get("preco_antigo")), "desconto": l["oferta"].get("desconto") or 0,
+                          "imagem": l["oferta"].get("imagem") or p["imagem"], "loja": l["loja"], "link": l["oferta"].get("link"),
+                          "slug": l["oferta"].get("slug"), "cupom": l.get("cupom"), "parcelamento": l.get("parcelamento"),
+                          "categoria": l["oferta"].get("categoria"), "criado_em": l["quando"].isoformat(),
+                          "nota": l["oferta"].get("nota"), "vendas": l["oferta"].get("vendas"), "ativa": l["ativa"]}
+                         for l in p["lojas"]]}
     return pagina(f"{p['nome']} – menor preço e histórico | PingPromoBR", desc, url, corpo, p["imagem"],
-                  og_tipo="product", extra=extra)
+                  og_tipo="product", extra=extra, dados=dados)
 
 
 def card(p):
@@ -407,14 +422,15 @@ def card(p):
     foto = f'<img src="{esc(p["imagem"])}" alt="" loading="lazy" referrerpolicy="no-referrer">' if p["imagem"] else "<span>sem foto</span>"
     preco = f'<b>{reais(l["preco"])}</b>' if l else "<b>Ver preço</b>"
     selo = '<i class="on">Oferta ativa</i>' if ativas else ""
-    return (f'<a class="cd" href="/p/{p["slug"]}/"><div class="cd-f">{foto}{selo}</div><div class="cd-t">{esc(p["nome"])}</div>'
+    return (f'<a class="cd" href="p/{p["slug"]}/"><div class="cd-f">{foto}{selo}</div><div class="cd-t">{esc(p["nome"])}</div>'
             f'<div class="cd-p">{preco}<small>{len(p["lojas"])} loja{"s" if len(p["lojas"]) > 1 else ""}</small></div></a>')
 
 
 def html_lista(titulo, h1, intro, url, itens, cats):
-    chips = "".join(f'<a href="/p/c/{slugificar(c)}/">{esc(c)} <small>{n}</small></a>' for c, n in cats)
-    corpo = (f'<h1 class="tt">{esc(h1)}</h1><p class="intro">{intro}</p><nav class="cats">{chips}</nav>'
-             f'<div class="grade">{"".join(card(p) for p in itens)}</div>')
+    chips = "".join(f'<a href="p/c/{slugificar(c)}/">{esc(c)} <small>{n}</small></a>' for c, n in cats)
+    corpo = (f'<div class="fixa"><nav class="cam"><a href="/">Início</a><span class="s">/</span><a href="p/">Catálogo</a></nav>'
+             f'<h1 class="tt">{esc(h1)}</h1><p class="intro">{intro}</p><nav class="cats-fixa">{chips}</nav>'
+             f'<div class="grade-cd">{"".join(card(p) for p in itens)}</div></div>')
     return pagina(titulo, re.sub("<[^>]+>", "", intro), url, corpo)
 
 
