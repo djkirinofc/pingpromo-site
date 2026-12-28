@@ -1,8 +1,29 @@
-name: Catalogo
+name: Catalogo de produtos
 on:
+  schedule:
+    - cron: "17 * * * *"   # de hora em hora
   workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: catalogo
+  cancel-in-progress: false
 jobs:
   gerar:
     runs-on: ubuntu-latest
     steps:
-      - run: echo ok
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Gerar paginas
+        run: python catalogo/gerar.py
+      - name: Publicar
+        run: |
+          git config user.name "PingPromoBR catalogo"
+          git config user.email "actions@users.noreply.github.com"
+          git add p sitemap.xml
+          if git diff --cached --quiet; then echo "Nada mudou"; exit 0; fi
+          git commit -m "catalogo: paginas atualizadas"
+          for i in 1 2 3; do git pull --rebase -q && git push && exit 0; sleep 5; done
+          exit 1

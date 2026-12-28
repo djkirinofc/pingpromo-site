@@ -537,6 +537,14 @@ body.buscando #hero,body.buscando .numeros,body.buscando #sec-lojas,body.buscand
 .logo .br{font-style:normal;color:var(--lima);margin-left:1px}
 html[data-arco] #faixa-modo::after,html[data-arco] .barra-prog i{background:linear-gradient(90deg,#e40303,#ff8c00,#ffed00,#008026,#24408e,#732982,#e40303);background-size:200% 100%}
 html[data-arco] .hero{border-image:linear-gradient(90deg,#e40303,#ff8c00,#ffed00,#008026,#24408e,#732982) 1}
+.ver-prod{display:inline-block;margin-top:22px;color:var(--lima);font-weight:700;text-decoration:none;border:1px solid rgba(52,211,153,.35);border-radius:12px;padding:10px 16px}.ver-prod:hover{background:rgba(52,211,153,.08)}
+.nocat{margin-top:26px}.nocat-h{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:12px}.nocat-h h2{font-family:var(--titulo);font-size:1.25rem}.nocat-h a{color:var(--lima);font-weight:600}
+.nocat-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px}
+.nocat-c{display:flex;flex-direction:column;background:var(--cartao);border:1px solid var(--linha);border-radius:14px;overflow:hidden;text-decoration:none;color:inherit}.nocat-c:hover{border-color:var(--linha2)}
+.nocat-f{background:#fff;aspect-ratio:1;display:block}.nocat-f img{width:100%;height:100%;object-fit:contain;display:block}
+.nocat-t{margin:10px 12px 4px;font-size:.9rem;line-height:1.35;max-height:2.7em;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.nocat-p{padding:4px 12px 12px;margin-top:auto;display:flex;flex-direction:column}.nocat-p b{color:var(--lima);font-family:var(--titulo)}.nocat-p small{color:var(--suave);font-size:.8rem}
+@media (max-width:600px){.nocat-g{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}}
 </style>
 </head>
 <body>
@@ -560,6 +568,7 @@ html[data-arco] .hero{border-image:linear-gradient(90deg,#e40303,#ff8c00,#ffed00
     <nav class="nav" id="nav" aria-label="Principal">
       <a href="#ofertas" data-rota="ofertas" data-home>Ofertas</a>
       <a href="#cupons" data-rota="cupons">Cupons</a>
+      <a href="p/">Catálogo</a>
       <div class="drop" id="d-lojas"><button type="button" aria-expanded="false">Lojas <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m6 9 6 6 6-6"/></svg></button><div class="painel-drop" id="p-lojas"></div></div>
     </nav>
     <button class="icone" id="btn-alertas" aria-label="Meus alertas"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><b id="n-alertas" hidden>0</b></button>
@@ -646,6 +655,7 @@ html[data-arco] .hero{border-image:linear-gradient(90deg,#e40303,#ff8c00,#ffed00
         <p class="contagem" id="contagem" aria-live="polite"></p>
         <div id="grade" class="grade"></div>
         <div id="vazio" class="vazio" hidden><b>Nenhuma oferta com esses filtros</b>Tire um filtro ou <button class="l" type="button" data-limpar>limpe tudo</button>.</div>
+        <section id="no-catalogo" class="nocat" hidden></section>
         <div class="pag-info" id="pag-info-o"></div>
         <nav class="pag" id="pag-o" aria-label="Páginas de ofertas"></nav>
       </div>
@@ -692,7 +702,7 @@ html[data-arco] .hero{border-image:linear-gradient(90deg,#e40303,#ff8c00,#ffed00
 
 <footer><div class="wrap cols">
   <div><a class="logo" href="#ofertas" data-home><img src="logo.png?v=2" alt="" style="width:32px;height:32px"><span>PingPromo<em class="br">BR</em></span></a><p>Preços e disponibilidade podem mudar a qualquer momento. Como afiliados, podemos receber comissão pelas compras, sem custo extra para você.</p></div>
-  <div><a href="#ofertas" data-home>Ofertas</a> · <a href="#cupons">Cupons</a></div>
+  <div><a href="#ofertas" data-home>Ofertas</a> · <a href="#cupons">Cupons</a> · <a href="p/">Catálogo de produtos</a></div>
 </div></footer>
 
 <button id="subir" aria-label="Voltar ao topo"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="m6 15 6-6 6 6"/></svg></button>
@@ -967,7 +977,7 @@ function abrirMega(abrir) {
 function montarGaveta() {
   const arv = arvore();
   $("gaveta-miolo").innerHTML = `<a class="logo" href="#ofertas" data-home><img src="logo.png?v=2" alt=""><span style="display:inline">PingPromo<em class="br">BR</em></span></a>
-    <h3>Navegar</h3><a class="lk" href="#ofertas" data-home>Ofertas</a><a class="lk" href="#cupons" data-fecha>Cupons</a><button class="lk" type="button" data-abrir-salvos>Salvos</button><button class="lk" type="button" data-abrir-alertas>Meus alertas</button>
+    <h3>Navegar</h3><a class="lk" href="#ofertas" data-home>Ofertas</a><a class="lk" href="#cupons" data-fecha>Cupons</a><a class="lk" href="p/">Catálogo</a><button class="lk" type="button" data-abrir-salvos>Salvos</button><button class="lk" type="button" data-abrir-alertas>Meus alertas</button>
     <h3>Lojas</h3>${lojasLista().map(([l]) => `<button class="lk" type="button" data-loja="${esc(l)}">${bol(l)}${esc(l)}</button>`).join("")}
     <h3>Departamentos</h3>${arv.map(t => `<details><summary>${esc(t.cat)} <span style="color:var(--suave)">${t.total}</span></summary><button class="lk" type="button" data-cat="${esc(t.cat)}" data-sub="">Ver tudo</button>${t.subs.map(([s, n]) => `<button class="lk" type="button" data-cat="${esc(t.cat)}" data-sub="${esc(s)}">${esc(s)} (${n})</button>`).join("")}</details>`).join("")}
     <h3>Comunidades</h3><a class="lk" href="${LINKS.wa}" target="_blank" rel="noopener">WhatsApp</a><a class="lk" href="${LINKS.tg}" target="_blank" rel="noopener">Telegram</a><a class="lk" href="${LINKS.dc}" target="_blank" rel="noopener">Discord</a>`;
@@ -1059,6 +1069,25 @@ function paginacao(total, atual, tam, alvo, info) {
   h += `<button type="button" data-p="${atual + 1}" ${atual === n ? "disabled" : ""} aria-label="Próxima página">›</button>`;
   $(alvo).innerHTML = h;
 }
+/* ---------- catálogo (páginas fixas em /p/, geradas de hora em hora) ---------- */
+let _cat = null, _catIds = null;
+const catBusca = () => _cat ||= fetch("p/busca.json").then(r => r.ok ? r.json() : []).catch(() => []);
+const catIds = () => _catIds ||= fetch("p/ids.json").then(r => r.ok ? r.json() : {}).catch(() => ({}));
+function mostraCatalogo() {
+  const box = $("no-catalogo"), termo = q.trim(), nq = semAcento(termo);
+  if (!box) return;
+  if (nq.length < 3 || rotaAtual !== "ofertas") { box.hidden = true; return; }
+  catBusca().then(l => {
+    if (q.trim() !== termo) return;
+    const ps = nq.split(/\s+/).filter(Boolean);
+    const achados = l.filter(p => { const t = semAcento(p.n + " " + p.c + " " + p.l.join(" ")); return ps.every(w => t.includes(w)); })
+      .sort((a, b) => (b.a - a.a) || (!!b.i - !!a.i));
+    if (!achados.length) { box.hidden = true; return; }
+    box.innerHTML = `<div class="nocat-h"><h2>No catálogo: ${achados.length} produto${achados.length > 1 ? "s" : ""}</h2><a href="p/">Ver o catálogo</a></div>
+      <div class="nocat-g">${achados.slice(0, 12).map(p => `<a class="nocat-c" href="p/${encodeURIComponent(p.s)}/"><span class="nocat-f">${p.i ? `<img src="${esc(p.i)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ""}</span><span class="nocat-t">${esc(p.n)}</span><span class="nocat-p"><b>${p.p ? reais(p.p) : "Ver preço"}</b><small>${p.l.length} loja${p.l.length > 1 ? "s" : ""}${p.a ? " · em oferta" : ""}</small></span></a>`).join("")}</div>`;
+    box.hidden = false;
+  });
+}
 function renderOfertas() {
   const lista = filtrar(), tam = tamanho(), n = Math.max(1, Math.ceil(lista.length / tam));
   pagina = Math.min(Math.max(1, pagina), n);
@@ -1067,6 +1096,7 @@ function renderOfertas() {
   $("vazio").hidden = lista.length > 0;
   $("contagem").innerHTML = `<span class="vivo"></span>${lista.length === 1 ? "1 oferta" : lista.length + " ofertas"}`;
   paginacao(lista.length, pagina, tam, "pag-o", "pag-info-o");
+  mostraCatalogo();
   const at = [];
   if (catAtiva) at.push(`<button type="button" data-tira="cat">${esc(catAtiva)} ×</button>`);
   if (subAtiva) at.push(`<button type="button" data-tira="sub">${esc(subAtiva)} ×</button>`);
@@ -1187,6 +1217,7 @@ function renderOferta(id) {
     ${o._grupo && o._grupo.length > 1 ? `<div class="cmp-topo"><h2 class="t" style="font-family:var(--titulo);font-size:1.4rem">Compare em ${o._grupo.length} lojas</h2>
       <label class="cmp-ord">Ordenar por <select id="cmp-ord"><option value="preco">Menor preço</option><option value="desconto">Maior desconto</option><option value="recente">Mais recente</option><option value="cupom">Com cupom primeiro</option><option value="parcela">Parcelado primeiro</option></select></label></div>
       <div class="cmp" id="cmp" data-k="${esc(k)}">${htmlComparar(o, "preco")}</div>` : ""}
+    <a class="ver-prod" id="ver-prod" hidden>Ver a página do produto: todas as lojas e o histórico completo</a>
     <h2 class="t" style="font-family:var(--titulo);font-size:1.4rem;margin:30px 0 10px">Histórico de preços</h2>
     <div class="hist" id="hist-box"><div class="hist-graf"><p class="nota-p">Carregando histórico…</p></div></div>
     ${fichaHtml(o)}
@@ -1195,6 +1226,7 @@ function renderOferta(id) {
     <div class="como"><h2>Como aproveitar</h2><ol><li>Toque em “Ir para a loja” e confira o preço na página.</li>${o.cupom ? `<li>Copie o cupom <b style="color:var(--lima)">${esc(o.cupom)}</b> e cole no carrinho.</li>` : ""}<li>Quer conversar sobre a oferta ou ver se ainda está valendo? Entre no <a href="${LINKS.dc}" target="_blank" rel="noopener" style="color:var(--lima)">Discord</a> ou no <a href="${LINKS.tg}" target="_blank" rel="noopener" style="color:var(--lima)">Telegram</a>.</li></ol></div>
     ${rel.length ? `<h2 class="t" style="font-family:var(--titulo);font-size:1.4rem;margin:34px 0 12px">Ofertas relacionadas</h2><div class="grade" style="grid-template-columns:repeat(auto-fill,minmax(210px,1fr))">${rel.map(card).join("")}</div>` : ""}`;
   carregaHist(o);
+  catIds().then(m => { const a = $("ver-prod"), s = m[chave(o)]; if (a && s) { a.href = "p/" + s + "/"; a.hidden = false; } });
 }
 
 
