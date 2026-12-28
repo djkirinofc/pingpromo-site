@@ -467,7 +467,7 @@ function renderFiltros() {
   const op = (attrs, on, rot, n) => `<button class="op" type="button" ${attrs} aria-pressed="${on}">${rot}${n != null ? `<small>${n}</small>` : ""}</button>`;
   const rapP = [[null, 100], [null, 300], [null, 1000], [1000, null]];
   $("filtros").innerHTML = `<div class="topo-f"><b>Filtros</b><button class="icone" type="button" data-fecha-filtros aria-label="Fechar filtros">×</button></div>
-    <details open><summary>Lojas</summary>${conta("loja").map(([l, n]) => op(`data-loja="${esc(l)}" data-f="1"`, lojaAtiva === l, bol(l) + esc(l), n)).join("") || '<p class="meta">Nada encontrado.</p>'}</details>
+    <details open><summary>Lojas</summary>${conta("loja", daCat.filter(o => !subAtiva || o._sub === subAtiva)).map(([l, n]) => op(`data-loja="${esc(l)}" data-f="1"`, lojaAtiva === l, bol(l) + esc(l), n)).join("") || '<p class="meta">Nada encontrado.</p>'}</details>
     <details open><summary>Preço</summary>
       <div class="preco"><input id="f-min" type="number" min="0" inputmode="decimal" placeholder="Mínimo" value="${precoMin ?? ""}"><span>–</span><input id="f-max" type="number" min="0" inputmode="decimal" placeholder="Máximo" value="${precoMax ?? ""}"></div>
       <div class="rap">${rapP.map(([a, b]) => `<button type="button" data-fp="${a ?? ""}|${b ?? ""}" aria-pressed="${precoMin === a && precoMax === b}">${a == null ? "Até R$ " + b.toLocaleString("pt-BR") : "Acima de R$ " + a.toLocaleString("pt-BR")}</button>`).join("")}</div></details>
