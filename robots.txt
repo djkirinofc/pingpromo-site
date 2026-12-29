@@ -1,5 +1,11 @@
 User-agent: *
 Allow: /
 Disallow: /painel-app/
+# nomes de consulta ao banco que aparecem no codigo do site (nao sao paginas)
+Disallow: /vitrine_historico
+Disallow: /resumo_dia
+Disallow: /catalogo_historico
+Disallow: /catalogo_ofertas
+Disallow: /vitrine?
 
 Sitemap: https://pingpromobr.com.br/sitemap.xml
