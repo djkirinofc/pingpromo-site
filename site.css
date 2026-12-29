@@ -553,3 +553,14 @@ html[data-arco] .hero{border-image:linear-gradient(90deg,#e40303,#ff8c00,#ffed00
 .cd-p{padding:4px 12px 12px;margin-top:auto;display:flex;align-items:baseline;justify-content:space-between;gap:4px 8px;flex-wrap:wrap}
 .cd-p b{color:var(--lima);font-family:var(--titulo);font-size:1.1rem;white-space:nowrap}.cd-p small{color:var(--suave);font-size:.8rem;white-space:nowrap}
 @media (max-width:700px){.lojas-fixa .lj{grid-template-columns:36px minmax(0,1fr) auto}.lojas-fixa .ir{grid-column:1/-1;text-align:center}.grade-cd{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}}
+/* celular: busca numa linha só dela, nome da marca de volta, etiqueta da loja embaixo da foto (não briga com o desconto) */
+@media (max-width:760px){
+  .topo-in{flex-wrap:wrap;height:auto;row-gap:8px;padding-top:8px;padding-bottom:10px}
+  .topo.peq .topo-in{height:auto;padding-top:6px;padding-bottom:8px}
+  .logo{margin-right:auto}
+  .logo span{display:inline;font-size:1.15rem}
+  .busca{order:5;flex:1 1 100%}
+  .busca input{padding:10px 40px 10px 40px}
+  .foto .loja{top:auto;bottom:10px;left:10px;right:auto;max-width:58%;font-size:.7rem;padding:4px 9px}
+  .cta{padding:10px 4px;font-size:.8rem}
+}

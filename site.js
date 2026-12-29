@@ -297,7 +297,8 @@ function montarMega() {
       <div class="mega-p">${prods.map(p => `<a href="${hrefOferta(p)}"><span class="mf">${p.imagem ? `<img src="${esc(p.imagem)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ""}</span><span class="mt">${esc(p.nome)}</span><b>${p.preco ? reais(p.preco) : "Ver preço"}</b></a>`).join("")}</div>
       <a class="tudo" href="${h(x.cat)}">Ver os ${x.total} produtos de ${esc(x.cat)}</a>`;
   };
-  if (CATALOGO) desenha(); else carregarCatalogo().then(desenha);
+  // o catálogo (≈600 KB) só baixa quando o Departamentos é aberto, não ao abrir o site
+  if (CATALOGO) desenha(); else if ($("mega").classList.contains("aberto")) carregarCatalogo().then(desenha);
   $("quick").innerHTML = arv.filter(t => t.cat !== "Outros").map(t => `<button class="sl${catAtiva === t.cat ? " on" : ""}" type="button" data-cat="${esc(t.cat)}" data-sub="">${esc(t.cat)}</button>`).join("");
   ajustaQuick();
 }
@@ -307,6 +308,7 @@ function ajustaQuick() {
 }
 addEventListener("resize", () => ajustaQuick());
 function abrirMega(abrir) {
+  if (abrir && !CATALOGO) carregarCatalogo().then(() => montarMega());
   $("mega").classList.toggle("aberto", abrir); $("fundo-mega").classList.toggle("aberto", abrir); $("btn-dep").setAttribute("aria-expanded", abrir);
 }
 function montarGaveta() {
@@ -368,7 +370,17 @@ $("hero").addEventListener("pointerdown", e => { x0 = e.clientX; });
 $("hero").addEventListener("pointerup", e => { if (x0 != null && Math.abs(e.clientX - x0) > 60) irSlide(slideAtual + (e.clientX < x0 ? 1 : -1)); x0 = null; });
 
 /* ---------- ofertas ---------- */
-function foto(o) { const u = seguro(o.imagem); return u ? `<img src="${esc(u)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.classList.add('quebrada');this.remove()">` : ""; }
+// versão menor da foto (a loja serve a grande, de 100+ KB): se a pequena falhar, volta pra original
+function miniatura(u) {
+  try {
+    if (/cf\.shopee\.com\.br\/file\/[^/?#_]+$/.test(u)) return u + "_tn";
+    if (/mlstatic\.com\/.*-F\.(webp|jpg)$/.test(u)) return u.replace(/-F\.(webp|jpg)$/, "-O.$1"); // 500 px no lugar de 1200
+    if (/(alicdn|aliexpress-media)\.com\/.*\.(jpg|jpeg|png|webp)$/i.test(u) && !/_\d+x\d+/.test(u)) return u + "_350x350.jpg";
+    if (/media-amazon\.com\/images\/I\//.test(u)) return u.replace(/\._[^/]*_\.(jpg|png)$/i, "._AC_SL400_.$1").replace(/(\/I\/[^./]+)\.(jpg|png)$/i, "$1._AC_SL400_.$2");
+  } catch (_) {}
+  return u;
+}
+function foto(o) { const u = seguro(o.imagem); if (!u) return ""; const p = miniatura(u); return `<img src="${esc(p)}" alt="" loading="lazy" referrerpolicy="no-referrer"${p !== u ? ` data-orig="${esc(u)}"` : ""} onerror="if(this.dataset.orig&&this.src!==this.dataset.orig){this.src=this.dataset.orig;this.removeAttribute('data-orig')}else{this.parentNode.classList.add('quebrada');this.remove()}">`; }
 const coracaoSvg = `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 21s-7.5-4.6-9.5-9.2C1.2 8.6 3 5.5 6.2 5.5c2 0 3.2 1 3.8 2 .6-1 1.8-2 3.8-2 3.2 0 5 3.1 3.7 6.3C19.5 16.4 12 21 12 21z"/></svg>`;
 const zapSvg = `<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.2 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.6-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.8s.7-2 1-2.3c.2-.3.6-.3.8-.3h.6c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .6l-.4.6c-.2.2-.3.4-.1.7.9 1.5 2.1 2.3 3.6 3 .3.1.5.1.7-.1l.9-1.1c.2-.3.4-.2.7-.1l2 .9c.3.2.5.3.5.5.1.2.1 1-.1 1.6z"/></svg>`;
 function linkPagina(o) { return PRODUTO ? PRODUTO.url : location.origin + location.pathname + hrefOferta(o); }
