@@ -136,8 +136,8 @@ const REGRAS = [
   [/shampoo|condicionador|leave-?in|capilar|cabelo|mascara (de tratamento|wella|capilar)|\btruss\b|\bwella\b|elseve|pantene|\bjuba\b|\bamend\b|siage|bond intense/, "Saúde, beleza e fitness", "Cabelos"],
   [/protetor solar|serum|facial|hidratante|locao|base liquida|maquiagem|batom|protetor labial|rimel|creme (intensivo|noturno|retexturizador)|effaclar|medicube|principia|sallve|bioderma|eucerin|la roche|isdin|skin aqua|biore|glycolic|eudora|darrow/, "Saúde, beleza e fitness", "Skincare e maquiagem"],
   [/sabonete|desodorante|antitranspirante|adidas .*invisible|absorvente|cotonete|lenco umedecido|gel higienizante|alcool gel|papel higienico/, "Saúde, beleza e fitness", "Higiene pessoal"],
-  [/creatina|whey|proteina|barra proteica|pasta de amendoim|suplemento|bcaa|colageno|pre.?treino|energy gel|melatonina|vitamina|softgel|cafeina|\d+ capsulas (veganas|vegetais|softgel)/, "Saúde, beleza e fitness", "Suplementos"],
-  [/esteira|bicicleta ergometrica|halter|academia|chuteira|munhequeira|porta medalhas|corrida|ciclismo|\bskate|patins|massageador|balanca corporal|bioimpedancia|bola de/, "Saúde, beleza e fitness", "Fitness e esportes"],
+  [/creatina|whey|proteina|barra proteica|doctor bar|pasta de amendoim|suplemento|bcaa|colageno|pre.?treino|energy gel|melatonina|vitamina|softgel|cafeina|\d+ capsulas (veganas|vegetais|softgel)/, "Saúde, beleza e fitness", "Suplementos"],
+  [/esteira|bicicleta ergometrica|halter|academia|chuteira|munhequeira|porta medalhas|corrida|ciclismo|\bskate|patins|massageador|balanca corporal|bioimpedancia|bola de|abdominal/, "Saúde, beleza e fitness", "Fitness e esportes"],
   // moda
   [/tenis|chinelo|sandalia|\bslide\b|\bbota\b|sapato|sapatenis|rasteira|tamanco|palmilha/, "Moda e acessórios", "Calçados"],
   [/cueca|calcinha|sutia|\bmeias?\b|pijama|baby doll|samba cancao|soquete|jockstrap/, "Moda e acessórios", "Cuecas, calcinhas e meias"],
@@ -154,12 +154,12 @@ const REGRAS = [
   [/esmerilhadeira|lixadeira|\bescada\b|alicate|trena/, "Casa e eletrodomésticos", "Ferramentas"],
   [/split|\bbtu\b/, "Casa e eletrodomésticos", "Climatização"],
   [/espelho|quadro|tapete|cortina|banner|decoracao/, "Casa e eletrodomésticos", "Decoração"],
-  [/tabua|utensilio|escorredor|balanca (digital )?(de )?cozinha|\bbowls?\b|tigela|tijela|cesto|mandolin|fatiar|\bpotes?\b|garrafa termica|\bcopo|\btacas?\b|talher|porta escova|capsulas?( de cafe)? (reutilizave|recarregave)|filtros? de cafe recarregave/, "Casa e eletrodomésticos", "Utilidades domésticas"],
+  [/tabua|utensilio|escorredor|balanca (digital )?(de )?cozinha|\bbowls?\b|tigela|tijela|cesto|mandolin|fatiar|\bpotes?\b|garrafa termica|\bcopo|\btacas?\b|coqueteleira|caipirinha|talher|porta escova|capsulas?( de cafe)? (reutilizave|recarregave)|filtros? de cafe recarregave/, "Casa e eletrodomésticos", "Utilidades domésticas"],
   // mercado
   [/whisky|\bgin\b|vodka|\bvinho|cerveja|energetico|licor|cachaca|\brum\b/, "Mercado", "Bebidas"],
   [/ketchup|mostarda|maionese|geleia|alfajor|chiclete|trident|wafer|ovomaltine|creme crocante|biscoito|chocolate|bombom|\bcafe\b|achocolatado|azeite|arroz|feijao|macarrao|dolce gusto|nescafe|panettone/, "Mercado", "Alimentos"],
   [/coleira|antipulga|areia (sanitaria|biodegradavel|higienica)|cama pet|\bracao\b|\bpet\b|petisco|arranhador|\bkadi\b/, "Mercado", "Pet"],
-  [/limpador(?! de tela)|saponaceo|agua sanitaria|tira limo|\bfinish\b|para lava.?loucas|odorizante|odores|sanitario|\bpato\b|\bcif\b|\bveja\b|limppano|lixo|comfort|brilhante|esponja|vassoura|\bbalde\b|repelente|inseticida/, "Mercado", "Limpeza"],
+  [/limpador(?! de tela)|saponaceo|agua sanitaria|tira limo|\bfinish\b|para lava.?loucas|odorizante|odores|sanitario|\bpato\b|\bcif\b|\bveja\b|limppano|lixo|comfort|brilhante|esponja|escova de limpeza|vassoura|\bbalde\b|repelente|inseticida/, "Mercado", "Limpeza"],
   // outros grupos
   [/funko|boneco|boneca|miniatura|pokemon|\btcg\b|estatua|fantasia|colecionavel|action figure/, "Brinquedos, bebês e geek", "Colecionáveis e cards"],
   [/rack .*carro|para.?brisa|painel (do|de) carro|limpeza (interna )?de painel|restaurax|\bcarros?\b/, "Automotivo", "Carro"],
@@ -196,7 +196,15 @@ let salvos = new Set(), alertas = [], avisados = new Set();
 // catálogo: a mesma tela de lista e filtros, com todos os produtos que já passaram pelo site (de todas as lojas)
 let fonte = "ofertas", CATALOGO = null, marcaAtiva = "", soAtiva = false, soVarias = false;
 const listaAtual = () => fonte === "catalogo" ? (CATALOGO || []) : ofertas;
-function marcaDe(nome) { const ns = semAcento(nome); return MARCAS_PROD.find(m => new RegExp("(^|[^a-z0-9])" + semAcento(m).replace(/[-]/g, "[- ]?") + "([^a-z0-9]|$)").test(ns)) || ""; }
+// marca = a que aparece primeiro no nome; fabricante do chip (AMD, Intel, NVIDIA) so se nao tiver outra (placa Gigabyte com "NVIDIA GeForce" e Gigabyte)
+const CHIPS = new Set(["AMD", "Intel", "NVIDIA"]);
+function marcaDe(nome) {
+  const ns = semAcento(nome); let melhor = "", pos = Infinity, chip = "", posC = Infinity;
+  marcaDe.re ||= MARCAS_PROD.map(m => [m, new RegExp("(^|[^a-z0-9])" + semAcento(m).replace(/[-]/g, "[- ]?") + "([^a-z0-9]|$)")]);
+  for (const [m, re] of marcaDe.re) { const r = re.exec(ns); if (!r) continue;
+    if (CHIPS.has(m)) { if (r.index < posC) { posC = r.index; chip = m; } } else if (r.index < pos) { pos = r.index; melhor = m; } }
+  return melhor || chip;
+}
 function carregarCatalogo() {
   if (CATALOGO) return Promise.resolve(CATALOGO);
   return Promise.all([catBusca(), VOCAB_P]).then(([l]) => {
@@ -691,7 +699,7 @@ const MARCAS_PROD = ["Acer","Samsung","Xiaomi","Apple","Kingston","Corsair","Red
 function especs(o) {
   const n = o.nome, ns = semAcento(n), g = { "Informações básicas": [], "Desempenho": [], "Tela": [], "Conectividade e energia": [] };
   const add = (grupo, k, v) => { if (v && !g[grupo].some(x => x[0] === k)) g[grupo].push([k, String(v).trim()]); };
-  const marca = MARCAS_PROD.find(m => new RegExp("(^|[^a-z0-9])" + semAcento(m).replace(/[-]/g, "[- ]?") + "([^a-z0-9]|$)").test(ns));
+  const marca = marcaDe(n);
   add("Informações básicas", "Marca", marca);
   const mod = (n.match(/\b[A-Za-z0-9]{2,}(?:-[A-Za-z0-9]+){1,}\b/g) || []).filter(x => /\d/.test(x) && /[A-Za-z]/.test(x) && x.length >= 6).pop();
   add("Informações básicas", "Modelo", mod);
@@ -829,7 +837,7 @@ function atualizaAlertas(avisar) {
   }
   $("al-lista").innerHTML = alertas.map(a => `<li><span>${esc(a.termo)}<small>${a.max ? "até " + reais(a.max) : "qualquer preço"}</small></span><button type="button" data-al-del="${esc(a.id)}">Remover</button></li>`).join("") || `<li><span style="color:var(--suave)">Você ainda não tem alertas.</span></li>`;
   const ach = achadosDosAlertas().slice(0, 8);
-  $("al-achados").innerHTML = ach.length ? `<h3>Ofertas que combinam agora</h3>` + ach.map(o => `<a class="achado" href="${hrefOferta(o)}" data-fecha-al>${seguro(o.imagem) ? `<img src="${esc(o.imagem)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}<span>${esc(o.nome)}<b>${reais(o.preco)}</b></span></a>`).join("") : "";
+  $("al-achados").innerHTML = ach.length ? `<h3>Ofertas que combinam agora</h3>` + ach.map(o => `<a class="achado" href="${hrefOferta(o)}" data-fecha-al>${seguro(o.imagem) ? `<img src="${esc(o.imagem)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}<span>${esc(o.nome)}<b>${precoDe(o)}</b></span></a>`).join("") : "";
 }
 function abrirAlertas(abrir, preencher) {
   $("al").classList.toggle("aberto", abrir);
