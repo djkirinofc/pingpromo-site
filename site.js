@@ -478,7 +478,8 @@ function miniatura(u) {
 function foto(o) { const u = seguro(o.imagem); if (!u) return ""; const p = miniatura(u); return `<img src="${esc(p)}" alt="" loading="lazy" referrerpolicy="no-referrer"${p !== u ? ` data-orig="${esc(u)}"` : ""} onerror="if(this.dataset.orig&&this.src!==this.dataset.orig){this.src=this.dataset.orig;this.removeAttribute('data-orig')}else{this.parentNode.classList.add('quebrada');this.remove()}">`; }
 const coracaoSvg = `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 21s-7.5-4.6-9.5-9.2C1.2 8.6 3 5.5 6.2 5.5c2 0 3.2 1 3.8 2 .6-1 1.8-2 3.8-2 3.2 0 5 3.1 3.7 6.3C19.5 16.4 12 21 12 21z"/></svg>`;
 const zapSvg = `<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.2 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.6-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.8s.7-2 1-2.3c.2-.3.6-.3.8-.3h.6c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .6l-.4.6c-.2.2-.3.4-.1.7.9 1.5 2.1 2.3 3.6 3 .3.1.5.1.7-.1l.9-1.1c.2-.3.4-.2.7-.1l2 .9c.3.2.5.3.5.5.1.2.1 1-.1 1.6z"/></svg>`;
-function linkPagina(o) { return PRODUTO ? PRODUTO.url : location.origin + hrefOferta(o); }
+// na pagina de um produto, so as ofertas dele usam o endereco da pagina (as relacionadas tem o proprio)
+function linkPagina(o) { return PRODUTO && PRODUTO.ofertas.some(x => x.id === chave(o)) ? PRODUTO.url : location.origin + hrefOferta(o); }
 function textoZap(o) { return encodeURIComponent(`${o.nome}${o.preco != null ? "\nPor " + reais(o.preco) : ""}${o.cupom ? " | cupom " + o.cupom : ""}\n${linkPagina(o)}`); }
 function card(o, i) {
   const m = marca(o.loja), k = chave(o), tem = o.preco_antigo && o.preco_antigo > o.preco, s = salvos.has(k);
