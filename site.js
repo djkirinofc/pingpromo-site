@@ -464,7 +464,7 @@ function foto(o) { const u = seguro(o.imagem); if (!u) return ""; const p = mini
 const coracaoSvg = `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 21s-7.5-4.6-9.5-9.2C1.2 8.6 3 5.5 6.2 5.5c2 0 3.2 1 3.8 2 .6-1 1.8-2 3.8-2 3.2 0 5 3.1 3.7 6.3C19.5 16.4 12 21 12 21z"/></svg>`;
 const zapSvg = `<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.2 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.6-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.8s.7-2 1-2.3c.2-.3.6-.3.8-.3h.6c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .6l-.4.6c-.2.2-.3.4-.1.7.9 1.5 2.1 2.3 3.6 3 .3.1.5.1.7-.1l.9-1.1c.2-.3.4-.2.7-.1l2 .9c.3.2.5.3.5.5.1.2.1 1-.1 1.6z"/></svg>`;
 function linkPagina(o) { return PRODUTO ? PRODUTO.url : location.origin + location.pathname + hrefOferta(o); }
-function textoZap(o) { return encodeURIComponent(`${o.nome}\nPor ${reais(o.preco)}${o.cupom ? " | cupom " + o.cupom : ""}\n${linkPagina(o)}`); }
+function textoZap(o) { return encodeURIComponent(`${o.nome}${o.preco != null ? "\nPor " + reais(o.preco) : ""}${o.cupom ? " | cupom " + o.cupom : ""}\n${linkPagina(o)}`); }
 function card(o, i) {
   const m = marca(o.loja), k = chave(o), tem = o.preco_antigo && o.preco_antigo > o.preco, s = salvos.has(k);
   return `<article class="card" style="--i:${i};--cor:${m.cor}">
@@ -484,7 +484,7 @@ function filtrar() {
   const nq = semAcento(q.trim());
   const ps = nq.split(/\s+/).filter(Boolean);
   const l = listaAtual().filter(o => (lojaAtiva ? o._lojaRep : o._rep)).filter(o => (!ps.length || (t => ps.every(w => t.includes(w)))(semAcento(o.nome + " " + o.loja + " " + o._cat + " " + o._sub))) && (!catAtiva || o._cat === catAtiva) && (!subAtiva || o._sub === subAtiva) && (!lojaAtiva || (o._lojas ? o._lojas.includes(lojaAtiva) : o.loja === lojaAtiva)) && (!marcaAtiva || (o._marca ?? (o._marca = marcaDe(o.nome))) === marcaAtiva) && (!soAtiva || o._ativa) && (!soVarias || (o._lojas || []).length > 1) && (!soCupom || o.cupom) && (!cupomFiltro || o.cupom === cupomFiltro) && (!soSalvos || salvos.has(chave(o))) && (precoMin == null || (o.preco != null && o.preco >= precoMin)) && (precoMax == null || (o.preco != null && o.preco <= precoMax)) && (!descMin || (o.desconto || 0) >= descMin) && (!soHoje || ehHoje(o.criado_em)));
-  const por = { recentes: (a, b) => new Date(b.criado_em) - new Date(a.criado_em), desconto: (a, b) => (b.desconto || 0) - (a.desconto || 0), menor: (a, b) => a.preco - b.preco, maior: (a, b) => b.preco - a.preco }[ordem];
+  const por = { recentes: (a, b) => new Date(b.criado_em) - new Date(a.criado_em), desconto: (a, b) => (b.desconto || 0) - (a.desconto || 0), menor: (a, b) => (a.preco == null) - (b.preco == null) || a.preco - b.preco, maior: (a, b) => (a.preco == null) - (b.preco == null) || b.preco - a.preco }[ordem]; // sem preço (Amazon) vai pro fim
   return l.sort(por);
 }
 function paginacao(total, atual, tam, alvo, info) {
@@ -744,7 +744,7 @@ function carregaHist(o) {
         PRODUTO.ofertas.forEach(x => { if (x.preco) l.push({ oferta_id: x.id, preco: x.preco, registrado_em: x.criado_em }); });
         l.sort((a, b) => new Date(a.registrado_em) - new Date(b.registrado_em));
         const ult = {}, pts = [];
-        l.forEach(h => { ult[h.oferta_id] = Number(h.preco); const t = new Date(h.registrado_em).getTime(), p = Math.min(...Object.values(ult)); if (!pts.length || pts[pts.length - 1].p !== p) pts.push({ t, p }); });
+        l.forEach(h => { if (!(Number(h.preco) > 0)) return; ult[h.oferta_id] = Number(h.preco); const t = new Date(h.registrado_em).getTime(), p = Math.min(...Object.values(ult)); if (!pts.length || pts[pts.length - 1].p !== p) pts.push({ t, p }); });
         desenhaHist(o, pts);
       });
     return;
@@ -755,13 +755,17 @@ function carregaHist(o) {
 }
 function desenhaHist(o, pts) {
   const box = $("hist-box"), agora = Date.now();
-  if (!pts.length) pts = [{ t: o.criado_em ? new Date(o.criado_em).getTime() : agora, p: Number(o.preco) }];
-  if (pts[pts.length - 1].p !== Number(o.preco)) pts.push({ t: agora, p: Number(o.preco) });
+  pts = pts.filter(x => x.p > 0);
+  // Amazon nao manda preco: sem preco, sem grafico de R$ 0
+  const atual = o.preco != null ? Number(o.preco) : (pts.length ? pts[pts.length - 1].p : null);
+  if (atual == null) { box.innerHTML = `<div class="hist-graf"><p class="nota-p">Esta loja não deixa mostrar o preço aqui, então não temos histórico. Confira o valor na página da loja.</p></div>`; return; }
+  if (!pts.length) pts = [{ t: o.criado_em ? new Date(o.criado_em).getTime() : agora, p: atual }];
+  if (pts[pts.length - 1].p !== atual) pts.push({ t: agora, p: atual });
   const precos = pts.map(x => x.p), min = Math.min(...precos), max = Math.max(...precos), dia = 864e5;
   const valEm = t => { let v = pts[0].p; for (const x of pts) { if (x.t <= t) v = x.p; else break; } return v; };
   const tem = o.preco_antigo && o.preco_antigo > o.preco;
   let per = "tudo";
-  const gauge = max > min ? (() => { const pos = Math.min(1, Math.max(0, (o.preco - min) / (max - min))); return `<div class="gauge"><i style="left:${pos * 100}%"></i></div><p>${o.preco <= min ? "Este é o menor preço que registramos." : `Está ${reais(o.preco - min)} acima do menor preço registrado (${reais(min)}).`}</p>`; })() : `<p>Ainda estamos juntando dados de preço desta oferta. Cada mudança de valor passa a ser registrada aqui.</p>`;
+  const gauge = max > min ? (() => { const pos = Math.min(1, Math.max(0, (atual - min) / (max - min))); return `<div class="gauge"><i style="left:${pos * 100}%"></i></div><p>${atual <= min ? "Este é o menor preço que registramos." : `Está ${reais(atual - min)} acima do menor preço registrado (${reais(min)}).`}</p>`; })() : `<p>Ainda estamos juntando dados de preço desta oferta. Cada mudança de valor passa a ser registrada aqui.</p>`;
   box.innerHTML = `<div class="hist-graf"><div class="hist-stats">
       <div><small>Preço agora</small><b>${precoDe(o)}</b></div>
       <div><small>Menor registrado</small><b>${reais(min)}</b></div>
@@ -774,7 +778,7 @@ function desenhaHist(o, pts) {
   const W = 640, H = 250, L = 62, R = 14, T = 14, B = 30;
   function desenha() {
     const ini0 = per === "tudo" ? pts[0].t : agora - (+per) * dia, ini = Math.min(ini0, agora - 6 * 3600e3);
-    const S = [{ t: ini, p: valEm(ini) }, ...pts.filter(x => x.t > ini), { t: agora, p: Number(o.preco) }];
+    const S = [{ t: ini, p: valEm(ini) }, ...pts.filter(x => x.t > ini), { t: agora, p: atual }];
     let lo = Math.min(...S.map(x => x.p)), hi = Math.max(...S.map(x => x.p));
     if (hi === lo) { lo *= .95; hi *= 1.05; } else { const m = (hi - lo) * .15; lo -= m; hi += m; }
     const X = t => L + (t - ini) / (agora - ini) * (W - L - R), Y = v => T + (hi - v) / (hi - lo) * (H - T - B);
@@ -799,7 +803,7 @@ function desenhaHist(o, pts) {
 }
 
 /* ---------- alertas (guardados neste navegador) ---------- */
-function casa(a, o) { const n = semAcento(o.nome + " " + o.loja); return a.termo.split(/\s+/).filter(Boolean).every(t => n.includes(semAcento(t))) && (!a.max || o.preco <= a.max); }
+function casa(a, o) { const n = semAcento(o.nome + " " + o.loja); return a.termo.split(/\s+/).filter(Boolean).every(t => n.includes(semAcento(t))) && (!a.max || (o.preco != null && o.preco <= a.max)); }
 function achadosDosAlertas() {
   const mapa = new Map();
   alertas.forEach(a => ofertas.forEach(o => { if (casa(a, o)) mapa.set(chave(o), o); }));
