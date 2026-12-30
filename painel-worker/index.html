@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>PingPromoBR · Central</title>
+<link rel="icon" href="/favicon.png"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#12082b"><link rel="apple-touch-icon" href="/favicon.png">
+<link rel="stylesheet" href="https://pingpromobr.com.br/painel-app/app.css">
+</head>
+<body>
+<div id="aviso" class="aviso" hidden>Modo demonstração: dados de exemplo.</div>
+
+<section id="login" class="tela">
+  <form class="caixa" id="f">
+    <img src="/favicon.png" alt="">
+    <h1>Central PingPromoBR</h1>
+    <input id="em" type="email" placeholder="E-mail" autocomplete="username" required>
+    <input id="se" type="password" placeholder="Senha" autocomplete="current-password" required>
+    <div class="erro" id="er"></div>
+    <button class="btn lima" id="ok">Entrar</button>
+  </form>
+</section>
+
+<section id="app" class="tela">
+  <header>
+    <img class="av" id="avh" src="/favicon.png" alt="">
+    <div class="quem"><b id="nome">PingPromo</b><br><small id="papel"></small></div>
+    <button class="btn" id="at" title="Atualizar">Atualizar</button>
+    <button class="btn" id="sai">Sair</button>
+  </header>
+  <nav id="nav"></nav>
+  <main id="main"></main>
+</section>
+<div id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>var s=document.createElement('script');s.src='https://pingpromobr.com.br/painel-app/app.js?t='+Math.floor(Date.now()/60000);document.body.appendChild(s)</script>
+</body>
+</html>

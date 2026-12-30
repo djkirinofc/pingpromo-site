@@ -6,7 +6,7 @@
 const SITE = "https://pingpromobr.com.br";
 const BASE_JS = (document.currentScript && document.currentScript.src ? document.currentScript.src : SITE + "/painel-app/midia.js").replace(/midia\.js.*$/, "");
 const LOJAS = SITE + "/lojas/";
-const IMG_PROXY = "https://painel.pingpromobr.com.br/img?u=";
+const IMG_PROXY = (/^(central|painel)\.pingpromobr\.com\.br$/.test(location.hostname) ? location.origin : "https://central.pingpromobr.com.br") + "/img?u=";
 const MUXER = "https://cdn.jsdelivr.net/npm/mp4-muxer@5.1.3/build/mp4-muxer.js";
 const LOGO = { "Shopee": "shopee.svg", "AliExpress": "aliexpress.png", "Amazon": "amazon.svg", "KaBuM": "kabum.svg", "Mercado Livre": "mercadolivre.png", "Terabyte": "terabyte.png" };
 const C = { fundo: "#0e0623", painel: "#1a0d3b", painel2: "#241451", texto: "#f5f1ff", suave: "#b0a2d8", lima: "#34d399", roxo: "#0f766e", amar: "#ffc857" };
@@ -64,7 +64,7 @@ function carregar(url) {
 }
 async function carregarFoto(url) {
   if (!url) return null;
-  try { return await carregar(url); } catch { /* a loja não libera: tenta pelo painel */ }
+  try { return await carregar(url); } catch { /* a loja não libera: tenta pela Central */ }
   if (/^https:/.test(url)) { try { return await carregar(IMG_PROXY + encodeURIComponent(url)); } catch { /* sem foto */ } }
   return null;
 }
@@ -276,7 +276,7 @@ async function gerarVideo(o, M, progresso, cancelado, opc = {}) {
         desenhoV(ctx, F, o, M, t); progresso(t / durV); await new Promise(r => requestAnimationFrame(r));
       }
       rec.stop(); await fim; if (cancelado()) return null;
-      const mp4 = /mp4/.test(tipo), rr = { blob: new Blob(blocos, { type: mp4 ? "video/mp4" : "video/webm" }), ext: mp4 ? "mp4" : "webm", aviso: mp4 ? "" : "Este navegador só gera WebM: o Instagram pode recusar. Abra o painel no Chrome mais recente ou no Safari para sair em MP4." };
+      const mp4 = /mp4/.test(tipo), rr = { blob: new Blob(blocos, { type: mp4 ? "video/mp4" : "video/webm" }), ext: mp4 ? "mp4" : "webm", aviso: mp4 ? "" : "Este navegador só gera WebM: o Instagram pode recusar. Abra a Central no Chrome mais recente ou no Safari para sair em MP4." };
       if (opc.audio && window.PPVoz) { rr.audioSolto = PPVoz.paraWav(opc.audio); rr.aviso = (rr.aviso ? rr.aviso + " " : "") + "O vídeo saiu sem som neste navegador. Baixei o áudio separado: junte os dois no CapCut ou no editor do Instagram."; }
       return rr;
     }

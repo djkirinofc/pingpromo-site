@@ -10,7 +10,7 @@ const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const brl = n => n == null || n === "" ? "" : Number(n).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-const VERSAO = "49"; // sobe junto com painel-app/versao.json a cada publicação
+const VERSAO = "50"; // sobe junto com painel-app/versao.json a cada publicação
 document.querySelectorAll('link[href*="painel-app/app.css"]').forEach(l => { l.href = l.href.split("?")[0] + "?v=" + VERSAO; }); // estilo novo sem precisar de Ctrl+F5
 /* aviso de atualização: avisa quando o site já publicou uma versão mais nova que a que está aberta */
 (function avisoVersao() {
@@ -48,7 +48,7 @@ const IC = {
 };
 const ic = n => `<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${IC[n] || ""}"/></svg>`;
 const ABAS = [["resumo", "Resumo", "grid", 0, "Visão geral do que está acontecendo"], ["postar", "Postar", "send", 0, "Cole um link e veja a prévia do post"], ["timeline", "Ao vivo", "clock", 0, "Os posts chegando em tempo real"],
-  ["ofertas", "Ofertas", "box", 0, "Tudo que já foi postado, com fotos e links"], ["links", "Links", "link", 0, "Links curtos e cliques de cada um"], ["cupons", "Cupons", "tag", 1, "Cole os cupons e o painel acha os códigos"],
+  ["ofertas", "Ofertas", "box", 0, "Tudo que já foi postado, com fotos e links"], ["links", "Links", "link", 0, "Links curtos e cliques de cada um"], ["cupons", "Cupons", "tag", 1, "Cole os cupons e a Central acha os códigos"],
   ["radar", "Radar", "click", 0, "Achados dos canais esperando você aprovar"], ["grupos", "Grupos", "users", 1, "Assunto e ritmo de cada grupo e canal"], ["bot", "Bot", "bot", 1, "Estado, comandos e registro do bot"], ["equipe", "Equipe", "user", 1, "Quem usa a central e o que cada um fez"], ["site", "Site", "globe", 1, "Modo de época, banner, lojas e links do site"], ["lojas", "Minhas lojas", "cart", 2, "Onde você é afiliado e suas chaves"], ["posts", "Posts programados", "send", 1, "Avisos e divulgação que saem sozinhos"]];
 
 // cada tela: nome curto, o que dá pra fazer nela (bem simples), cor própria
@@ -57,7 +57,7 @@ const SECOES = {
   postar:   { t: "Postar", ic: "send", c1: "#34d399", c2: "#22c55e", o: "Cole o link de um produto e aperte Publicar. Pronto!", passos: ["Cole o link", "Confira a prévia", "Aperte Publicar"] },
   radar:    { t: "Achados", ic: "click", c1: "#ffb020", c2: "#ff6b2c", o: "Ofertas que o robô achou em outros canais. Aprove as boas com um toque." },
   ofertas:  { t: "Ofertas", ic: "box", c1: "#38bdf8", c2: "#6366f1", o: "Tudo o que já foi postado. Acabou o estoque? Toque em Esgotou." },
-  cupons:   { t: "Cupons", ic: "tag", c1: "#f472b6", c2: "#14b8a6", o: "Cole os cupons de uma loja e o painel publica pra você." },
+  cupons:   { t: "Cupons", ic: "tag", c1: "#f472b6", c2: "#14b8a6", o: "Cole os cupons de uma loja e a Central publica pra você." },
   site:     { t: "Meu site", ic: "globe", c1: "#5eead4", c2: "#065f46", o: "Mude o tema do site, o banner e os links das redes." },
   resumo:   { t: "Números", ic: "grid", c1: "#22d3ee", c2: "#3b82f6", o: "Quantos cliques, postagens e vendas o PingPromoBR teve." },
   timeline: { t: "Ao vivo", ic: "clock", c1: "#fb7185", c2: "#e11d48", o: "Os posts aparecendo na hora em que saem." },
@@ -73,6 +73,19 @@ const PRINCIPAIS = ["inicio", "postar", "radar", "ofertas", "lojas", "cupons", "
 const PAI = { posts: "bot", links: "ofertas", grupos: "bot", resumo: "inicio", timeline: "inicio" };
 const SUBS = { ofertas: [["ofertas", "Ofertas"], ["links", "Links e cliques"]], bot: [["bot", "Robô"], ["grupos", "Grupos e canais"], ["posts", "Posts programados"]] };
 let trocouTela = true;
+// endereços de verdade para cada tela (central.pingpromobr.com.br/postar, /achados...)
+const ROTAS = { inicio: "/", resumo: "/", timeline: "/", postar: "/postar", radar: "/achados", ofertas: "/ofertas", links: "/ofertas/links", cupons: "/cupons", site: "/meu-site", bot: "/robo", grupos: "/robo/grupos", posts: "/robo/posts", equipe: "/equipe", lojas: "/minhas-lojas" };
+const APELIDOS = { radar: "radar", site: "site", bot: "bot", lojas: "lojas", links: "links", grupos: "grupos", posts: "posts", inicio: "inicio", central: "inicio", painel: "inicio", "meu-site": "site", robo: "bot", "minhas-lojas": "lojas", achados: "radar", "ao-vivo": "inicio", numeros: "inicio" };
+function abaDaUrl() {
+  const h = decodeURIComponent(location.hash.replace(/^#\/?/, "")).replace(/\/+$/, ""); // links antigos com #
+  const p = decodeURIComponent(location.pathname).replace(/^\/+|\/+$/g, "").replace(/\.html$/, "").replace(/^index$/, "");
+  for (const c of [h, p]) { if (!c) continue; const k = Object.keys(ROTAS).find(r => ROTAS[r] === "/" + c) || APELIDOS[c] || APELIDOS[c.split("/").pop()] || APELIDOS[c.split("/")[0]]; if (k) return k; }
+  return "inicio";
+}
+let rotaPronta = false;
+function marcaUrl() { const alvo = ROTAS[aba] || "/"; if (location.pathname !== alvo || location.hash) history[rotaPronta ? "pushState" : "replaceState"]({ aba }, "", alvo + location.search); rotaPronta = true; }
+window.addEventListener("popstate", () => { if (!perfil) return; aba = abaDaUrl(); pagOf = 0; trocouTela = true; fechaMais(); abrirOuDesenhar(); });
+function abrirOuDesenhar() { const ok = aba === "inicio" || ABAS.some(a => a[0] === (aba) && pode(a)) || (PAI[aba] && ABAS.some(a => a[0] === PAI[aba] && pode(a))); if (!ok) aba = "inicio"; desenhar(); }
 function irPara(k) { aba = k; pagOf = 0; trocouTela = true; desenhar(); window.scrollTo({ top: 0, behavior: "smooth" }); fechaMais(); }
 function fechaMais() { const m = $("#mais"); if (m) m.classList.remove("on"); }
 let cads = {}, cadPedido = false;
@@ -207,7 +220,7 @@ function abrir() {
   const B = k => { const S = SECOES[k]; return `<button data-k="${k}" style="--c1:${S.c1};--c2:${S.c2}">${ic(S.ic)}<span>${S.t}</span>${k === "radar" ? '<em class="ct" hidden></em>' : ""}</button>`; };
   $("#app").innerHTML = `<div class="app2">
     <header class="cab">
-      <button class="marca2" data-k="inicio" aria-label="Início"><img src="favicon.png?v=2" alt=""><b>PingPromo<em class="br">BR</em></b></button>
+      <button class="marca2" data-k="inicio" aria-label="Início"><img src="/favicon.png?v=2" alt=""><b>PingPromo<em class="br">BR</em></b></button>
       <nav class="pilulas" id="nav">${prin.map(B).join("")}</nav>
       <div class="cab-d"><span id="rodape"></span><button class="ib" data-a="atualizar" title="Atualizar agora">${ic("refresh")}</button>
         <button class="perfilbtn" data-a="conta" aria-label="Minha conta"><span id="phf"></span><span class="pt"><b id="phn"></b><small id="phr"></small></span></button></div>
@@ -216,13 +229,13 @@ function abrir() {
     <main id="main"></main>
     <nav class="doca" id="tabbar">${prin.slice(0, 5).map(B).join("")}${resto.length ? `<button data-a="mais">${ic("dots")}<span>Mais</span></button>` : ""}</nav>
     <span id="titulo" hidden></span><span id="atu" hidden></span></div><div id="modal"></div><div id="festa"></div>`;
-  if (vendo) $("#app").insertAdjacentHTML("afterbegin", `<div class="vendo-f">${ic("user")}<span>Você está vendo o painel como <b>${esc(vendo.nome || vendo.email)}</b>. Só dá pra olhar: nada que você clicar aqui é enviado.</span><button class="btn peq lima" data-a="sairvendo">Voltar pra minha conta</button></div>`);
-  if (ouvindo) return desenhar(); ouvindo = true;
+  if (vendo) $("#app").insertAdjacentHTML("afterbegin", `<div class="vendo-f">${ic("user")}<span>Você está vendo a Central como <b>${esc(vendo.nome || vendo.email)}</b>. Só dá pra olhar: nada que você clicar aqui é enviado.</span><button class="btn peq lima" data-a="sairvendo">Voltar pra minha conta</button></div>`);
+  if (ouvindo) return abrirOuDesenhar(); ouvindo = true;
   $("#app").addEventListener("click", e => { const b = e.target.closest("[data-k]"); if (b && !b.dataset.a && b.closest(".cab,.mais,.doca")) { e.stopPropagation(); irPara(b.dataset.k); } else if (!e.target.closest(".mais-in,[data-a=mais]")) fechaMais(); }, true);
   $("#app").addEventListener("click", clique);
   $("#app").addEventListener("input", entrada);
   $("#app").addEventListener("change", entrada);
-  desenhar();
+  abrirOuDesenhar();
 }
 function cabecalho() {
   $$("#nav button,#tabbar button,#mais button").forEach(b => b.classList.toggle("on", b.dataset.k === (PAI[aba] || aba)));
@@ -235,6 +248,7 @@ function desenhar() {
   cabecalho();
   const f = { inicio: htmlInicio, resumo: htmlResumo, postar: htmlPostar, timeline: htmlTimeline, ofertas: htmlOfertas, links: htmlLinks, cupons: htmlCupons, radar: htmlRadar, grupos: htmlGrupos, bot: htmlBot, equipe: htmlEquipe, site: htmlSite, lojas: htmlLojas, posts: htmlPosts }[aba] || htmlResumo;
   if (aba === "resumo" || aba === "timeline") aba = "inicio";
+  marcaUrl();
   const S = SECOES[PAI[aba] || aba] || SECOES.inicio, m = $("#main"), sub = SUBS[PAI[aba] || aba];
   const topo = aba === "inicio" ? "" : `<header class="tt2"><div><h1>${S.t}</h1><p>${S.o}</p>${sub ? `<div class="subs">${sub.map(([k, t]) => `<button class="${aba === k ? "on" : ""}" data-a="ir" data-k="${k}">${t}</button>`).join("")}</div>` : ""}</div>${aba === "radar" || aba === "ofertas" ? `<button class="btn lima" data-a="ir" data-k="postar">${ic("send")} Postar um link</button>` : ""}</header>`;
   m.className = trocouTela ? "entra" : ""; m.style.setProperty("--c1", S.c1); m.style.setProperty("--c2", S.c2);
@@ -677,7 +691,7 @@ function htmlBotStat() {
 }
 function htmlAudit() {
   const l = cmds.filter(c => c.tipo === "postar" && (c.payload || {}).prever !== true);
-  if (!l.length) return '<div class="vazio">Nenhum post feito pelo painel ainda.</div>';
+  if (!l.length) return '<div class="vazio">Nenhum post feito pela Central ainda.</div>';
   return l.map(c => { const p = equipe.find(x => x.pessoa_id === c.pessoa) || (c.pessoa === "dono" ? perfil : null), d = c.dados || {}, enviado = (c.payload || {}).link || "";
     const mesmo = d.link && enviado && d.link !== enviado;
     return `<div class="post">${avatar(p)}<div class="pc"><div class="meta"><b>${esc(nomeDe(c.pessoa))}</b> · ${diaTxt(c.criado_em)} ${hora(c.criado_em)} · ${d.loja ? logo(d.loja) + " " + esc(d.loja) : ""}</div>
@@ -1022,7 +1036,7 @@ async function clique(e) {
     }
     case "repostar": {
       const o = ofertas.find(x => x.id === d.i); if (!o) return;
-      if (o.status === "esgotada" && confirm("Reativar essa oferta no painel e no site antes de postar de novo?")) { if (!DEMO) await sb.rpc("reativar_oferta", { p_id: o.id }); await carregar(); }
+      if (o.status === "esgotada" && confirm("Reativar essa oferta na Central e no site antes de postar de novo?")) { if (!DEMO) await sb.rpc("reativar_oferta", { p_id: o.id }); await carregar(); }
       PV.link = o.link_afiliado || ""; PV.cupom = o.cupom || ""; PV.dados = null; PV.pub = null; PV.estado = linkOk(PV.link) ? "espera" : "vazio"; aba = "postar"; desenhar(); window.scrollTo(0, 0);
       if (linkOk(PV.link)) pedirPrevia(); return toast("Confira a prévia e clique em Publicar agora");
     }
@@ -1033,7 +1047,7 @@ async function clique(e) {
       btn.disabled = true;
       if (DEMO) { o.status = d.a === "reativar" ? "ativa" : "esgotada"; o.motivo = d.a === "golpe" ? "golpe" : null; } else {
         const r = await sb.rpc({ esgotar: "marcar_esgotada", golpe: "marcar_golpe", reativar: "reativar_oferta" }[d.a], { p_id: o.id }); if (r.error) { btn.disabled = false; return toast("Erro: " + r.error.message); } await carregar(); }
-      desenhar(); return toast(d.a === "reativar" ? "Reativada no painel e no site. Posts já editados não voltam sozinhos: use Postar de novo" : d.a === "golpe" ? "Marcada como golpe" : "Marcada como esgotada");
+      desenhar(); return toast(d.a === "reativar" ? "Reativada na Central e no site. Posts já editados não voltam sozinhos: use Postar de novo" : d.a === "golpe" ? "Marcada como golpe" : "Marcada como esgotada");
     }
   }
 }
@@ -1045,8 +1059,9 @@ function baixaCsv() {
 
 /* ---------- início ---------- */
 (async () => {
-  if ("serviceWorker" in navigator && !DEMO) navigator.serviceWorker.register("sw.js").catch(() => {});
-  document.title = "PingPromoBR · Central"; document.querySelectorAll("link[rel~=icon]").forEach(l => l.href = "favicon.png?v=2"); { const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) if (/PingPromo(?!BR)/.test(n.nodeValue)) n.nodeValue = n.nodeValue.replace(/PingPromo(?!BR)/g, "PingPromoBR"); }
+  aba = abaDaUrl();
+  if ("serviceWorker" in navigator && !DEMO) navigator.serviceWorker.register("/sw.js").catch(() => {});
+  document.title = "PingPromoBR · Central"; document.querySelectorAll("link[rel~=icon]").forEach(l => l.href = "/favicon.png?v=2"); { const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) if (/PingPromo(?!BR)/.test(n.nodeValue)) n.nodeValue = n.nodeValue.replace(/PingPromo(?!BR)/g, "PingPromoBR"); }
   { const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = "#0e1014"; }
   if (DEMO) { $("#aviso").hidden = false; perfil = { papel: "admin", nome: "Demonstração", ativo: true, user_id: "1", email: "demo@exemplo.com" }; if (/equipe/.test(location.search)) Object.assign(perfil, { papel: "equipe", pessoa_id: "6936", nome: "Pessoa Exemplo" }); demo(); return abrir(); }
   if (!window.supabase) return telaLogin("Não consegui carregar o sistema de login. Verifique a internet.");

@@ -864,3 +864,15 @@ input,select,textarea{border-radius:10px}
 .ml-sw{display:grid;gap:10px;margin:14px 0}.ml-op{align-items:flex-start!important}.ml-op em{display:grid;gap:2px}.ml-op em b{color:var(--texto);font-size:14px}.ml-op em small{color:var(--apagado);font-size:12.5px}
 .ml-n{display:flex;gap:18px;flex-wrap:wrap}.ml-n label{display:flex;align-items:center;gap:8px;font-weight:600;color:var(--suave);font-size:13.5px}.ml-n select{width:auto}
 .ml-err{margin:8px 0 0;font-size:13px;color:#ff9fb0;background:rgba(255,92,122,.08);border:1px solid rgba(255,92,122,.25);border-radius:10px;padding:8px 10px}
+/* v50: a Central ocupa a tela toda (sem faixas vazias nas laterais) */
+.app2{max-width:none;width:100%;padding:0 clamp(16px,2vw,40px) 110px}
+.cab{margin:0 calc(-1 * clamp(16px,2vw,40px)) 26px;padding:12px clamp(16px,2vw,40px)}
+.mk{max-width:min(1280px,100%)}
+@media (min-width:1600px){
+  .ini3{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr)}
+  .kpis2{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+  .site-g{grid-template-columns:minmax(0,1fr) 440px}
+  .ach2{grid-template-columns:minmax(0,1fr) 380px}
+  .equipe-g,.lojas-g{grid-template-columns:repeat(auto-fill,minmax(380px,1fr))}
+}
+@media (max-width:700px){.app2{padding:0 12px 110px}.cab{margin:0 -12px 18px;padding:10px 12px}}
