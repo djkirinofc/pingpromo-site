@@ -27,8 +27,15 @@ jobs:
         run: |
           git config user.name "PingPromoBR catalogo"
           git config user.email "actions@users.noreply.github.com"
-          git add p sitemap.xml 404.html cupons.html maiores-descontos.html novidades.html catalogo.html catalogo loja categoria
-          if git diff --cached --quiet; then echo "Nada mudou"; exit 0; fi
-          git commit -m "catalogo: paginas atualizadas"
-          for i in 1 2 3; do git pull --rebase -q && git push && exit 0; sleep 5; done
+          # se alguem publicou no meio tempo e as paginas brigarem, refaz tudo em cima da versao nova
+          for i in 1 2 3; do
+            git add p sitemap.xml 404.html cupons.html maiores-descontos.html novidades.html catalogo.html catalogo loja categoria
+            if git diff --cached --quiet; then echo "Nada mudou"; exit 0; fi
+            git commit -qm "catalogo: paginas atualizadas"
+            git pull --rebase -q && git push && exit 0
+            git rebase --abort || true
+            git fetch -q origin main && git reset -q --hard origin/main
+            python catalogo/gerar.py && node catalogo/aprender.js
+            sleep 5
+          done
           exit 1
