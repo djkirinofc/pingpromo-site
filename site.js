@@ -209,7 +209,11 @@ function carregarCatalogo() {
 const ler_ls = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || d); } catch (_) { return JSON.parse(d); } };
 const gravar_ls = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} };
 salvos = new Set(ler_ls("pp_salvos", "[]")); alertas = ler_ls("pp_alertas", "[]"); avisados = new Set(ler_ls("pp_avisados", "[]"));
-const tamanho = () => innerWidth > 1060 ? 16 : 12;
+const tamanho = () => { // linhas completas: 16 por pagina arredondado pro numero de colunas da grade
+  if (innerWidth <= 1060) return 12;
+  const g = document.getElementById("grade"), c = g ? getComputedStyle(g).gridTemplateColumns.split(" ").length : 4;
+  return c > 1 ? c * Math.ceil(16 / c) : 16;
+};
 
 /* ---------- utilidades de interação ---------- */
 let tt;
