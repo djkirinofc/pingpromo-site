@@ -263,7 +263,7 @@ addEventListener("resize", medirTopo);
 $("subir").onclick = () => scrollTo({ top: 0, behavior: reduz ? "auto" : "smooth" });
 
 /* ---------- dados ---------- */
-const BANCO = "https://mjsncncovhlydlzbyqby.supabase.co/rest/v1/vitrine?select=*&order=criado_em.desc&limit=200";
+const BANCO = "https://mjsncncovhlydlzbyqby.supabase.co/rest/v1/vitrine?select=*&order=atualizado_em.desc&limit=200";
 const CHAVE_PUBLICA = "sb_publishable_x5YAeluiJloJYx_lDR9DJQ_-Kqx15EV";
 const CURTO = "https://pingpromobr.com.br/o/";
 function paraISO(t) { if (t == null) return null; const n = Number(t); if (!isNaN(n)) return new Date(n > 1e12 ? n : n * 1000).toISOString(); const d = new Date(t); return isNaN(d) ? null : d.toISOString(); }
@@ -296,7 +296,12 @@ async function ler() {
     const r = await fetch("./vitrine.json?t=" + Date.now(), { cache: "no-store" });
     lista = await r.json();
   }
-  return agrupar(lista.map(o => { o.loja = CANON[semAcento(o.loja)] || o.loja; o.criado_em = o.criado_em || paraISO(o.timestamp); classificar(o); return o; }));
+  return agrupar(lista.map(o => {
+    o.loja = CANON[semAcento(o.loja)] || o.loja; o.criado_em = o.criado_em || paraISO(o.timestamp);
+    // oferta que voltou a sair nos canais: conta como nova (senao fica no fim da lista com a data do 1o post)
+    if (o.atualizado_em && new Date(o.atualizado_em) > new Date(o.criado_em)) { o._primeiro = o.criado_em; o.criado_em = o.atualizado_em; }
+    classificar(o); return o;
+  }));
 }
 /* ---------- mesmo produto: junta anúncios repetidos e o mesmo item em lojas diferentes ---------- */
 const RUIDO = new Set("novo nova novos original originais oficial promocao promo oferta lacrado lacrada envio imediato pronta entrega frete gratis gratuito com sem de da do das dos para pra e em a o as os kit unidade unidades un brasil br".split(" "));
