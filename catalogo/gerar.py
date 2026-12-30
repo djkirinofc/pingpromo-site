@@ -15,6 +15,7 @@ import json
 import math
 import os
 import re
+import shutil
 import sys
 import unicodedata
 import urllib.request
@@ -473,6 +474,12 @@ def main():
             novo = f"/p/{ids_novos[i]}/"
             gravar(SAIDA / s / "index.html", f'<!doctype html><meta charset="utf-8"><meta name="robots" content="noindex">'
                    f'<link rel="canonical" href="{SITE}{novo}"><meta http-equiv="refresh" content="0;url={novo}"><a href="{novo}">Ver produto</a>')
+    # produto que saiu do catalogo (ex.: loja removida, como a Terabyte): apaga a pagina velha, senao ela fica no ar com preco antigo
+    for d in SAIDA.iterdir():
+        f = d / "index.html"
+        if d.is_dir() and d.name != "c" and d.name not in vivos and not (d / ".fixo").exists() and f.exists() \
+                and "window.PRODUTO=" in f.read_text(encoding="utf-8"):
+            shutil.rmtree(d)
 
     for c, lista in por_cat.items():
         cs = slugificar(c)
@@ -482,7 +489,7 @@ def main():
             f"{SITE}/p/c/{cs}/", vitrine(lista)[:300], cats))
     gravar(SAIDA / "index.html", html_lista(
         "Catálogo de produtos: compare preços entre lojas | PingPromoBR", "Catálogo de produtos",
-        f"{len(produtos)} produtos com o preço em cada loja (Shopee, AliExpress, Amazon, Mercado Livre, KaBuM e Terabyte) e o histórico de preço.",
+        f"{len(produtos)} produtos com o preço em cada loja (Shopee, AliExpress, Amazon, Mercado Livre e KaBuM) e o histórico de preço.",
         f"{SITE}/p/", vitrine(produtos)[:120], cats))
 
     def resumo(p):
