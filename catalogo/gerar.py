@@ -302,9 +302,9 @@ def trocar_meta(h, atributo, nome, valor):
     return padrao.sub(lambda m: m.group(1) + esc(valor) + m.group(2), h, count=1)
 
 
-def pagina(titulo, desc, url, corpo, imagem=None, og_tipo="website", extra="", dados=None, robots="index,follow"):
-    h = modelo()
-    h = h.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n<base href="/">', 1)
+def cabeca(h, titulo, desc, url, imagem=None, og_tipo="website", extra="", robots="index,follow"):
+    if "<base " not in h:
+        h = h.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n<base href="/">', 1)
     h = re.sub(r"<title>.*?</title>", lambda m: f"<title>{esc(titulo)}</title>", h, count=1, flags=re.S)
     h = trocar_meta(h, "name", "description", desc)
     h = re.sub(r'<link rel="canonical" href="[^"]*">', lambda m: f'<link rel="canonical" href="{esc(url)}">', h, count=1)
@@ -314,6 +314,11 @@ def pagina(titulo, desc, url, corpo, imagem=None, og_tipo="website", extra="", d
                              ("name", "twitter:image", imagem or f"{SITE}/og-image.png?v=2")):
         h = trocar_meta(h, atr, nome, valor)
     h = h.replace("</head>", f'<meta name="robots" content="{robots}">{extra}\n</head>', 1)
+    return h
+
+
+def pagina(titulo, desc, url, corpo, imagem=None, og_tipo="website", extra="", dados=None, robots="index,follow"):
+    h = cabeca(modelo(), titulo, desc, url, imagem, og_tipo, extra, robots)
     h = h.replace('<section id="v-ofertas">', '<section id="v-ofertas" hidden>', 1)
     h = h.replace('<section id="v-oferta" hidden></section>', f'<section id="v-oferta">{corpo}</section>', 1)
     js = "window.PAGINA_FIXA=true;" if dados is None else "window.PRODUTO=" + json.dumps(dados, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/") + ";"
@@ -391,7 +396,7 @@ def html_produto(p, parecidos):
                         "highPrice": f"{max(precos_ativos):.2f}", "offerCount": len(precos_ativos),
                         "availability": "https://schema.org/InStock"}
     migalha = {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
-        {"@type": "ListItem", "position": 1, "name": "Catálogo", "item": f"{SITE}/p/"},
+        {"@type": "ListItem", "position": 1, "name": "Catálogo", "item": f"{SITE}/catalogo"},
         {"@type": "ListItem", "position": 2, "name": p["categoria"], "item": f"{SITE}/p/c/{slugificar(p['categoria'])}/"},
         {"@type": "ListItem", "position": 3, "name": p["nome"], "item": url}]}
     extra = "".join(f'<script type="application/ld+json">{json.dumps(x, ensure_ascii=False).replace("</", "<\\/")}</script>'
@@ -399,7 +404,7 @@ def html_produto(p, parecidos):
     n_lojas = len(p["lojas"])
     desc = (f"{p['nome']}: " + (f"a partir de {reais(melhor['preco'])} " if melhor and melhor["preco"] else "")
             + f"em {n_lojas} loja{'s' if n_lojas > 1 else ''}. Compare preços e veja o histórico de preço no PingPromoBR.")
-    corpo = f'''<div class="fixa"><nav class="cam"><a href="p/">Catálogo</a><span class="s">/</span><a href="p/c/{slugificar(p["categoria"])}/">{esc(p["categoria"])}</a></nav>
+    corpo = f'''<div class="fixa"><nav class="cam"><a href="/catalogo">Catálogo</a><span class="s">/</span><a href="p/c/{slugificar(p["categoria"])}/">{esc(p["categoria"])}</a></nav>
 <h1 class="tt">{esc(p["nome"])}</h1>
 <p class="intro">{"Menor preço agora" if ativas else "Último preço visto"}: <b>{reais(melhor["preco"]) if melhor["preco"] else "—"}</b> na {esc(melhor["loja"])}{f". Menor preço que já registramos: {reais(p['menor_hist'])}" if p["menor_hist"] else ""}.</p>
 <ul class="lojas-fixa">{linhas}</ul>
@@ -427,18 +432,71 @@ def card(p):
             f'<div class="cd-p">{preco}<small>{len(p["lojas"])} loja{"s" if len(p["lojas"]) > 1 else ""}</small></div></a>')
 
 
-def html_lista(titulo, h1, intro, url, itens, cats):
+def html_lista(titulo, h1, intro, url, itens, cats, canonica=None):
     chips = "".join(f'<a href="p/c/{slugificar(c)}/">{esc(c)} <small>{n}</small></a>' for c, n in cats)
-    corpo = (f'<div class="fixa"><nav class="cam"><a href="/">Início</a><span class="s">/</span><a href="p/">Catálogo</a></nav>'
+    corpo = (f'<div class="fixa"><nav class="cam"><a href="/">Início</a><span class="s">/</span><a href="/catalogo">Catálogo</a></nav>'
              f'<h1 class="tt">{esc(h1)}</h1><p class="intro">{intro}</p><nav class="cats-fixa">{chips}</nav>'
              f'<div class="grade-cd">{"".join(card(p) for p in itens)}</div></div>')
-    return pagina(titulo, re.sub("<[^>]+>", "", intro), url, corpo)
+    return pagina(titulo, re.sub("<[^>]+>", "", intro), canonica or url, corpo)
 
 
 def gravar(caminho, texto):
     caminho.parent.mkdir(parents=True, exist_ok=True)
     if not caminho.exists() or caminho.read_text(encoding="utf-8") != texto:
         caminho.write_text(texto, encoding="utf-8")
+
+
+# ---------------- endereços do site (/cupons, /catalogo/hardware/placas-de-video, ...) ----------------
+# O GitHub Pages so entrega arquivo que existe: cada endereco fixo ganha uma copia do index.html com titulo e
+# descricao proprios (o site.js le o endereco e abre a tela certa). /cupons vem de cupons.html (sem barra no fim).
+# Endereco que muda toda hora (ex.: /oferta/<id>) cai no 404.html, que tambem abre o site.
+FONTE = (RAIZ / "site.js").read_text(encoding="utf-8")
+TAXO = [(m.group(1), json.loads("[" + m.group(2) + "]"))
+        for m in re.finditer(r'\{ cat: "([^"]+)", subs: \[([^\]]*)\] \}', FONTE)]
+LOJAS_SITE = json.loads(re.search(r"const LOJAS = (\[[^\]]*\]);", FONTE).group(1))
+DE_PARA = json.loads(re.search(r"const DE_PARA = (\{[^}]*\});", FONTE).group(1))
+
+
+def slug(txt):  # igual ao slugCat do site.js
+    return re.sub(r"[^a-z0-9]+", "-", sem_acento(txt)).strip("-")
+
+
+def pagina_rota(titulo, desc, caminho, cupons=False, robots="index,follow"):
+    h = cabeca(modelo(), titulo, desc, f"{SITE}{caminho}", robots=robots)
+    if cupons:
+        h = h.replace('<section id="v-ofertas">', '<section id="v-ofertas" hidden>', 1)
+        h = h.replace('<section id="v-cupons" hidden>', '<section id="v-cupons">', 1)
+    return h
+
+
+def gerar_rotas():
+    """Escreve as copias do index.html de cada endereco fixo e devolve [(caminho, frequencia, prioridade)]."""
+    rotas = [("/cupons", "Cupons de desconto de hoje | PingPromoBR",
+              "Cupons de desconto verificados da Shopee, AliExpress, Amazon, Mercado Livre e KaBuM, atualizados automaticamente.", True, "hourly", "0.9"),
+             ("/maiores-descontos", "Maiores descontos de hoje | PingPromoBR",
+              "As ofertas com os maiores descontos de hoje, verificadas automaticamente.", False, "hourly", "0.8"),
+             ("/novidades", "Ofertas novas | PingPromoBR", "As ofertas que acabaram de entrar no PingPromoBR.", False, "hourly", "0.7"),
+             ("/catalogo", "Catálogo de produtos: compare preços entre lojas | PingPromoBR",
+              "Todos os produtos que já passaram pelo PingPromoBR, com o preço em cada loja e o histórico de preço.", False, "daily", "0.8")]
+    for loja in LOJAS_SITE:
+        rotas.append((f"/loja/{slug(loja)}", f"Ofertas {loja} hoje | PingPromoBR",
+                      f"Ofertas e cupons da {loja} verificados automaticamente pelo PingPromoBR.", False, "hourly", "0.7"))
+    for cat, subs in TAXO:
+        for base, tit, txt, fr, pr in (("/catalogo", "preços no catálogo", "Produtos de {} com o preço em cada loja e o histórico de preço.", "daily", "0.6"),
+                                       ("/categoria", "ofertas de hoje", "Ofertas de {} de hoje, verificadas automaticamente.", "hourly", "0.6")):
+            rotas.append((f"{base}/{slug(cat)}", f"{cat}: {tit} | PingPromoBR", txt.format(cat), False, fr, pr))
+            for sub in subs:
+                rotas.append((f"{base}/{slug(cat)}/{slug(sub)}", f"{sub} ({cat}): {tit} | PingPromoBR", txt.format(sub), False, fr, "0.5"))
+    caminhos = {r[0] for r in rotas}
+    for caminho, titulo, desc, cup, _, _ in rotas:
+        h = pagina_rota(titulo, desc, caminho, cup)
+        gravar(RAIZ / (caminho.strip("/") + ".html"), h)
+        # se tambem existe uma pasta com esse nome (ex.: /catalogo/hardware/...), garante /catalogo/hardware/ tambem
+        if any(c.startswith(caminho + "/") for c in caminhos) or caminho == "/catalogo":
+            gravar(RAIZ / caminho.strip("/") / "index.html", h)
+    gravar(RAIZ / "404.html", pagina_rota("PingPromoBR — Ofertas, Promoções e Cupons Reais",
+                                          "Ofertas verificadas, menor preço real e cupons de desconto.", "/", robots="noindex,follow"))
+    return [(r[0], r[4], r[5]) for r in rotas]
 
 
 def main():
@@ -486,11 +544,12 @@ def main():
         gravar(SAIDA / "c" / cs / "index.html", html_lista(
             f"{c}: preços e ofertas | PingPromoBR", c,
             f"{len(lista)} produtos de {esc(c)} que já passaram pelo PingPromoBR, com o preço em cada loja e o histórico.",
-            f"{SITE}/p/c/{cs}/", vitrine(lista)[:300], cats))
+            f"{SITE}/p/c/{cs}/", vitrine(lista)[:300], cats,
+            canonica=f"{SITE}/catalogo/{slug(DE_PARA[c])}" if c in DE_PARA else None))
     gravar(SAIDA / "index.html", html_lista(
         "Catálogo de produtos: compare preços entre lojas | PingPromoBR", "Catálogo de produtos",
         f"{len(produtos)} produtos com o preço em cada loja (Shopee, AliExpress, Amazon, Mercado Livre e KaBuM) e o histórico de preço.",
-        f"{SITE}/p/", vitrine(produtos)[:120], cats))
+        f"{SITE}/p/", vitrine(produtos)[:120], cats, canonica=f"{SITE}/catalogo"))
 
     def resumo(p):
         l = next((x for x in p["lojas"] if x["preco"]), p["lojas"][0])
@@ -504,8 +563,8 @@ def main():
     gravar(SAIDA / "busca.json", json.dumps(busca, ensure_ascii=False, separators=(",", ":")))
     gravar(SAIDA / "ids.json", json.dumps(ids_novos, ensure_ascii=False, separators=(",", ":"), sort_keys=True))
 
-    urls = [(f"{SITE}/", AGORA, "hourly", "1.0"), (f"{SITE}/p/", AGORA, "hourly", "0.8")]
-    urls += [(f"{SITE}/p/c/{slugificar(c)}/", AGORA, "daily", "0.6") for c, _ in cats]
+    urls = [(f"{SITE}/", AGORA, "hourly", "1.0")]
+    urls += [(f"{SITE}{c}", AGORA, f, pr) for c, f, pr in gerar_rotas()]
     urls += [(f"{SITE}/p/{p['slug']}/", p["atualizado"], "daily", "0.7") for p in produtos]
     xml = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
     for u, d, f, pr in urls:

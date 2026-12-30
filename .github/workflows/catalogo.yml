@@ -3,6 +3,9 @@ on:
   schedule:
     - cron: "17 * * * *"   # de hora em hora
   workflow_dispatch:
+  push:                     # index.html mudou: refaz as copias (/cupons, /catalogo/...) com a versao nova
+    branches: [main]
+    paths: ["index.html", "catalogo/gerar.py"]
 permissions:
   contents: write
 concurrency:
@@ -24,7 +27,7 @@ jobs:
         run: |
           git config user.name "PingPromoBR catalogo"
           git config user.email "actions@users.noreply.github.com"
-          git add p sitemap.xml
+          git add p sitemap.xml 404.html cupons.html maiores-descontos.html novidades.html catalogo.html catalogo loja categoria
           if git diff --cached --quiet; then echo "Nada mudou"; exit 0; fi
           git commit -m "catalogo: paginas atualizadas"
           for i in 1 2 3; do git pull --rebase -q && git push && exit 0; sleep 5; done

@@ -3,6 +3,8 @@ Allow: /
 Disallow: /painel-app/
 Disallow: /p/sem-categoria.json
 Disallow: /p/vocab.json
+Disallow: /catalogo/gerar.py
+Disallow: /catalogo/aprender.js
 # nomes de consulta ao banco que aparecem no codigo do site (nao sao paginas)
 Disallow: /vitrine_historico
 Disallow: /resumo_dia
