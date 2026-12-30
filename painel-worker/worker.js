@@ -1,7 +1,7 @@
 // Central do PingPromoBR (central.pingpromobr.com.br). Worker "pingpromo-painel" no Cloudflare.
 // painel.pingpromobr.com.br continua no ar: /img e os arquivos seguem servidos ali (o robô usa),
 // e as telas são redirecionadas para o mesmo endereço em central.pingpromobr.com.br.
-// O HTML abaixo é gerado a partir de painel-worker/index.html (ver publicar.py).
+// Fonte: painel-worker/ no repositório pingpromo-site. Para publicar: python montar.py e subir worker.final.js no Worker.
 const HTML = __HTML__;
 const BASE = "https://pingpromobr.com.br/painel-app";
 const CENTRAL = "central.pingpromobr.com.br";
