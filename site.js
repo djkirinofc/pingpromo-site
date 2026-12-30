@@ -52,11 +52,33 @@ const TAXO = [
   { cat: "Celulares e acessórios", subs: ["Smartphones", "Carregadores e power banks", "Capas e películas", "Smartwatches"] },
   { cat: "TV e áudio", subs: ["TVs", "Caixas de som", "Fones de ouvido", "Projetores", "Streaming e assistentes"] },
   { cat: "Redes e informática", subs: ["Roteadores e redes", "Impressoras", "Notebooks", "Tablets e acessórios", "Adaptadores e armazenamento"] },
-  { cat: "Casa e eletrodomésticos", subs: ["Climatização", "Eletrodomésticos", "Cozinha", "Ferramentas", "Iluminação e casa inteligente", "Móveis"] },
-  { cat: "Saúde, beleza e fitness", subs: ["Perfumes e beleza", "Suplementos", "Fitness"] },
+  { cat: "Casa e eletrodomésticos", subs: ["Climatização", "Eletrodomésticos", "Cozinha", "Utilidades domésticas", "Cama, mesa e banho", "Decoração", "Ferramentas", "Elétrica e segurança", "Iluminação e casa inteligente", "Jardim, piscina e camping", "Móveis"] },
+  { cat: "Moda e acessórios", subs: ["Roupas", "Calçados", "Cuecas, calcinhas e meias", "Bolsas, mochilas e malas", "Relógios", "Óculos", "Joias e bijuterias", "Bonés e acessórios"] },
+  { cat: "Saúde, beleza e fitness", subs: ["Perfumes", "Skincare e maquiagem", "Cabelos", "Higiene pessoal", "Barbear e depilação", "Suplementos", "Fitness e esportes"] },
+  { cat: "Mercado", subs: ["Alimentos", "Bebidas", "Limpeza", "Pet"] },
+  { cat: "Brinquedos, bebês e geek", subs: ["Brinquedos", "LEGO e blocos", "Colecionáveis e cards", "Bebês"] },
+  { cat: "Automotivo", subs: ["Carro", "Moto e bike"] },
+  { cat: "Livros e papelaria", subs: [] },
   { cat: "Outros", subs: [] }
 ];
 const REGRAS = [
+  [/^(?!.*(ventilador|argb|\bfan\b)).*(\blego\b|blocos de montar)/, "Brinquedos, bebês e geek", "LEGO e blocos"],
+  [/automotiv|lavar (carro|moto)|pretinho|cera (automotiva|carnauba)|\bpneus?\b|calibrador/, "Automotivo", "Carro"],
+  [/^lava.?loucas|lava.?loucas \d+ servicos|maquina de lavar loucas/, "Casa e eletrodomésticos", "Eletrodomésticos"],
+  [/sabao (liquido|em po)|amaciante|desinfetante|detergente|limpador (multiuso|perfumado|sanitario|para limpeza|\d)|limpa.?telas|papel (toalha|higienico)|guardanapo/, "Mercado", "Limpeza"],
+  [/processador de alimentos|chaleira|torradeira|espremedor|\bmixer\b/, "Casa e eletrodomésticos", "Cozinha"],
+  [/papa bolinhas|tira pelos de roupa|porta capsulas|suporte (de )?escova|dispenser|garrafa (de agua )?termica|\bcopo termico/, "Casa e eletrodomésticos", "Utilidades domésticas"],
+  [/adega|filtro de agua|purificador de agua/, "Casa e eletrodomésticos", "Eletrodomésticos"],
+  [/escova (alisadora|secadora|rotativa)|secador de cabelo|chapinha|prancha (alisadora|de cabelo)|modelador de cachos/, "Saúde, beleza e fitness", "Cabelos"],
+  [/escova (de dente|dental|eletrica oral)|oral-?b|creme dental|fio dental|enxaguante/, "Saúde, beleza e fitness", "Higiene pessoal"],
+  [/smart ?band|smart ?watch|relogio .*(chamadas|bluetooth|inteligente)|apple watch|garmin|forerunner|galaxy watch/, "Celulares e acessórios", "Smartwatches"],
+  [/rato (de jogos|gamer|sem fio)/, "Periféricos", "Mouses"],
+  [/alloy origins|combo gamer/, "Periféricos", "Teclados"],
+  [/gamesir|game ?controller|gaming controller|hyperx clutch/, "Games", "Controles e acessórios"],
+  [/auriculares/, "TV e áudio", "Fones de ouvido"],
+  [/roku (streaming|express|stick)|streaming stick/, "TV e áudio", "Streaming e assistentes"],
+  [/carro eletrico .*(infantil|controle)|mini moto|\b(6|12) ?v\b.*(infantil|menin)|carrinho(?! de (bebe|compras))|controle remoto .*(carro|picape|brinquedo)|brinquedo/, "Brinquedos, bebês e geek", "Brinquedos"],
+  [/bebe conforto|travel system|carrinho de bebe|fralda|mamadeira|chupeta|\bbaby\b.*(lenco|bepantol)/, "Brinquedos, bebês e geek", "Bebês"],
   [/cadeira|\bmesa (com|gamer|digital|escritorio)|escrivaninha/, "Games", "Cadeiras e mesas"],
   [/\bsofa\b|poltrona|estante|guarda-?roupa/, "Casa e eletrodomésticos", "Móveis"],
   [/volante|controlador|gamepad/, "Games", "Controles e acessórios"],
@@ -101,18 +123,65 @@ const REGRAS = [
   [/geladeira|fogao|microondas|lavadora|maquina de lavar|aspirador|secadora|freezer/, "Casa e eletrodomésticos", "Eletrodomésticos"],
   [/panela|frigideira|fritadeira|air ?fryer|cafeteira|liquidificador|batedeira|sanduicheira/, "Casa e eletrodomésticos", "Cozinha"],
   [/furadeira|parafusadeira|makita|ferramenta|serra |chave de fenda|torx/, "Casa e eletrodomésticos", "Ferramentas"],
-  [/perfume|colonia|hinode|desodorante|shampoo|hidratante|barbeador/, "Saúde, beleza e fitness", "Perfumes e beleza"],
-  [/creatina|whey|proteina|pasta de amendoim|suplemento|bcaa|colageno/, "Saúde, beleza e fitness", "Suplementos"],
-  [/esteira|bicicleta ergometrica|halter|academia/, "Saúde, beleza e fitness", "Fitness"]
+  [/colonia|hinode|eau de|\bedp\b|\bedt\b|parfum|\bperfume\b|shakira|body splash|kaiak|\bzaad\b|boticario|lattafa|kit presente/, "Saúde, beleza e fitness", "Perfumes"],
+  [/barbear|barbeador|depilar|depilacao|gillette|aparador|oneblade|maquina de (corte|acabamento)|lamina(s)? de/, "Saúde, beleza e fitness", "Barbear e depilação"],
+  [/shampoo|condicionador|leave-?in|capilar|cabelo|mascara (de tratamento|wella|capilar)|\btruss\b|\bwella\b|elseve|pantene|\bjuba\b|\bamend\b|siage|bond intense/, "Saúde, beleza e fitness", "Cabelos"],
+  [/protetor solar|serum|facial|hidratante|locao|base liquida|maquiagem|batom|protetor labial|rimel|creme (intensivo|noturno|retexturizador)|effaclar|medicube|principia|sallve|bioderma|eucerin|la roche|isdin|skin aqua|biore|glycolic|eudora|darrow/, "Saúde, beleza e fitness", "Skincare e maquiagem"],
+  [/sabonete|desodorante|absorvente|cotonete|lenco umedecido|gel higienizante|alcool gel|papel higienico/, "Saúde, beleza e fitness", "Higiene pessoal"],
+  [/creatina|whey|proteina|pasta de amendoim|suplemento|bcaa|colageno|pre.?treino|energy gel|melatonina|vitamina|softgel|cafeina|\d+ capsulas (veganas|vegetais|softgel)/, "Saúde, beleza e fitness", "Suplementos"],
+  [/esteira|bicicleta ergometrica|halter|academia|chuteira|munhequeira|porta medalhas|corrida|ciclismo|\bskate|patins|massageador|balanca corporal|bioimpedancia|bola de/, "Saúde, beleza e fitness", "Fitness e esportes"],
+  // moda
+  [/tenis|chinelo|sandalia|\bslide\b|\bbota\b|sapato|sapatenis|rasteira|tamanco|palmilha/, "Moda e acessórios", "Calçados"],
+  [/cueca|calcinha|sutia|\bmeias?\b|pijama|baby doll|samba cancao|soquete|jockstrap/, "Moda e acessórios", "Cuecas, calcinhas e meias"],
+  [/mochila|bolsa|\bmala\b|malas? de|pochete|carteira|lancheira|shoulder bag|necessaire/, "Moda e acessórios", "Bolsas, mochilas e malas"],
+  [/relogio|invicta|technos|\bcasio\b|\borient\b|g-?shock|\bwatch\b/, "Moda e acessórios", "Relógios"],
+  [/oculos|armacao/, "Moda e acessórios", "Óculos"],
+  [/colar|pulseira(?!s? (de silicone|esportivas?|para))|bracelete|\banel\b|brinco|pandora|prata de lei|corrente/, "Moda e acessórios", "Joias e bijuterias"],
+  [/\bbone\b|guarda.?chuva|\bcinto\b/, "Moda e acessórios", "Bonés e acessórios"],
+  [/camiseta|camisa|blusa|regata|\bcalca\b|bermuda|\bshorts?\b|vestido|\bsaia\b|jaqueta|casaco|moletom|legging|conjunto (feminino|masculino)|\btop (esportivo|basic|fitness|feminino|cropped|academia)|sunga|saida de praia|t-?shirt|\bpolo\b|segunda pele/, "Moda e acessórios", "Roupas"],
+  // casa
+  [/\bmanta\b|colcha|lencol|edredom|travesseiro|toalha|cobertor|fronha/, "Casa e eletrodomésticos", "Cama, mesa e banho"],
+  [/piscina|\bboia\b|guarda.?sol|ombrelone|gazebo|\btenda\b|camping|ducha|banheira|mangueira|churrasqueira|jardim/, "Casa e eletrodomésticos", "Jardim, piscina e camping"],
+  [/fechadura|porteiro|interfone|campainha|tomada|interruptor|cabo flexivel|fio unipolar|disjuntor|extensao eletrica|filtro de linha/, "Casa e eletrodomésticos", "Elétrica e segurança"],
+  [/esmerilhadeira|lixadeira|\bescada\b|alicate|trena/, "Casa e eletrodomésticos", "Ferramentas"],
+  [/split|\bbtu\b/, "Casa e eletrodomésticos", "Climatização"],
+  [/espelho|quadro|tapete|cortina|banner|decoracao/, "Casa e eletrodomésticos", "Decoração"],
+  [/tabua|utensilio|escorredor|balanca (digital )?(de )?cozinha|\bbowls?\b|tigela|tijela|cesto|mandolin|fatiar|\bpotes?\b|garrafa termica|\bcopo|talher|porta escova/, "Casa e eletrodomésticos", "Utilidades domésticas"],
+  // mercado
+  [/whisky|\bgin\b|vodka|\bvinho|cerveja|energetico|licor|cachaca|\brum\b/, "Mercado", "Bebidas"],
+  [/ketchup|mostarda|maionese|geleia|alfajor|chiclete|trident|wafer|ovomaltine|creme crocante|biscoito|chocolate|bombom|\bcafe\b|achocolatado|azeite|arroz|feijao|macarrao|dolce gusto|nescafe|panettone/, "Mercado", "Alimentos"],
+  [/coleira|antipulga|areia (sanitaria|biodegradavel|higienica)|cama pet|\bracao\b|\bpet\b|petisco|arranhador|\bkadi\b/, "Mercado", "Pet"],
+  [/limpador(?! de tela)|saponaceo|agua sanitaria|tira limo|\bfinish\b|para lava.?loucas|odorizante|odores|sanitario|\bpato\b|\bcif\b|\bveja\b|limppano|lixo|comfort|brilhante|esponja|vassoura|\bbalde\b|repelente|inseticida/, "Mercado", "Limpeza"],
+  // outros grupos
+  [/funko|boneco|boneca|miniatura|pokemon|\btcg\b|estatua|fantasia|colecionavel|action figure/, "Brinquedos, bebês e geek", "Colecionáveis e cards"],
+  [/rack .*carro|para.?brisa|painel (do|de) carro|limpeza (interna )?de painel|restaurax|\bcarros?\b/, "Automotivo", "Carro"],
+  [/\bmoto\b|capacete|bicicleta|patinete/, "Automotivo", "Moto e bike"],
+  [/\blivro|capa mole|\bebook|caderno|agenda|papelaria/, "Livros e papelaria", ""]
 ];
-const DE_PARA = { "Hardware": "Hardware", "Periféricos": "Periféricos", "Games e espaço gamer": "Games", "Celular e acessórios": "Celulares e acessórios", "TV e áudio": "TV e áudio", "Eletrodomésticos": "Casa e eletrodomésticos", "Computadores": "Redes e informática", "Casa inteligente e redes": "Redes e informática" };
+const DE_PARA = { "Moda": "Moda e acessórios", "Geek": "Brinquedos, bebês e geek", "Hardware": "Hardware", "Periféricos": "Periféricos", "Games e espaço gamer": "Games", "Celular e acessórios": "Celulares e acessórios", "TV e áudio": "TV e áudio", "Eletrodomésticos": "Casa e eletrodomésticos", "Computadores": "Redes e informática", "Casa inteligente e redes": "Redes e informática" };
+// palavras que o robo aprendeu sozinho (p/vocab.json, gerado toda hora pelo catalogo/aprender.js)
+const STOP_VOCAB = new Set("para com sem kit unidade unidades original premium novo nova preto preta branco branca azul rosa cinza verde vermelho prata dourado masculino feminino unissex adulto infantil tamanho cores sortido sortidas grande pequeno medio mini super extra ultra plus max pro pack combo pecas conjunto completo inox lava seca steam power portatil eletrico eletrica digital profissional universal compativel".split(" "));
+function palavrasVocab(nome) { return semAcento(nome).split(/[^a-z0-9]+/).filter(p => p.length >= 4 && !/\d/.test(p) && !STOP_VOCAB.has(p)); }
+function usarVocab(o, soCat) {
+  // soCat: a loja ja disse a categoria; o vocabulario so escolhe a subcategoria dentro dela
+  if (!VOCAB) return false;
+  const pontos = {};
+  for (const p of new Set(palavrasVocab(o.nome))) { const v = VOCAB[p]; if (v && (!soCat || v[0] === soCat)) { const k = v[0] + "|" + v[1]; pontos[k] = (pontos[k] || 0) + v[2] * Math.min(1, v[3] / 5); } }
+  const ord = Object.entries(pontos).sort((x, y) => y[1] - x[1]);
+  if (!ord.length || ord[0][1] < (soCat ? 0.8 : 1.5) || (ord[1] && ord[0][1] < ord[1][1] * 1.5)) return false;
+  [o._cat, o._sub] = ord[0][0].split("|"); o._aprendido = true; return true;
+}
 function classificar(o) {
   const n = semAcento(o.nome), cabeca = n.split(/\s+/).slice(0, 6).join(" ");
-  for (const txt of [cabeca, n]) for (const [re, cat, sub] of REGRAS) if (re.test(txt)) { o._cat = cat; o._sub = sub; return; }
-  o._cat = DE_PARA[o.categoria] || "Outros"; o._sub = "";
+  for (const txt of [cabeca, n]) for (const [re, cat, sub] of REGRAS) if (re.test(txt)) { o._cat = cat; o._sub = sub; o._regra = true; return; }
+  const daLoja = DE_PARA[o.categoria];
+  if (usarVocab(o, daLoja)) return;
+  o._cat = daLoja || "Outros"; o._sub = "";
 }
 
 /* ---------- estado ---------- */
+let VOCAB = null;
+const VOCAB_P = fetch("p/vocab.json").then(r => r.ok ? r.json() : null).then(v => { VOCAB = v; }).catch(() => {});
 let precoMin = null, precoMax = null, descMin = 0, soHoje = false, CFG = {}, MODO = null;
 let ofertas = [], q = "", lojaAtiva = "", catAtiva = "", subAtiva = "", ordem = "recentes", soCupom = false, soSalvos = false, cupomFiltro = "", pagina = 1, paginaC = 1, vista = "grade", lojaCup = "", rotaAtual = "ofertas", yLista = 0;
 let salvos = new Set(), alertas = [], avisados = new Set();
@@ -122,7 +191,7 @@ const listaAtual = () => fonte === "catalogo" ? (CATALOGO || []) : ofertas;
 function marcaDe(nome) { const ns = semAcento(nome); return MARCAS_PROD.find(m => new RegExp("(^|[^a-z0-9])" + semAcento(m).replace(/[-]/g, "[- ]?") + "([^a-z0-9]|$)").test(ns)) || ""; }
 function carregarCatalogo() {
   if (CATALOGO) return Promise.resolve(CATALOGO);
-  return catBusca().then(l => {
+  return Promise.all([catBusca(), VOCAB_P]).then(([l]) => {
     CATALOGO = l.map(p => {
       const o = { id: "p:" + p.s, _prod: p.s, nome: p.n, imagem: p.i, categoria: p.c, preco: p.p, preco_antigo: p.pa, desconto: p.d || 0,
         loja: p.l[0], _lojas: p.l, _ativa: p.a, cupom: p.cp || null, criado_em: p.t, link: location.origin + "/p/" + p.s + "/", _rep: true, _lojaRep: true };
@@ -213,6 +282,7 @@ function juntarProduto() {
 }
 async function ler() {
   let lista;
+  await VOCAB_P;
   try {
     const r = await fetch(BANCO, { headers: { apikey: CHAVE_PUBLICA }, cache: "no-store" });
     if (!r.ok) throw new Error(r.status);

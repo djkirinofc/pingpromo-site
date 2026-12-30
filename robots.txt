@@ -1,6 +1,8 @@
 User-agent: *
 Allow: /
 Disallow: /painel-app/
+Disallow: /p/sem-categoria.json
+Disallow: /p/vocab.json
 # nomes de consulta ao banco que aparecem no codigo do site (nao sao paginas)
 Disallow: /vitrine_historico
 Disallow: /resumo_dia

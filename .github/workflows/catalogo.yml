@@ -18,6 +18,8 @@ jobs:
           python-version: "3.12"
       - name: Gerar paginas
         run: python catalogo/gerar.py
+      - name: Aprender categorias
+        run: node catalogo/aprender.js
       - name: Publicar
         run: |
           git config user.name "PingPromoBR catalogo"
