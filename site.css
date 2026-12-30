@@ -54,8 +54,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 .painel-drop{position:absolute;right:0;top:calc(100% + 10px);min-width:330px;background:var(--cartao);border:1.5px solid var(--linha2);border-radius:18px;padding:12px;box-shadow:0 24px 60px rgba(0,0,0,.5);display:none;grid-template-columns:repeat(2,1fr);gap:4px;max-height:70vh;overflow:auto}
 .drop.aberto .painel-drop{display:grid;animation:desce .22s cubic-bezier(.2,.9,.3,1.2)}
 @keyframes desce{from{opacity:0;transform:translateY(-8px) scale(.97)}}
-.painel-drop button{background:none;border:0;text-align:left;padding:9px 10px;border-radius:10px;display:flex;align-items:center;gap:10px;font-weight:600;font-size:.9rem}
-.painel-drop button:hover{background:rgba(255,255,255,.08)}
+.painel-drop button,.painel-drop a{background:none;border:0;text-align:left;padding:9px 10px;border-radius:10px;display:flex;align-items:center;gap:10px;font-weight:600;font-size:.9rem}
+.painel-drop button:hover,.painel-drop a:hover{background:rgba(255,255,255,.08)}
 .painel-drop small{display:block;color:var(--suave);font-weight:500;font-size:.74rem}
 .bolinha{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font:800 .8rem var(--titulo);color:#fff;flex:none;background:var(--cor,#059669)}
 .icone{position:relative;width:42px;height:42px;border-radius:50%;border:1.5px solid var(--linha);background:rgba(255,255,255,.04);display:grid;place-items:center;transition:.2s;flex:none}
@@ -224,7 +224,7 @@ a.slide{color:inherit;text-decoration:none;cursor:pointer}
 .ferr{display:flex;gap:8px;align-items:center}
 .chip{flex:0 0 auto;padding:7px 14px;border-radius:999px;border:1.5px solid var(--linha);background:transparent;color:var(--texto);font:600 .86rem var(--corpo);transition:.2s;white-space:nowrap}
 .chip:hover{border-color:var(--lima)}
-.chip[aria-pressed="true"]{background:var(--lima);color:var(--tinta);border-color:var(--lima)}
+.chip[aria-pressed="true"],.chip[aria-current="true"]{background:var(--lima);color:var(--tinta);border-color:var(--lima)}
 .vista{display:flex;border:1.5px solid var(--linha);border-radius:12px;overflow:hidden}
 .vista button{border:0;background:none;width:38px;height:34px;display:grid;place-items:center;transition:.2s}
 .vista button[aria-pressed="true"]{background:var(--lima);color:var(--tinta)}
@@ -564,3 +564,6 @@ html[data-arco] .hero{border-image:linear-gradient(90deg,#e40303,#ff8c00,#ffed00
   .foto .loja{top:auto;bottom:10px;left:10px;right:auto;max-width:58%;font-size:.7rem;padding:4px 9px}
   .cta{padding:10px 4px;font-size:.8rem}
 }
+/* atalhos que viraram links (<a href>): mesmo visual dos botões */
+a.sl,a.chip,a.marca,a.lk,.painel-drop a{cursor:pointer}
+a.sl,a.chip{display:inline-block;text-align:center}

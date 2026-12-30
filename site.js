@@ -372,7 +372,7 @@ function montarTicker() {
 }
 function lojasLista() { const c = contagens("loja"), oc = (CFG.lojasOcultas || []).map(semAcento); const extras = Object.keys(c).filter(l => !LOJAS.includes(l)); return [...LOJAS, ...extras].map(l => [l, c[l] || 0]).filter(([l, n]) => n > 0 && !oc.includes(semAcento(l))); }
 function montarLojasMenu() {
-  $("p-lojas").innerHTML = lojasLista().map(([l, n]) => { const m = marca(l); return `<button type="button" data-loja="${esc(l)}">${bol(l)}<span>${esc(l)}<small>${n ? n + (n === 1 ? " oferta" : " ofertas") : "sem ofertas agora"}</small></span></button>`; }).join("");
+  $("p-lojas").innerHTML = lojasLista().map(([l, n]) => { const m = marca(l); return `<a href="${esc(hrefLoja(l))}" data-loja="${esc(l)}">${bol(l)}<span>${esc(l)}<small>${n ? n + (n === 1 ? " oferta" : " ofertas") : "sem ofertas agora"}</small></span></a>`; }).join("");
 }
 let megaCat = "";
 const slugCat = c => semAcento(c).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
@@ -394,7 +394,7 @@ function montarMega() {
   };
   // o catálogo (≈600 KB) só baixa quando o Departamentos é aberto, não ao abrir o site
   if (CATALOGO) desenha(); else if ($("mega").classList.contains("aberto")) carregarCatalogo().then(desenha);
-  $("quick").innerHTML = arv.filter(t => t.cat !== "Outros").map(t => `<button class="sl${catAtiva === t.cat ? " on" : ""}" type="button" data-cat="${esc(t.cat)}" data-sub="">${esc(t.cat)}</button>`).join("");
+  $("quick").innerHTML = arv.filter(t => t.cat !== "Outros").map(t => `<a class="sl${catAtiva === t.cat ? " on" : ""}" href="${esc(hrefCat(t.cat))}" data-cat="${esc(t.cat)}" data-sub="">${esc(t.cat)}</a>`).join("");
   ajustaQuick();
 }
 function ajustaQuick() {
@@ -410,8 +410,8 @@ function montarGaveta() {
   const arv = arvore();
   $("gaveta-miolo").innerHTML = `<a class="logo" href="/" data-home><img src="logo.png?v=2" alt=""><span style="display:inline">PingPromo<em class="br">BR</em></span></a>
     <h3>Navegar</h3><a class="lk" href="/" data-home>Ofertas</a><a class="lk" href="/cupons" data-fecha>Cupons</a><a class="lk" href="/catalogo" data-fecha>Catálogo (todos os produtos)</a><button class="lk" type="button" data-abrir-salvos>Salvos</button><button class="lk" type="button" data-abrir-alertas>Meus alertas</button>
-    <h3>Lojas</h3>${lojasLista().map(([l]) => `<button class="lk" type="button" data-loja="${esc(l)}">${bol(l)}${esc(l)}</button>`).join("")}
-    <h3>Departamentos</h3>${arv.map(t => `<details><summary>${esc(t.cat)} <span style="color:var(--suave)">${t.total}</span></summary><button class="lk" type="button" data-cat="${esc(t.cat)}" data-sub="">Ver tudo</button>${t.subs.map(([s, n]) => `<button class="lk" type="button" data-cat="${esc(t.cat)}" data-sub="${esc(s)}">${esc(s)} (${n})</button>`).join("")}</details>`).join("")}
+    <h3>Lojas</h3>${lojasLista().map(([l]) => `<a class="lk" href="${esc(hrefLoja(l))}" data-loja="${esc(l)}">${bol(l)}${esc(l)}</a>`).join("")}
+    <h3>Departamentos</h3>${arv.map(t => `<details><summary>${esc(t.cat)} <span style="color:var(--suave)">${t.total}</span></summary><a class="lk" href="${esc(hrefCat(t.cat))}" data-cat="${esc(t.cat)}" data-sub="">Ver tudo</a>${t.subs.map(([s, n]) => `<a class="lk" href="${esc(hrefCat(t.cat, s))}" data-cat="${esc(t.cat)}" data-sub="${esc(s)}">${esc(s)} (${n})</a>`).join("")}</details>`).join("")}
     <h3>Comunidades</h3><a class="lk" href="${LINKS.wa}" target="_blank" rel="noopener">WhatsApp</a><a class="lk" href="${LINKS.tg}" target="_blank" rel="noopener">Telegram</a><a class="lk" href="${LINKS.dc}" target="_blank" rel="noopener">Discord</a><a class="lk" href="${LINKS.ig}" target="_blank" rel="noopener">Instagram</a><a class="lk" href="${LINKS.th}" target="_blank" rel="noopener">Threads</a>`;
 }
 function fecharMenus() { $$(".drop.aberto").forEach(d => { d.classList.remove("aberto"); d.querySelector("button").setAttribute("aria-expanded", "false"); }); abrirMega(false); }
@@ -556,7 +556,7 @@ function renderOfertas() {
   if (soHoje) at.push(`<button type="button" data-tira="hoje">Só de hoje ×</button>`);
   $("ativos").innerHTML = at.join("");
   const t = arvore().find(x => x.cat === catAtiva);
-  $("chips-sub").innerHTML = t ? `<button class="chip" type="button" data-cat="${esc(t.cat)}" data-sub="" aria-pressed="${!subAtiva}">Tudo em ${esc(t.cat)}</button>` + t.subs.map(([s, c]) => `<button class="chip" type="button" data-cat="${esc(t.cat)}" data-sub="${esc(s)}" aria-pressed="${subAtiva === s}">${esc(s)} (${c})</button>`).join("") : "";
+  $("chips-sub").innerHTML = t ? `<a class="chip" href="${esc(hrefCat(t.cat))}" data-cat="${esc(t.cat)}" data-sub=""${!subAtiva ? ' aria-current="true"' : ""}>Tudo em ${esc(t.cat)}</a>` + t.subs.map(([s, c]) => `<a class="chip" href="${esc(hrefCat(t.cat, s))}" data-cat="${esc(t.cat)}" data-sub="${esc(s)}"${subAtiva === s ? ' aria-current="true"' : ""}>${esc(s)} (${c})</a>`).join("") : "";
   $("chips-sub").hidden = !t;
   $$("#abas button").forEach(b => b.setAttribute("aria-pressed", b.dataset.ordem === ordem));
   $$("[data-vista]").forEach(b => b.setAttribute("aria-pressed", b.dataset.vista === vista));
@@ -589,7 +589,7 @@ function renderFiltros() {
 function renderMarcas() {
   $("marcas").style.setProperty("--n", Math.max(1, lojasLista().length));
   $("marcas").innerHTML = lojasLista().map(([l, n]) => { const m = marca(l);
-    return `<button class="marca${n ? "" : " vazia"}${temLogo(l) ? " comlogo" : ""}" type="button" data-loja="${esc(l)}" style="--cor:${m.cor};${m.txt ? "--txt:" + m.txt : ""}${temLogo(l) ? ";--fl:" + fundoLogo(l) : ""}" aria-label="Ver ofertas de ${esc(l)}"><span class="nome">${logoLoja(l)}</span><small>${n ? n + (n === 1 ? " oferta" : " ofertas") : "sem ofertas agora"}</small></button>`; }).join("");
+    return `<a class="marca${n ? "" : " vazia"}${temLogo(l) ? " comlogo" : ""}" href="${esc(hrefLoja(l, true))}" data-loja="${esc(l)}" style="--cor:${m.cor};${m.txt ? "--txt:" + m.txt : ""}${temLogo(l) ? ";--fl:" + fundoLogo(l) : ""}" aria-label="Ver ofertas de ${esc(l)}"><span class="nome">${logoLoja(l)}</span><small>${n ? n + (n === 1 ? " oferta" : " ofertas") : "sem ofertas agora"}</small></a>`; }).join("");
 }
 function renderCuponsAlta() {
   const cs = cupons(); $("sec-cup").hidden = !cs.length;
@@ -951,7 +951,17 @@ function tituloAtual() {
 }
 const guardaY = () => { try { history.replaceState(Object.assign({}, history.state, { y: scrollY }), ""); } catch (_) {} };
 // estado -> endereço (depois de cada render das listas)
+// endereço que cada atalho abre (o mesmo que o clique faz): categoria, loja, maiores descontos/novidades
+const hrefCat = (c, sb) => urlDe({ rota: "ofertas", cat: c, sub: sb || "", pagina: 1 });
+const hrefLoja = (l, alterna) => urlDe({ rota: "ofertas", loja: alterna && lojaAtiva === l ? "" : l, pagina: 1 });
+const hrefTop = t => urlDe({ rota: "ofertas", ordem: t, novid: t === "recentes", cat: "", sub: "", pagina: 1 });
+function atualizaHrefs() {
+  $$("a[data-cat]").forEach(a => { a.href = hrefCat(a.dataset.cat, a.dataset.sub); });
+  $$("a[data-loja]").forEach(a => { a.href = hrefLoja(a.dataset.loja, a.classList.contains("marca")); });
+  $$("a[data-top]").forEach(a => { a.href = hrefTop(a.dataset.top); });
+}
 function sincUrl() {
+  atualizaHrefs();
   if (FIXA || (rotaAtual !== "ofertas" && rotaAtual !== "cupons")) return;
   document.title = tituloAtual();
   const u = urlDe(), atual = location.pathname + location.search;
@@ -997,7 +1007,7 @@ addEventListener("hashchange", () => { if (!hashAntigo()) rota(); });
 const ROTAS_APP = /^\/(cupons|maiores-descontos|novidades|catalogo|categoria|loja|oferta)?(\/|$)/;
 document.addEventListener("click", e => {
   if (FIXA || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-  const a = e.target.closest("a[href]"); if (!a || a.hasAttribute("data-home") || (a.target && a.target !== "_self") || a.hasAttribute("download")) return;
+  const a = e.target.closest("a[href]"); if (!a || a.matches("[data-home],[data-top],[data-cat],[data-loja]") || (a.target && a.target !== "_self") || a.hasAttribute("download")) return;
   const u = new URL(a.href, location.href); if (u.origin !== location.origin || !ROTAS_APP.test(u.pathname) || /\.\w+$/.test(u.pathname)) return;
   e.preventDefault(); const doMega = !!a.closest("#mega"); fecharMenus(); gaveta(false);
   ir(u.pathname.replace(/(.)\/+$/, "$1") + u.search);
@@ -1128,6 +1138,7 @@ document.addEventListener("click", e => {
   if (t.closest("[data-abrir-salvos]")) { gaveta(false); $("btn-salvos").click(); return; }
   if (t.closest("[data-abrir-alertas]")) { gaveta(false); abrirAlertas(true); return; }
   if ((el = t.closest("[data-limpar]"))) { q = ""; $("busca").value = ""; $("busca").parentNode.classList.remove("tem"); catAtiva = subAtiva = lojaAtiva = cupomFiltro = marcaAtiva = ""; soCupom = soSalvos = soHoje = soAtiva = soVarias = false; precoMin = precoMax = null; descMin = 0; pagina = 1; render(); return; }
+  if ((el = t.closest("[data-top],[data-cat],[data-loja]")) && el.tagName === "A") e.preventDefault(); // atalhos com endereço: o clique troca a tela aqui
   if ((el = t.closest("[data-top]"))) { ordem = el.dataset.top; novid = ordem === "recentes"; pagina = 1; catAtiva = subAtiva = ""; paraOfertas(true); return; }
   if ((el = t.closest("[data-slide]"))) { irSlide(+el.dataset.slide); return; }
   if ((el = t.closest("[data-cupom]"))) { copiarTexto(el.dataset.cupom, `Cupom ${el.dataset.cupom} copiado`, el); return; }
