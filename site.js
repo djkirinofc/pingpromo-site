@@ -2,12 +2,16 @@
 const LINKS = {
   wa: "https://whatsapp.com/channel/0029VbESag53mFY4znDrzP41",
   tg: "https://t.me/pingpromobr",
-  dc: "https://discord.gg/Ge6CeC6a3X"
+  dc: "https://discord.gg/Ge6CeC6a3X",
+  ig: "https://www.instagram.com/pingpromobr/",
+  th: "https://www.threads.com/@pingpromobr"
 };
 function $(id) { return document.getElementById(id); }
 ["b-wa","r-wa","c-wa"].forEach(i => $(i).href = LINKS.wa);
 ["r-tg","c-tg"].forEach(i => $(i).href = LINKS.tg);
 ["r-dc","c-dc"].forEach(i => $(i).href = LINKS.dc);
+["r-ig","c-ig"].forEach(i => { if ($(i)) $(i).href = LINKS.ig; });
+["r-th","c-th"].forEach(i => { if ($(i)) $(i).href = LINKS.th; });
 
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const reduz = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -388,7 +392,7 @@ function montarGaveta() {
     <h3>Navegar</h3><a class="lk" href="#ofertas" data-home>Ofertas</a><a class="lk" href="#cupons" data-fecha>Cupons</a><a class="lk" href="#catalogo" data-fecha>Catálogo (todos os produtos)</a><button class="lk" type="button" data-abrir-salvos>Salvos</button><button class="lk" type="button" data-abrir-alertas>Meus alertas</button>
     <h3>Lojas</h3>${lojasLista().map(([l]) => `<button class="lk" type="button" data-loja="${esc(l)}">${bol(l)}${esc(l)}</button>`).join("")}
     <h3>Departamentos</h3>${arv.map(t => `<details><summary>${esc(t.cat)} <span style="color:var(--suave)">${t.total}</span></summary><button class="lk" type="button" data-cat="${esc(t.cat)}" data-sub="">Ver tudo</button>${t.subs.map(([s, n]) => `<button class="lk" type="button" data-cat="${esc(t.cat)}" data-sub="${esc(s)}">${esc(s)} (${n})</button>`).join("")}</details>`).join("")}
-    <h3>Comunidades</h3><a class="lk" href="${LINKS.wa}" target="_blank" rel="noopener">WhatsApp</a><a class="lk" href="${LINKS.tg}" target="_blank" rel="noopener">Telegram</a><a class="lk" href="${LINKS.dc}" target="_blank" rel="noopener">Discord</a>`;
+    <h3>Comunidades</h3><a class="lk" href="${LINKS.wa}" target="_blank" rel="noopener">WhatsApp</a><a class="lk" href="${LINKS.tg}" target="_blank" rel="noopener">Telegram</a><a class="lk" href="${LINKS.dc}" target="_blank" rel="noopener">Discord</a><a class="lk" href="${LINKS.ig}" target="_blank" rel="noopener">Instagram</a><a class="lk" href="${LINKS.th}" target="_blank" rel="noopener">Threads</a>`;
 }
 function fecharMenus() { $$(".drop.aberto").forEach(d => { d.classList.remove("aberto"); d.querySelector("button").setAttribute("aria-expanded", "false"); }); abrirMega(false); }
 function gaveta(abrir) { $("gaveta").classList.toggle("aberta", abrir); $("menu-btn").setAttribute("aria-expanded", abrir); document.body.style.overflow = abrir ? "hidden" : ""; }
@@ -946,7 +950,7 @@ function efeitoHero(m) {
 function aplicarConfig() {
   const L = CFG.links || {};
   for (const k of ["wa", "tg", "dc"]) if (L[k]) LINKS[k] = L[k];
-  ["b-wa","r-wa","c-wa"].forEach(i => $(i).href = LINKS.wa); ["r-tg","c-tg"].forEach(i => $(i).href = LINKS.tg); ["r-dc","c-dc"].forEach(i => $(i).href = LINKS.dc);
+  ["b-wa","r-wa","c-wa"].forEach(i => $(i).href = LINKS.wa); ["r-tg","c-tg"].forEach(i => $(i).href = LINKS.tg); ["r-dc","c-dc"].forEach(i => $(i).href = LINKS.dc); ["r-ig","c-ig"].forEach(i => { if ($(i)) $(i).href = LINKS.ig; }); ["r-th","c-th"].forEach(i => { if ($(i)) $(i).href = LINKS.th; });
   [["c-ig", L.ig], ["c-tt", L.tt]].forEach(([i, u]) => { $(i).hidden = !seguro(u); if (seguro(u)) $(i).href = u; });
   MODO = window.PPModos ? PPModos.escolher(CFG) : null;
   const html = document.documentElement;
