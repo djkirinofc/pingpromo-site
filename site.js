@@ -403,7 +403,7 @@ function ajustaQuick() {
 }
 addEventListener("resize", () => ajustaQuick());
 function abrirMega(abrir) {
-  if (abrir && !CATALOGO) carregarCatalogo().then(() => montarMega());
+  if (abrir && !CATALOGO) carregarCatalogo().then(() => montarMega()); else if (abrir && !$("mega-l").children.length) montarMega(); // catálogo já veio pela tela /catalogo
   $("mega").classList.toggle("aberto", abrir); $("fundo-mega").classList.toggle("aberto", abrir); $("btn-dep").setAttribute("aria-expanded", abrir);
 }
 function montarGaveta() {
