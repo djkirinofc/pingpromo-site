@@ -10,7 +10,7 @@ const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const brl = n => n == null || n === "" ? "" : Number(n).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-const VERSAO = "48"; // sobe junto com painel-app/versao.json a cada publicação
+const VERSAO = "49"; // sobe junto com painel-app/versao.json a cada publicação
 document.querySelectorAll('link[href*="painel-app/app.css"]').forEach(l => { l.href = l.href.split("?")[0] + "?v=" + VERSAO; }); // estilo novo sem precisar de Ctrl+F5
 /* aviso de atualização: avisa quando o site já publicou uma versão mais nova que a que está aberta */
 (function avisoVersao() {
@@ -93,7 +93,7 @@ const dentro = (s, dias, ini = 0) => { const t = Date.now() - new Date(s).getTim
 
 /* ---------- demonstração ---------- */
 function demo() {
-  const lojas = ["Shopee", "AliExpress", "KaBuM", "Mercado Livre", "Terabyte", "Amazon"];
+  const lojas = ["Shopee", "AliExpress", "KaBuM", "Mercado Livre", "Amazon"];
   const nomes = ["Gabinete Gamer Aigo C196M, Mini-Tower, Lateral de Vidro, Rainbow, Com 3 fans, Preto, C196M-M-ATX-PC-CASE-BLACK", "Cadeira Gamer TGT Heron", "Ryzen 7 5800X3D", "Fones Bluetooth Lenovo XT53", "Xiaomi Poco F9 Ultra 512GB", "SSD NVMe 1TB Kingston", "Monitor 27 144Hz", "Mouse Logitech G203", "Teclado Mecânico Redragon", "Kit RAM 32GB DDR4"];
   ofertas = Array.from({ length: 44 }, (_, i) => ({ id: "d" + i, nome: nomes[i % 10] + (i > 9 ? " v" + (i % 4 + 1) : ""), loja: lojas[i % 6], preco: 100 + (i * 37) % 900, preco_antigo: 200 + (i * 91) % 1200, desconto: 15 + (i * 3) % 50, cupom: i % 5 === 0 ? "PING10" : null,
     status: i === 2 || i === 6 ? "esgotada" : "ativa", motivo: i === 6 ? "golpe" : null, editada: true, imagem: null, link_afiliado: "https://exemplo.com/p" + i,
@@ -803,7 +803,7 @@ function htmlBot() {
 }
 
 /* ---------- site (o que aparece em pingpromobr.com.br) ---------- */
-const SITE_LOJAS = ["Shopee", "AliExpress", "Amazon", "Mercado Livre", "KaBuM", "Terabyte"];
+const SITE_LOJAS = ["Shopee", "AliExpress", "Amazon", "Mercado Livre", "KaBuM"];
 let siteCfg = null, siteCarregando = false;
 async function carregaSite() {
   if (siteCarregando) return; siteCarregando = true;

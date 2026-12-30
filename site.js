@@ -24,7 +24,7 @@ function ha(d) { const m = Math.round((Date.now() - new Date(d).getTime()) / 600
 const ehNova = o => o.criado_em && (Date.now() - new Date(o.criado_em).getTime()) < 2 * 3600e3;
 
 /* ---------- lojas ---------- */
-const LOJAS = ["Shopee", "AliExpress", "Amazon", "Mercado Livre", "KaBuM", "Terabyte"];
+const LOJAS = ["Shopee", "AliExpress", "Amazon", "Mercado Livre", "KaBuM"];
 const CANON = Object.fromEntries(LOJAS.map(l => [semAcento(l), l]));
 // Cores e arquivos de logo. Se existir lojas/<arquivo>.png, o logo aparece; senão, o nome com a cor da loja.
 const MARCAS = {
