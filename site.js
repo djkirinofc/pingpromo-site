@@ -76,6 +76,7 @@ const REGRAS = [
   [/alloy origins|combo gamer/, "Periféricos", "Teclados"],
   [/gamesir|game ?controller|gaming controller|hyperx clutch/, "Games", "Controles e acessórios"],
   [/auriculares/, "TV e áudio", "Fones de ouvido"],
+  [/suporte .*(\btv\b|televis|polegadas)|^tilt-?\d/, "TV e áudio", "TVs"],
   [/roku (streaming|express|stick)|streaming stick/, "TV e áudio", "Streaming e assistentes"],
   [/carro eletrico .*(infantil|controle)|mini moto|\b(6|12) ?v\b.*(infantil|menin)|carrinho(?! de (bebe|compras))|controle remoto .*(carro|picape|brinquedo)|brinquedo/, "Brinquedos, bebês e geek", "Brinquedos"],
   [/bebe conforto|travel system|carrinho de bebe|fralda|mamadeira|chupeta|\bbaby\b.*(lenco|bepantol)/, "Brinquedos, bebês e geek", "Bebês"],
@@ -127,7 +128,7 @@ const REGRAS = [
   [/barbear|barbeador|depilar|depilacao|gillette|aparador|oneblade|maquina de (corte|acabamento)|lamina(s)? de/, "Saúde, beleza e fitness", "Barbear e depilação"],
   [/shampoo|condicionador|leave-?in|capilar|cabelo|mascara (de tratamento|wella|capilar)|\btruss\b|\bwella\b|elseve|pantene|\bjuba\b|\bamend\b|siage|bond intense/, "Saúde, beleza e fitness", "Cabelos"],
   [/protetor solar|serum|facial|hidratante|locao|base liquida|maquiagem|batom|protetor labial|rimel|creme (intensivo|noturno|retexturizador)|effaclar|medicube|principia|sallve|bioderma|eucerin|la roche|isdin|skin aqua|biore|glycolic|eudora|darrow/, "Saúde, beleza e fitness", "Skincare e maquiagem"],
-  [/sabonete|desodorante|absorvente|cotonete|lenco umedecido|gel higienizante|alcool gel|papel higienico/, "Saúde, beleza e fitness", "Higiene pessoal"],
+  [/sabonete|desodorante|antitranspirante|adidas .*invisible|absorvente|cotonete|lenco umedecido|gel higienizante|alcool gel|papel higienico/, "Saúde, beleza e fitness", "Higiene pessoal"],
   [/creatina|whey|proteina|pasta de amendoim|suplemento|bcaa|colageno|pre.?treino|energy gel|melatonina|vitamina|softgel|cafeina|\d+ capsulas (veganas|vegetais|softgel)/, "Saúde, beleza e fitness", "Suplementos"],
   [/esteira|bicicleta ergometrica|halter|academia|chuteira|munhequeira|porta medalhas|corrida|ciclismo|\bskate|patins|massageador|balanca corporal|bioimpedancia|bola de/, "Saúde, beleza e fitness", "Fitness e esportes"],
   // moda
