@@ -949,9 +949,9 @@ function efeitoHero(m) {
 }
 function aplicarConfig() {
   const L = CFG.links || {};
-  for (const k of ["wa", "tg", "dc"]) if (L[k]) LINKS[k] = L[k];
+  for (const k of ["wa", "tg", "dc", "ig", "th"]) if (seguro(L[k])) LINKS[k] = L[k];
   ["b-wa","r-wa","c-wa"].forEach(i => $(i).href = LINKS.wa); ["r-tg","c-tg"].forEach(i => $(i).href = LINKS.tg); ["r-dc","c-dc"].forEach(i => $(i).href = LINKS.dc); ["r-ig","c-ig"].forEach(i => { if ($(i)) $(i).href = LINKS.ig; }); ["r-th","c-th"].forEach(i => { if ($(i)) $(i).href = LINKS.th; });
-  [["c-ig", L.ig], ["c-tt", L.tt]].forEach(([i, u]) => { $(i).hidden = !seguro(u); if (seguro(u)) $(i).href = u; });
+  [["c-tt", L.tt]].forEach(([i, u]) => { $(i).hidden = !seguro(u); if (seguro(u)) $(i).href = u; });
   MODO = window.PPModos ? PPModos.escolher(CFG) : null;
   const html = document.documentElement;
   if (MODO) { html.dataset.modo = MODO.id; html.style.setProperty("--modo", MODO.cor); html.style.setProperty("--modo2", MODO.cor2); if (MODO.escuro) html.dataset.escuro = "1"; else delete html.dataset.escuro; if (MODO.arco) html.dataset.arco = "1"; else delete html.dataset.arco; }
