@@ -278,7 +278,7 @@ addEventListener("resize", medirTopo);
 $("subir").onclick = () => scrollTo({ top: 0, behavior: reduz ? "auto" : "smooth" });
 
 /* ---------- dados ---------- */
-const BANCO = "https://mjsncncovhlydlzbyqby.supabase.co/rest/v1/vitrine?select=*&order=atualizado_em.desc&limit=200";
+const BANCO = "https://mjsncncovhlydlzbyqby.supabase.co/rest/v1/vitrine?select=*&order=atualizado_em.desc";
 const CHAVE_PUBLICA = "sb_publishable_x5YAeluiJloJYx_lDR9DJQ_-Kqx15EV";
 const CURTO = "https://pingpromobr.com.br/o/";
 function paraISO(t) { if (t == null) return null; const n = Number(t); if (!isNaN(n)) return new Date(n > 1e12 ? n : n * 1000).toISOString(); const d = new Date(t); return isNaN(d) ? null : d.toISOString(); }
@@ -304,9 +304,16 @@ async function ler() {
   let lista;
   await VOCAB_P;
   try {
-    const r = await fetch(BANCO, { headers: { apikey: CHAVE_PUBLICA }, cache: "no-store" });
-    if (!r.ok) throw new Error(r.status);
-    lista = (await r.json()).map(o => ({ ...o, link: o.slug ? CURTO + o.slug : o.link }));
+    // todas as ofertas ativas (o banco entrega de 1000 em 1000)
+    lista = [];
+    for (let de = 0; de < 10000; de += 1000) {
+      const r = await fetch(BANCO + `&limit=1000&offset=${de}`, { headers: { apikey: CHAVE_PUBLICA }, cache: "no-store" });
+      if (!r.ok) throw new Error(r.status);
+      const parte = await r.json();
+      lista.push(...parte);
+      if (parte.length < 1000) break;
+    }
+    lista = lista.map(o => ({ ...o, link: o.slug ? CURTO + o.slug : o.link }));
   } catch (_) {
     const r = await fetch("./vitrine.json?t=" + Date.now(), { cache: "no-store" });
     lista = await r.json();
